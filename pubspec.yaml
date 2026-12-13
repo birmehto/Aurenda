@@ -1,0 +1,61 @@
+name: aurenda
+description: "Aurenda - a premium live TV and IPTV player for Android and Android TV."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.13.0
+
+  # State management & dependency injection.
+  flutter_riverpod: ^3.5.0
+
+  # Navigation.
+  go_router: ^18.2.0
+
+  # Networking & storage.
+  dio: ^5.11.1
+  shared_preferences: ^2.5.6
+  flutter_secure_storage: ^11.2.0
+
+  # Media.
+  wakelock_plus: ^1.8.2
+
+  # Presentation support.
+  cached_network_image: ^4.1.1
+  flutter_svg: ^2.6.0
+  collection: ^1.19.1
+  path_provider: ^2.1.6
+  meta: ^1.19.0
+  video_player: ^2.14.1
+  intl: ^0.20.3
+  package_info_plus: ^10.2.2
+  device_info_plus: ^13.3.0
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  mocktail: ^1.0.5
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+  fonts:
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+

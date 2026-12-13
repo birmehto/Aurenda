@@ -1,0 +1,105 @@
+import 'package:meta/meta.dart';
+
+import 'channel.dart';
+import 'category.dart';
+
+/// An immutable snapshot of a provider's live catalogue.
+@immutable
+class Catalog {
+  const Catalog({
+    required this.categories,
+    required this.channels,
+    required this.byCategory,
+    required this.session,
+  });
+
+  final List<Category> categories;
+  final List<Channel> channels;
+  final Map<String, List<Channel>> byCategory;
+  final ProviderSession session;
+
+  bool get isEmpty => channels.isEmpty;
+
+  Category? categoryById(String id) {
+    for (final category in categories) {
+      if (category.id == id) return category;
+    }
+    return null;
+  }
+
+  String categoryName(String id) => categoryById(id)?.name ?? 'Uncategorised';
+
+  Channel? channelById(String id) {
+    for (final channel in channels) {
+      if (channel.id == id) return channel;
+    }
+    return null;
+  }
+
+  List<Channel> channelsIn(String? categoryId) {
+    if (categoryId == null) return channels;
+    return byCategory[categoryId] ?? const [];
+  }
+
+  /// Categories that actually contain channels, in provider order.
+  List<Category> get populatedCategories => categories
+      .where((c) => (byCategory[c.id]?.isNotEmpty ?? false))
+      .toList(growable: false);
+}
+
+/// Metadata about the connected provider and account.
+@immutable
+class ProviderSession {
+  const ProviderSession({
+    required this.providerName,
+    required this.kind,
+    required this.isDemo,
+    this.username,
+    this.status,
+    this.expiresAt,
+    this.maxConnections,
+    this.activeConnections,
+    this.timezone,
+  });
+
+  final String providerName;
+  final ProviderKind kind;
+  final bool isDemo;
+  final String? username;
+  final String? status;
+  final DateTime? expiresAt;
+  final int? maxConnections;
+  final int? activeConnections;
+  final String? timezone;
+
+  bool get isActive => isDemo || (status?.toLowerCase() == 'active');
+
+  factory ProviderSession.fromJson(Map<String, dynamic> json) =>
+      ProviderSession(
+        providerName: json['providerName'] as String,
+        kind: ProviderKind.values.byName(json['kind'] as String),
+        isDemo: json['isDemo'] as bool? ?? false,
+        username: json['username'] as String?,
+        status: json['status'] as String?,
+        expiresAt: json['expiresAt'] == null
+            ? null
+            : DateTime.tryParse(json['expiresAt'] as String),
+        maxConnections: json['maxConnections'] as int?,
+        activeConnections: json['activeConnections'] as int?,
+        timezone: json['timezone'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'providerName': providerName,
+    'kind': kind.name,
+    'isDemo': isDemo,
+    if (username != null) 'username': username,
+    if (status != null) 'status': status,
+    if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
+    if (maxConnections != null) 'maxConnections': maxConnections,
+    if (activeConnections != null) 'activeConnections': activeConnections,
+    if (timezone != null) 'timezone': timezone,
+  };
+}
+
+enum ProviderKind { xtream, m3u, demo }

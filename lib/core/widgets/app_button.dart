@@ -1,0 +1,90 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/app_tokens.dart';
+import 'focusable_card.dart';
+
+/// Primary and secondary actions with consistent focus treatment.
+class AppButton extends StatelessWidget {
+  const AppButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.primary = true,
+    this.autofocus = false,
+    this.expanded = false,
+    this.focusNode,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool primary;
+  final bool autofocus;
+  final bool expanded;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    final foreground = !enabled
+        ? AppColors.textMuted
+        : primary
+        ? AppColors.onPaper
+        : AppColors.textPrimary;
+
+    final content = Row(
+      mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 18, color: foreground),
+          const SizedBox(width: 8),
+        ],
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0,
+            color: foreground,
+          ),
+        ),
+      ],
+    );
+
+    final button = FocusableCard(
+      onSelect: onPressed,
+      autofocus: autofocus,
+      focusNode: focusNode,
+      borderRadius: Radii.md,
+      scale: 1.03,
+      semanticLabel: label,
+      enabled: enabled,
+      focusBorderColor: primary && enabled ? AppColors.onPaper : null,
+      child: AnimatedContainer(
+        duration: Motion.base,
+        padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: 13),
+        decoration: BoxDecoration(
+          color: !enabled
+              ? AppColors.surfaceHigh
+              : primary
+              ? AppColors.paper
+              : AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(
+            color: primary && enabled ? Colors.transparent : AppColors.border,
+          ),
+        ),
+        child: content,
+      ),
+    );
+
+    if (expanded) {
+      return SizedBox(width: double.infinity, child: button);
+    }
+    return button;
+  }
+}

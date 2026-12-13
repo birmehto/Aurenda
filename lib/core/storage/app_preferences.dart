@@ -1,0 +1,51 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Thin typed wrapper around SharedPreferences for non-secret app state.
+class AppPreferences {
+  AppPreferences(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  static const _favoritesKey = 'aura.favorites.v1';
+  static const _historyKey = 'aura.history.v1';
+  static const _settingsKey = 'aura.settings.v1';
+  static const _searchesKey = 'aura.searches.v1';
+
+  List<String> readFavorites() =>
+      _prefs.getStringList(_favoritesKey) ?? const [];
+
+  Future<void> writeFavorites(Iterable<String> ids) =>
+      _prefs.setStringList(_favoritesKey, ids.toList(growable: false));
+
+  List<String> readHistory() => _prefs.getStringList(_historyKey) ?? const [];
+
+  Future<void> writeHistory(Iterable<String> ids) =>
+      _prefs.setStringList(_historyKey, ids.toList(growable: false));
+
+  List<String> readSearches() => _prefs.getStringList(_searchesKey) ?? const [];
+
+  Future<void> writeSearches(Iterable<String> terms) =>
+      _prefs.setStringList(_searchesKey, terms.toList(growable: false));
+
+  Map<String, dynamic> readSettings() {
+    final raw = _prefs.getString(_settingsKey);
+    if (raw == null) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> writeSettings(Map<String, dynamic> settings) =>
+      _prefs.setString(_settingsKey, jsonEncode(settings));
+
+  Future<void> clearPersonalisation() async {
+    await _prefs.remove(_favoritesKey);
+    await _prefs.remove(_historyKey);
+    await _prefs.remove(_searchesKey);
+  }
+}

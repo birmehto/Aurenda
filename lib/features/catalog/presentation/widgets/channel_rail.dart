@@ -1,0 +1,104 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/app_tokens.dart';
+import '../../domain/entities/catalog.dart';
+import '../../domain/entities/channel.dart';
+import 'channel_tile.dart';
+
+/// A horizontally scrolling shelf of channels with a section header.
+class ChannelRail extends StatelessWidget {
+  const ChannelRail({
+    super.key,
+    required this.title,
+    required this.channels,
+    required this.catalog,
+    required this.onSelect,
+    this.subtitle,
+    this.onSeeAll,
+    this.autofocusFirst = false,
+    this.tileWidth = 224,
+    this.headerPadding = EdgeInsets.zero,
+    this.showNumbers = true,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Channel> channels;
+  final Catalog catalog;
+  final ValueChanged<Channel> onSelect;
+  final VoidCallback? onSeeAll;
+  final bool autofocusFirst;
+  final double tileWidth;
+  final EdgeInsets headerPadding;
+  final bool showNumbers;
+
+  @override
+  Widget build(BuildContext context) {
+    if (channels.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: headerPadding,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (onSeeAll != null)
+                TextButton(
+                  onPressed: onSeeAll,
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('See all'),
+                      SizedBox(width: 2),
+                      Icon(Icons.chevron_right_rounded, size: 17),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.md),
+        SizedBox(
+          height: tileWidth * 3 / 4 + 12,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            itemCount: channels.length,
+            separatorBuilder: (_, _) => const SizedBox(width: Space.md),
+            itemBuilder: (context, index) {
+              final channel = channels[index];
+              return ChannelTile(
+                channel: channel,
+                categoryName: catalog.categoryName(channel.categoryId),
+                onSelect: () => onSelect(channel),
+                autofocus: autofocusFirst && index == 0,
+                width: tileWidth,
+                showNumber: showNumbers,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}

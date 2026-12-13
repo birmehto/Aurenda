@@ -1,0 +1,173 @@
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_colors.dart';
+import '../utils/channel_identity.dart';
+
+/// A logo image with a designed monogram fallback. SVG logos are supported
+/// because many IPTV providers publish vector artwork.
+class ChannelLogo extends StatelessWidget {
+  const ChannelLogo({
+    super.key,
+    required this.name,
+    this.logoUrl,
+    this.size = 56,
+    this.showPlate = false,
+    this.lightPlate = false,
+  });
+
+  final String name;
+  final String? logoUrl;
+  final double size;
+  final bool showPlate;
+
+  /// Uses a light plate so dark artwork stays legible on a video or tile.
+  final bool lightPlate;
+
+  @override
+  Widget build(BuildContext context) {
+    final logo = _logo(context);
+    if (showPlate) {
+      return Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size * 0.14),
+        decoration: BoxDecoration(
+          color: lightPlate ? AppColors.paper : AppColors.surfaceHigh,
+          borderRadius: BorderRadius.circular(size * 0.14),
+          border: Border.all(
+            color: lightPlate
+                ? Colors.black.withValues(alpha: 0.06)
+                : AppColors.border,
+          ),
+        ),
+        child: logo,
+      );
+    }
+    return SizedBox(width: size, height: size, child: logo);
+  }
+
+  Widget _logo(BuildContext context) {
+    final url = logoUrl?.trim();
+    if (url == null || url.isEmpty) return Monogram(name: name, size: size);
+
+    final isSvg =
+        Uri.tryParse(url)?.path.toLowerCase().endsWith('.svg') ??
+        url.toLowerCase().endsWith('.svg');
+    if (isSvg) {
+      return SvgPicture.network(
+        url,
+        fit: BoxFit.contain,
+        placeholderBuilder: (_) => Monogram(name: name, size: size),
+      );
+    }
+    return Image.network(
+      url,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, _, _) => Monogram(name: name, size: size),
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return Monogram(name: name, size: size, muted: true);
+      },
+    );
+  }
+}
+
+class Monogram extends StatelessWidget {
+  const Monogram({
+    super.key,
+    required this.name,
+    this.size = 56,
+    this.muted = false,
+  });
+
+  final String name;
+  final double size;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ChannelIdentity.palette(name);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: muted ? AppColors.surfaceHigh : colors[0],
+        borderRadius: BorderRadius.circular(size * 0.2),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Text(
+        ChannelIdentity.initials(name),
+        style: TextStyle(
+          fontFamily: 'Sora',
+          fontSize: size * 0.32,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.4,
+          color: muted
+              ? AppColors.textMuted
+              : Color.lerp(colors[1], Colors.white, 0.4),
+        ),
+      ),
+    );
+  }
+}
+
+/// A bare on-air tally for dense grids, where the label would only repeat
+/// what the screen already says.
+class LiveDot extends StatelessWidget {
+  const LiveDot({super.key, this.size = 6});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        color: AppColors.live,
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+}
+
+/// Small live indicator used on cards and the hero. The red dot carries the
+/// meaning; the label is quiet text rather than a black pill.
+class LiveBadge extends StatelessWidget {
+  const LiveBadge({super.key, this.compact = false, this.label = 'LIVE'});
+
+  final bool compact;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: compact ? 5 : 6,
+          height: compact ? 5 : 6,
+          decoration: const BoxDecoration(
+            color: AppColors.live,
+            shape: BoxShape.circle,
+          ),
+        ),
+        SizedBox(width: compact ? 5 : 6),
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: compact ? 9 : 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+            color: AppColors.textPrimary,
+            height: 1,
+          ),
+        ),
+      ],
+    );
+  }
+}

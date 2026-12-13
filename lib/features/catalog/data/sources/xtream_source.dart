@@ -1,0 +1,223 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+
+import '../../../../core/network/api_exception.dart';
+import '../../../../core/network/dio_factory.dart';
+import '../../../../core/utils/url_utils.dart';
+import '../../../player/domain/playback_request.dart';
+import '../../domain/entities/catalog.dart';
+import '../../domain/entities/category.dart';
+import '../../domain/entities/channel.dart';
+import '../../domain/entities/iptv_credentials.dart';
+import 'iptv_source.dart';
+
+/// Xtream Codes / XUI.one compatible adapter.
+///
+/// Endpoints used:
+///  GET {server}/player_api.php?username=&password=               account + server info
+///  GET {server}/player_api.php?action=get_live_categories        categories
+///  GET {server}/player_api.php?action=get_live_streams           channels
+/// Streams are mounted at {server}/live/{user}/{pass}/{id}.{ext}.
+class XtreamSource implements IptvSource {
+  XtreamSource({required this.credentials, Dio? dio})
+    : _dio = dio ?? DioFactory.create(),
+      _base = normalizeServerUrl(credentials.serverUrl);
+
+  @override
+  final IptvCredentials credentials;
+  final Dio _dio;
+  final String _base;
+
+  List<String> _allowedFormats = const ['m3u8', 'ts'];
+  ProviderSession? _session;
+
+  @override
+  ProviderKind get kind => ProviderKind.xtream;
+
+  @override
+  Future<ProviderSession> authenticate() async {
+    final data = await _requestJson(null);
+    final session = _parseAuth(data);
+    _session = session;
+    final formats = (data['user_info'] is Map)
+        ? (data['user_info']['allowed_output_formats'] as List?)
+              ?.map((f) => f.toString().toLowerCase())
+              .where((f) => f.isNotEmpty)
+              .toList()
+        : null;
+    if (formats != null && formats.isNotEmpty) _allowedFormats = formats;
+    return session;
+  }
+
+  @override
+  Future<List<Category>> fetchCategories() async {
+    final data = await _requestJson('get_live_categories');
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((raw) => mapXtreamCategory(Map<String, dynamic>.from(raw)))
+        .where((category) => category.name.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<List<Channel>> fetchChannels() async {
+    final data = await _requestJson('get_live_streams');
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((raw) => mapXtreamChannel(Map<String, dynamic>.from(raw)))
+        .where((channel) => channel.name.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<PlaybackSource> playbackSource(Channel channel) async {
+    final user = Uri.encodeComponent(credentials.username);
+    final pass = Uri.encodeComponent(credentials.password);
+    final base = _base;
+    final formats = _allowedFormats;
+    final candidates = <String>[];
+    for (final ext in formats) {
+      if (ext == 'm3u8' || ext == 'ts' || ext == 'm3u') {
+        candidates.add('$base/live/$user/$pass/${channel.id}.$ext');
+      }
+    }
+    if (candidates.isEmpty) {
+      candidates.addAll([
+        '$base/live/$user/$pass/${channel.id}.m3u8',
+        '$base/live/$user/$pass/${channel.id}.ts',
+      ]);
+    }
+    final source = PlaybackSource(candidates: candidates);
+    SourceUtils.ensurePlayable(source);
+    return source;
+  }
+
+  ProviderSession? get session => _session;
+
+  Future<dynamic> _requestJson(String? action) async {
+    final query = <String, String>{
+      'username': credentials.username,
+      'password': credentials.password,
+      'action': ?action,
+    };
+    Object? lastError;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final response = await _dio.get<String>(
+          '$_base/player_api.php',
+          queryParameters: query,
+        );
+        final body = response.data ?? '';
+        final decoded = jsonDecode(body);
+        if (decoded is Map && decoded['user_info'] is Map) {
+          final auth = decoded['user_info']['auth'];
+          final authValue = auth is num ? auth.toInt() : int.tryParse('$auth');
+          if (action == null && authValue == 0) {
+            final message = decoded['user_info']['message']?.toString();
+            throw ApiException(
+              ApiErrorKind.auth,
+              message?.isNotEmpty == true
+                  ? message!
+                  : 'The provider rejected those credentials.',
+            );
+          }
+        }
+        return decoded;
+      } on ApiException {
+        rethrow;
+      } on DioException catch (error) {
+        lastError = error;
+        final transient =
+            error.type == DioExceptionType.connectionTimeout ||
+            error.type == DioExceptionType.receiveTimeout ||
+            error.type == DioExceptionType.connectionError;
+        if (attempt == 0 && transient) continue;
+        throw ApiException.fromDio(error);
+      } on FormatException catch (error) {
+        throw ApiException(
+          ApiErrorKind.parse,
+          'The provider returned an unreadable response.',
+          cause: error,
+        );
+      }
+    }
+    throw ApiException(
+      ApiErrorKind.network,
+      'The provider could not be reached.',
+      cause: lastError,
+    );
+  }
+}
+
+Category mapXtreamCategory(Map<String, dynamic> raw) {
+  return Category(
+    id: (raw['category_id'] ?? '').toString(),
+    name: (raw['category_name'] ?? '').toString().trim(),
+    sortOrder: int.tryParse('${raw['parent_id'] ?? ''}') ?? 0,
+  );
+}
+
+Channel mapXtreamChannel(Map<String, dynamic> raw) {
+  final icon = (raw['stream_icon'] ?? '').toString().trim();
+  final archive = raw['tv_archive'];
+  return Channel(
+    id: (raw['stream_id'] ?? '').toString(),
+    name: (raw['name'] ?? '').toString().trim(),
+    categoryId: (raw['category_id'] ?? '').toString(),
+    number: int.tryParse('${raw['num'] ?? ''}'),
+    logoUrl: icon.isEmpty ? null : icon,
+    epgChannelId: (raw['epg_channel_id'] ?? '')?.toString(),
+    hasArchive: archive == 1 || archive == '1' || archive == true,
+  );
+}
+
+ProviderSession _parseAuth(dynamic data) {
+  if (data is! Map) {
+    throw ApiException(
+      ApiErrorKind.parse,
+      'The provider did not return account information.',
+    );
+  }
+  final user = data['user_info'];
+  if (user is! Map) {
+    throw ApiException(
+      ApiErrorKind.parse,
+      'The provider did not return account information.',
+    );
+  }
+  final auth = user['auth'];
+  final authValue = auth is num ? auth.toInt() : int.tryParse('$auth');
+  if (authValue != 1) {
+    final message = user['message']?.toString();
+    throw ApiException(
+      ApiErrorKind.auth,
+      message?.isNotEmpty == true
+          ? message!
+          : 'The provider rejected those credentials.',
+    );
+  }
+
+  final server = data['server_info'] is Map
+      ? data['server_info'] as Map
+      : const {};
+  final host = (server['url'] ?? '').toString();
+  final expiresRaw = user['exp_date']?.toString();
+  final expiresSeconds = int.tryParse(expiresRaw ?? '');
+
+  return ProviderSession(
+    providerName: host.isNotEmpty ? host : 'Xtream provider',
+    kind: ProviderKind.xtream,
+    isDemo: false,
+    username: user['username']?.toString(),
+    status: user['status']?.toString(),
+    expiresAt: (expiresSeconds == null || expiresSeconds <= 0)
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(expiresSeconds * 1000),
+    maxConnections: int.tryParse('${user['max_connections'] ?? ''}'),
+    activeConnections: int.tryParse('${user['active_cons'] ?? ''}'),
+    timezone: server['timezone']?.toString(),
+  );
+}
