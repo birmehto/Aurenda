@@ -104,7 +104,9 @@ class PlayerTopBar extends StatelessWidget {
               ),
             ),
             FocusIconButton(
-              icon: isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              icon: isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
               tooltip: isFavorite ? 'Remove favourite' : 'Add favourite',
               onPressed: onToggleFavorite,
             ),
@@ -158,7 +160,8 @@ class PlayerBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
     final transport = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -222,7 +225,6 @@ class PlayerBottomBar extends StatelessWidget {
       ],
     );
 
-
     final tools = <Widget>[
       FocusIconButton(
         icon: Icons.list_rounded,
@@ -275,49 +277,52 @@ class PlayerBottomBar extends StatelessWidget {
                   Colors.black.withValues(alpha: 0.88),
                 ]
               : [Colors.transparent, Colors.transparent],
-          stops: const [0.0, 0.35, 1.0],
+          stops: landscape ? const [0.0, 0.35, 1.0] : null,
         ),
       ),
       child: SafeArea(
         top: false,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(Space.lg, Space.lg, Space.lg, Space.md),
+          padding: const EdgeInsets.fromLTRB(
+            Space.lg,
+            Space.lg,
+            Space.lg,
+            Space.md,
+          ),
           decoration: BoxDecoration(
-            color: landscape ? Colors.transparent : AppColors.surface.withValues(alpha: 0.92),
+            color: landscape
+                ? Colors.transparent
+                : AppColors.surface.withValues(alpha: 0.92),
             borderRadius: BorderRadius.circular(Radii.lg),
             border: Border.all(
               color: landscape ? Colors.transparent : AppColors.border,
             ),
           ),
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            info,
-            const SizedBox(height: Space.lg),
-            if (compact) ...[
-              Center(child: transport),
-              const SizedBox(height: Space.md),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: tools,
-              ),
-            ] else
-              Row(
-                children: [
-                  transport,
-                  const Spacer(),
-                  ...tools,
-                ],
-              ),
-            if (!compact) ...[
-              const SizedBox(height: Space.sm),
-              Text(
-                hintLabel ?? 'Use ◀ ▶ to switch channels',
-                style: theme.textTheme.labelSmall?.copyWith(color: AppColors.textFaint),
-              ),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              info,
+              const SizedBox(height: Space.lg),
+              if (compact) ...[
+                Center(child: transport),
+                const SizedBox(height: Space.md),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: tools,
+                ),
+              ] else
+                Row(children: [transport, const Spacer(), ...tools]),
+              if (!compact) ...[
+                const SizedBox(height: Space.sm),
+                Text(
+                  hintLabel ?? 'Use ◀ ▶ to switch channels',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.textFaint,
+                  ),
+                ),
+              ],
             ],
-          ],
           ),
         ),
       ),
@@ -396,40 +401,75 @@ class PlayerLoadingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Colors.black.withValues(alpha: 0.45),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ChannelLogo(
-              name: channel.name,
-              logoUrl: channel.logoUrl,
-              size: 88,
-              showPlate: channel.hasLogo,
-            ),
-            const SizedBox(height: Space.xl),
-            const SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                color: AppColors.primaryBright,
+    final theme = Theme.of(context);
+    return Center(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, child) => Opacity(
+          opacity: value,
+          child: Transform.scale(scale: 0.96 + (0.04 * value), child: child),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // The ring is drawn just outside the plate so both stay legible
+              // whatever the channel artwork looks like.
+              SizedBox(
+                width: 136,
+                height: 136,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const SizedBox(
+                      width: 136,
+                      height: 136,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        strokeCap: StrokeCap.round,
+                        color: AppColors.primaryBright,
+                        backgroundColor: AppColors.borderStrong,
+                      ),
+                    ),
+                    Container(
+                      width: 104,
+                      height: 104,
+                      decoration: const BoxDecoration(
+                        color: AppColors.surfaceHigh,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: ChannelLogo(
+                        name: channel.name,
+                        logoUrl: channel.logoUrl,
+                        size: 72,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: Space.lg),
-            Text(
-              tryingBackup
-                  ? 'Trying a backup stream…'
-                  : 'Tuning in to ${channel.name}',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Live streams can take a moment to start',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+              const SizedBox(height: Space.xl),
+              Text(
+                tryingBackup ? 'Trying a backup stream' : 'Tuning in',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: AppColors.textMuted,
+                  letterSpacing: 0.4,
+                ),
+              ),
+              const SizedBox(height: Space.xs),
+              Text(
+                channel.name,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.headlineSmall,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -699,4 +739,3 @@ class _PlayerClockState extends State<_PlayerClock> {
     );
   }
 }
-

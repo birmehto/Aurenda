@@ -20,6 +20,7 @@ Most IPTV clients make you hunt for a provider before you can see anything. Aure
 - **Search that remembers** — recent queries and recently watched channels are one tap away.
 - **Two real layouts** — a thumb-reach bottom bar with pill indicators on phones, a remote-driven sidebar with 10-foot overscan on TV.
 - **Resilient data** — in-memory plus on-disk catalogue cache (6 h), stale-while-offline fallback, timeouts and retries.
+- **State you can reason about** — Riverpod notifiers own every screen flag; the UI widgets are stateless wherever Flutter allows it, and the player restores portrait and stops audio the moment you leave it.
 
 ## Screenshots
 

@@ -137,16 +137,38 @@ class CatalogController extends AsyncNotifier<Catalog> {
     return repository.load();
   }
 
+  /// Reloads the provider. The in-flight flag lives in
+  /// [catalogRefreshingProvider] so refresh chips can spin without swapping
+  /// the whole catalogue back to a skeleton.
   Future<void> refresh() async {
     final repository = ref.read(catalogRepositoryProvider);
     if (repository == null) return;
-    final result = await AsyncValue.guard(
-      () => repository.load(forceRefresh: true),
-    );
-    if (!ref.mounted) return;
-    state = result;
+    final refreshing = ref.read(catalogRefreshingProvider.notifier);
+    refreshing.start();
+    try {
+      final result = await AsyncValue.guard(
+        () => repository.load(forceRefresh: true),
+      );
+      if (ref.mounted) state = result;
+    } finally {
+      refreshing.stop();
+    }
   }
 }
+
+/// True while a manual catalogue refresh is in flight.
+class CatalogRefreshingController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void start() => state = true;
+  void stop() => state = false;
+}
+
+final catalogRefreshingProvider =
+    NotifierProvider<CatalogRefreshingController, bool>(
+      CatalogRefreshingController.new,
+    );
 
 /// Category filter used by the Live TV tab (null = all categories).
 class LiveCategoryFilterController extends Notifier<String?> {

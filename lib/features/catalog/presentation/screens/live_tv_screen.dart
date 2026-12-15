@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/providers.dart';
@@ -7,13 +6,15 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../../core/widgets/category_strip.dart';
 import '../../../../core/widgets/focusable_card.dart';
+import '../../../../core/widgets/page_header.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/catalog_builder.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/entities/category.dart';
 import '../widgets/channel_grid.dart';
-import '../widgets/channel_tile.dart';
+import '../../../../core/routes/app_routes.dart';
 
 class LiveTvScreen extends ConsumerWidget {
   const LiveTvScreen({super.key});
@@ -25,7 +26,16 @@ class LiveTvScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: catalogState.when(
-          loading: () => const _LiveSkeleton(),
+          loading: () => Builder(
+            builder: (context) {
+              final layout = AppLayout.of(context);
+              return ChannelGridSkeleton(
+                titleWidth: 150,
+                crossAxisCount: layout.isWide ? 4 : 2,
+                padding: EdgeInsets.all(layout.gutter),
+              );
+            },
+          ),
           error: (error, _) => ErrorState(
             title: 'Live TV is unavailable',
             message: '$error',
@@ -75,43 +85,31 @@ class _LiveContent extends ConsumerWidget {
       ),
     );
 
+    // Phones and tablets pull down to refetch the playlist, matching Home.
+    final scrollableGrid = layout.isTelevisionFriendly
+        ? grid
+        : RefreshIndicator(
+            color: AppColors.primary,
+            backgroundColor: AppColors.surfaceElevated,
+            onRefresh: () => ref.read(catalogProvider.notifier).refresh(),
+            child: grid,
+          );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            layout.gutter,
-            Space.md,
-            layout.gutter,
-            Space.lg,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Live TV',
-                      style: Theme.of(context).textTheme.displaySmall,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${channels.length} channels'
-                      '${category != null ? ' in ${category.name}' : ' across ${categories.length} categories'}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              FocusIconButton(
-                icon: Icons.search_rounded,
-                tooltip: 'Search channels',
-                onPressed: () => context.go('/search'),
-              ),
-            ],
-          ),
+        PageHeader(
+          title: 'Live TV',
+          subtitle:
+              '${channels.length} channels'
+              '${category != null ? ' in ${category.name}' : ' across ${categories.length} categories'}',
+          actions: [
+            FocusIconButton(
+              icon: Icons.search_rounded,
+              tooltip: 'Search channels',
+              onPressed: () => context.goSearch(),
+            ),
+          ],
         ),
         Expanded(
           child: layout.isWide
@@ -130,21 +128,32 @@ class _LiveContent extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: Space.xl),
-                    Expanded(child: grid),
+                    Expanded(child: scrollableGrid),
                   ],
                 )
               : Column(
                   children: [
-                    _CategoryPills(
-                      catalog: catalog,
-                      categories: categories,
-                      selected: selected,
+                    CategoryStrip(
+                      items: [
+                        CategoryStripItem(
+                          id: null,
+                          label: 'All',
+                          count: catalog.channels.length,
+                        ),
+                        for (final category in categories)
+                          CategoryStripItem(
+                            id: category.id,
+                            label: category.name,
+                            count: catalog.byCategory[category.id]?.length ?? 0,
+                          ),
+                      ],
+                      selectedId: selected,
                       onSelect: (id) => ref
                           .read(liveCategoryFilterProvider.notifier)
                           .select(id),
                     ),
                     const SizedBox(height: Space.sm),
-                    Expanded(child: grid),
+                    Expanded(child: scrollableGrid),
                   ],
                 ),
         ),
@@ -278,142 +287,6 @@ class _CategoryRow extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryPills extends StatelessWidget {
-  const _CategoryPills({
-    required this.catalog,
-    required this.categories,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  final Catalog catalog;
-  final List<Category> categories;
-  final String? selected;
-  final ValueChanged<String?> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final layout = AppLayout.of(context);
-    return Container(
-      height: 40,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (bounds) => const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [Colors.white, Colors.white, Colors.transparent],
-          stops: [0, 0.94, 1],
-        ).createShader(bounds),
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.only(
-            left: layout.gutter,
-            right: layout.gutter / 2,
-          ),
-          itemCount: categories.length + 1,
-          separatorBuilder: (_, _) => const SizedBox(width: Space.lg),
-          itemBuilder: (context, index) {
-            final category = index == 0 ? null : categories[index - 1];
-            final isSelected = category == null
-                ? selected == null
-                : selected == category.id;
-            final count = category == null
-                ? catalog.channels.length
-                : catalog.byCategory[category.id]?.length ?? 0;
-            return FocusableCard(
-              onSelect: () => onSelect(category?.id),
-              borderRadius: Radii.sm,
-              scale: 1.03,
-              showIdleBorder: false,
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: isSelected
-                          ? AppColors.primary
-                          : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      category?.name ?? 'All',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        fontWeight: isSelected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                        letterSpacing: 0,
-                        color: isSelected
-                            ? AppColors.textPrimary
-                            : AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '$count',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: isSelected
-                            ? AppColors.primaryBright
-                            : AppColors.textFaint,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _LiveSkeleton extends StatelessWidget {
-  const _LiveSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    final layout = AppLayout.of(context);
-    return Shimmer(
-      child: Padding(
-        padding: EdgeInsets.all(layout.gutter),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SkeletonBox(width: 150, height: 30),
-            const SizedBox(height: Space.xl),
-            Expanded(
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: Space.md,
-                  mainAxisSpacing: Space.md,
-                  childAspectRatio: 16 / 9,
-                ),
-                itemCount: 12,
-                itemBuilder: (_, _) => const ChannelTileSkeleton(),
-              ),
-            ),
-          ],
         ),
       ),
     );

@@ -54,6 +54,7 @@ class _FocusableCardState extends State<FocusableCard> {
   bool _ownsNode = false;
   bool _focused = false;
   bool _hovered = false;
+  bool _pressed = false;
 
   @override
   void initState() {
@@ -145,10 +146,19 @@ class _FocusableCardState extends State<FocusableCard> {
           onExit: (_) => setState(() => _hovered = false),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            onTapDown: (_) {
+              if (interactive) setState(() => _pressed = true);
+            },
+            onTapUp: (_) => setState(() => _pressed = false),
+            onTapCancel: () => setState(() => _pressed = false),
             onTap: _activate,
             child: AnimatedScale(
-              scale: highlighted ? widget.scale : (_hovered ? 1.004 : 1),
-              duration: Motion.fast,
+              scale: _pressed
+                  ? 0.97
+                  : (highlighted ? widget.scale : (_hovered ? 1.004 : 1)),
+              duration: _pressed
+                  ? const Duration(milliseconds: 90)
+                  : Motion.fast,
               curve: Motion.emphasized,
               child: Stack(
                 children: [
@@ -195,7 +205,7 @@ class FocusIconButton extends StatelessWidget {
     required this.onPressed,
     this.tooltip,
     this.autofocus = false,
-    this.size = 40,
+    this.size = 44,
     this.dense = false,
     this.focusNode,
     this.circular = false,

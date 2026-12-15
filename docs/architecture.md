@@ -62,10 +62,19 @@ Riverpod 3.5 (`Notifier`/`AsyncNotifier` classes; `AsyncValue.value` instead of 
 | `favoritesProvider`, `historyProvider` | `Notifier`s persisted to preferences. |
 | `settingsProvider` | Typed `AppSettings` persisted as JSON. |
 | `liveCategoryFilterProvider`, `searchQueryProvider` | Lightweight UI state. |
+| `connectFormProvider`, `connectFieldsProvider` | Connect-screen form state and its text controllers; the screen itself is a `ConsumerWidget`. |
+| `playerOverlayProvider` | Player chrome: auto-hide timer, zap toast and remote digit entry, with timers cancelled on dispose. |
+| `favoritesEditModeProvider`, `catalogRefreshingProvider` | Small flags that used to be `setState` locals. |
 | `searchHistoryProvider` | Recent queries and recent channels, persisted to preferences. |
 | `deviceProfileProvider` | Phone/tablet/TV, low-RAM and width class, detected once at startup (3 s timeout) and overridable in tests. |
 
 No provider holds a `BuildContext`, and only the player controller owns a plugin controller.
+
+### Screen state rules
+
+- A screen is a `ConsumerWidget` unless it needs focus nodes, an animation ticker or a plugin lifecycle; only the player and the app shell qualify today.
+- Transient chrome (overlays, timers, form fields) lives in a notifier, not in `setState`.
+- Rebuilds are narrowed with `select` for scalar reads (for example the connect screen watches `credentialsProvider.select(...)`), and playback repaints come from an `AnimatedBuilder` on the controller rather than a listener that calls `setState`.
 
 ## Navigation
 

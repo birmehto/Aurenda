@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import '../../../core/utils/channel_names.dart';
 import '../domain/entities/catalog.dart';
 import '../domain/entities/category.dart';
 import '../domain/entities/channel.dart';
@@ -13,20 +14,25 @@ Catalog buildCatalog({
   required List<Category> categories,
   required List<Channel> channels,
 }) {
-  final knownIds = {for (final category in categories) category.id};
+  final cleanedCategories = [
+    for (final category in categories)
+      category.copyWith(name: cleanCategoryName(category.name)),
+  ];
+  final knownIds = {for (final category in cleanedCategories) category.id};
   final normalised = <Channel>[];
   var hasOrphans = false;
 
   for (final channel in channels) {
-    if (channel.categoryId.isEmpty || !knownIds.contains(channel.categoryId)) {
+    final cleaned = channel.copyWith(name: cleanChannelName(channel.name));
+    if (cleaned.categoryId.isEmpty || !knownIds.contains(cleaned.categoryId)) {
       hasOrphans = true;
-      normalised.add(channel.copyWith(categoryId: kOtherCategoryId));
+      normalised.add(cleaned.copyWith(categoryId: kOtherCategoryId));
     } else {
-      normalised.add(channel);
+      normalised.add(cleaned);
     }
   }
 
-  final allCategories = [...categories];
+  final allCategories = [...cleanedCategories];
   if (hasOrphans) {
     allCategories.add(
       Category(id: kOtherCategoryId, name: 'Other', sortOrder: 999),

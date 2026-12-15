@@ -30,8 +30,8 @@ abstract final class AppColors {
 
   static const Color textPrimary = Color(0xFFF1EFE9);
   static const Color textSecondary = Color(0xFFA7ADB5);
-  static const Color textMuted = Color(0xFF767D87);
-  static const Color textFaint = Color(0xFF4C535C);
+  static const Color textMuted = Color(0xFF8E969F);
+  static const Color textFaint = Color(0xFF7C848E);
 
   static const Color border = Color(0x14FFFFFF);
   static const Color borderStrong = Color(0x29FFFFFF);

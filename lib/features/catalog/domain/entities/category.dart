@@ -21,6 +21,12 @@ class Category {
     'sortOrder': sortOrder,
   };
 
+  Category copyWith({String? name, int? sortOrder}) => Category(
+    id: id,
+    name: name ?? this.name,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+
   @override
   bool operator ==(Object other) => other is Category && other.id == id;
 

@@ -87,7 +87,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                 onExitRight: _focusContent,
                 onSelect: (index) => _go(context, index),
               ),
-            Expanded(key: _contentKey, child: widget.navigationShell),
+            Expanded(
+              key: _contentKey,
+              child: _BranchFade(index: index, child: widget.navigationShell),
+            ),
           ],
         ),
       ),
@@ -323,15 +326,27 @@ class _BottomItem extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              Icon(
-                selected ? destination.selectedIcon : destination.icon,
-                size: 21,
-                color: selected ? AppColors.textPrimary : AppColors.textMuted,
+              AnimatedSlide(
+                offset: selected ? const Offset(0, -0.08) : Offset.zero,
+                duration: Motion.overlay,
+                curve: Motion.emphasized,
+                child: AnimatedScale(
+                  scale: selected ? 1.1 : 1,
+                  duration: Motion.overlay,
+                  curve: Motion.emphasized,
+                  child: Icon(
+                    selected ? destination.selectedIcon : destination.icon,
+                    size: 21,
+                    color: selected
+                        ? AppColors.textPrimary
+                        : AppColors.textMuted,
+                  ),
+                ),
               ),
               const SizedBox(height: 3),
-              Text(
-                destination.label,
-                maxLines: 1,
+              AnimatedDefaultTextStyle(
+                duration: Motion.base,
+                curve: Motion.emphasized,
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 10.5,
@@ -340,6 +355,7 @@ class _BottomItem extends StatelessWidget {
                   height: 1,
                   color: selected ? AppColors.textPrimary : AppColors.textMuted,
                 ),
+                child: Text(destination.label, maxLines: 1),
               ),
             ],
           ),
@@ -347,4 +363,47 @@ class _BottomItem extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A short fade when the tab changes, without remounting the branch stacks so
+/// scroll positions and loaded catalogues survive the switch.
+class _BranchFade extends StatefulWidget {
+  const _BranchFade({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_BranchFade> createState() => _BranchFadeState();
+}
+
+class _BranchFadeState extends State<_BranchFade>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+    value: 1,
+  );
+  late final Animation<double> _fade = Tween<double>(
+    begin: 0.4,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+
+  @override
+  void didUpdateWidget(covariant _BranchFade oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index == widget.index) return;
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: _fade, child: widget.child);
 }

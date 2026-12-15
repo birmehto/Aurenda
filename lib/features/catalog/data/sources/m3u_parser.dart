@@ -1,6 +1,7 @@
 import '../../domain/entities/category.dart';
 import '../../domain/entities/channel.dart';
 import '../../../player/domain/playback_request.dart';
+import '../../../../core/utils/channel_names.dart';
 import '../../../../core/utils/url_utils.dart';
 
 /// Pure M3U/M3U8 playlist parser (kept dependency-free so it is easy to test).
@@ -93,15 +94,7 @@ ParsedPlaylist parseM3uPlaylist(String content) {
   return ParsedPlaylist(channels: channels, categories: categories);
 }
 
-final RegExp _qualitySuffix = RegExp(
-  r'\s*\((?:[1-4]k|\d{3,4}[pi])\)\s*$',
-  caseSensitive: false,
-);
-
-String _stripQualitySuffix(String title) {
-  final cleaned = title.replaceFirst(_qualitySuffix, '').trim();
-  return cleaned.isEmpty ? title : cleaned;
-}
+String _stripQualitySuffix(String title) => cleanChannelName(title);
 
 bool _isPlayableUrl(String url) {
   final uri = Uri.tryParse(url);

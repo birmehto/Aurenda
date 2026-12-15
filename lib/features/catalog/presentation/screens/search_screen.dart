@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/providers.dart';
@@ -9,47 +8,54 @@ import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
+import '../../../../core/widgets/page_header.dart';
 import '../../data/catalog_builder.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/entities/channel.dart';
 import '../widgets/channel_grid.dart';
+import '../../../../core/routes/app_routes.dart';
 
-class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key});
+/// Owns the search field's controller and focus node for the route's lifetime.
+class SearchField {
+  SearchField(String initial)
+    : controller = TextEditingController(text: initial),
+      focusNode = FocusNode(debugLabel: 'search-field');
 
-  @override
-  ConsumerState<SearchScreen> createState() => _SearchScreenState();
+  final TextEditingController controller;
+  final FocusNode focusNode;
+
+  void dispose() {
+    controller.dispose();
+    focusNode.dispose();
+  }
 }
 
-class _SearchScreenState extends ConsumerState<SearchScreen> {
-  late final TextEditingController _controller = TextEditingController(
-    text: ref.read(searchQueryProvider),
-  );
-  final FocusNode _fieldNode = FocusNode(debugLabel: 'search-field');
+final searchFieldProvider = Provider.autoDispose<SearchField>((ref) {
+  final field = SearchField(ref.read(searchQueryProvider));
+  ref.onDispose(field.dispose);
+  return field;
+});
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    _fieldNode.dispose();
-    super.dispose();
-  }
+class SearchScreen extends ConsumerWidget {
+  const SearchScreen({super.key});
 
-  void _update(String value) {
+  void _update(WidgetRef ref, String value) {
     ref.read(searchQueryProvider.notifier).update(value);
   }
 
-  void _applyQuery(String value) {
-    _controller.value = TextEditingValue(
+  void _applyQuery(WidgetRef ref, SearchField field, String value) {
+    field.controller.value = TextEditingValue(
       text: value,
       selection: TextSelection.collapsed(offset: value.length),
     );
-    _update(value);
-    _fieldNode.requestFocus();
+    _update(ref, value);
+    field.focusNode.requestFocus();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final layout = AppLayout.of(context);
+    final field = ref.watch(searchFieldProvider);
     final catalog = ref.watch(catalogProvider).value;
     final query = ref.watch(searchQueryProvider);
     final results = ref.watch(searchResultsProvider);
@@ -58,8 +64,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     // Keep the text field in sync when a recent search or channel chip sets
     // the query from outside the field.
     ref.listen<String>(searchQueryProvider, (previous, next) {
-      if (_controller.text == next) return;
-      _controller.value = TextEditingValue(
+      if (field.controller.text == next) return;
+      field.controller.value = TextEditingValue(
         text: next,
         selection: TextSelection.collapsed(offset: next.length),
       );
@@ -74,29 +80,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    layout.gutter,
-                    Space.md,
-                    layout.gutter,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      Text('Search', style: theme.textTheme.displaySmall),
-                      const Spacer(),
-                      FocusIconButton(
-                        icon: Icons.close_rounded,
-                        tooltip: 'Close search',
-                        onPressed: () => context.go('/home'),
-                      ),
-                    ],
-                  ),
+                PageHeader(
+                  title: 'Search',
+                  actions: [
+                    FocusIconButton(
+                      icon: Icons.close_rounded,
+                      tooltip: 'Close search',
+                      onPressed: () => context.goHome(),
+                    ),
+                  ],
                 ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     layout.gutter,
-                    Space.lg,
+                    Space.sm,
                     layout.gutter,
                     Space.md,
                   ),
@@ -104,10 +101,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 720),
                       child: TextField(
-                        controller: _controller,
-                        focusNode: _fieldNode,
+                        controller: field.controller,
+                        focusNode: field.focusNode,
                         autofocus: !layout.isTelevisionFriendly,
-                        onChanged: _update,
+                        onChanged: (value) => _update(ref, value),
                         onTapOutside: (_) => FocusScope.of(context).unfocus(),
                         textInputAction: TextInputAction.search,
                         onSubmitted: (value) {
@@ -134,8 +131,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   ),
                                   color: AppColors.textMuted,
                                   onPressed: () {
-                                    _controller.clear();
-                                    _update('');
+                                    field.controller.clear();
+                                    _update(ref, '');
                                   },
                                 ),
                         ),
@@ -153,7 +150,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       : query.trim().isEmpty
                       ? _SearchLanding(
                           catalog: catalog,
-                          onApplyQuery: _applyQuery,
+                          onApplyQuery: (value) =>
+                              _applyQuery(ref, field, value),
                         )
                       : results.isEmpty
                       ? EmptyState(
@@ -162,8 +160,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           message: 'Try a shorter name, a channel number, or browse a category instead.',
                           actionLabel: 'Clear search',
                           onAction: () {
-                            _controller.clear();
-                            _update('');
+                            field.controller.clear();
+                            _update(ref, '');
                           },
                         )
                       : Column(
@@ -347,7 +345,7 @@ class _SearchLanding extends ConsumerWidget {
                   ref
                       .read(liveCategoryFilterProvider.notifier)
                       .select(category.id);
-                  context.go('/live');
+                  context.goLive();
                 },
                 borderRadius: Radii.sm,
                 scale: 1.03,

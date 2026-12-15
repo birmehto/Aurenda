@@ -9,7 +9,8 @@ import '../features/catalog/presentation/screens/search_screen.dart';
 import '../features/favorites/presentation/favorites_screen.dart';
 import '../features/player/domain/playback_request.dart';
 import '../features/player/presentation/player_screen.dart';
-import '../features/settings/presentation/connect_screen.dart';
+import '../core/routes/app_routes.dart';
+import '../features/settings/presentation/connect/connect_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'app_shell.dart';
 
@@ -28,7 +29,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ref.watch(routerRefreshProvider);
 
   return GoRouter(
-    initialLocation: '/home',
+    initialLocation: AppRoutes.home,
     refreshListenable: refresh,
     redirect: (context, state) {
       final credentials = ref.read(credentialsProvider);
@@ -49,7 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/home',
+                path: AppRoutes.home,
                 pageBuilder: (context, state) =>
                     const NoTransitionPage(child: HomeScreen()),
               ),
@@ -58,7 +59,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/live',
+                path: AppRoutes.live,
                 pageBuilder: (context, state) =>
                     const NoTransitionPage(child: LiveTvScreen()),
               ),
@@ -67,7 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/search',
+                path: AppRoutes.search,
                 pageBuilder: (context, state) =>
                     const NoTransitionPage(child: SearchScreen()),
               ),
@@ -76,7 +77,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/favorites',
+                path: AppRoutes.favorites,
                 pageBuilder: (context, state) =>
                     const NoTransitionPage(child: FavoritesScreen()),
               ),
@@ -85,7 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/settings',
+                path: AppRoutes.settings,
                 pageBuilder: (context, state) =>
                     const NoTransitionPage(child: SettingsScreen()),
               ),
@@ -94,11 +95,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
-        path: '/connect',
+        path: AppRoutes.connect,
         builder: (context, state) => const ConnectScreen(),
       ),
       GoRoute(
-        path: '/player',
+        path: AppRoutes.player,
         pageBuilder: (context, state) {
           final request = state.extra is PlaybackRequest
               ? state.extra as PlaybackRequest
@@ -129,7 +130,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             const Text('This page could not be found.'),
             const SizedBox(height: 12),
             TextButton(
-              onPressed: () => context.go('/home'),
+              onPressed: () => context.goHome(),
               child: const Text('Go home'),
             ),
           ],

@@ -20,6 +20,16 @@ class DeviceProfile {
 
   bool get isMobile => platform == 'android' || platform == 'ios';
 
+  @override
+  bool operator ==(Object other) =>
+      other is DeviceProfile &&
+      other.isTelevision == isTelevision &&
+      other.isTablet == isTablet &&
+      other.platform == platform;
+
+  @override
+  int get hashCode => Object.hash(isTelevision, isTablet, platform);
+
   static Future<DeviceProfile> detect() async {
     try {
       if (Platform.isAndroid) {

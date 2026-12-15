@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,31 +9,24 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_layout.dart';
 import '../../../core/widgets/focusable_card.dart';
+import '../../../core/widgets/page_header.dart';
 import '../../catalog/domain/entities/catalog.dart';
 import '../../settings/domain/app_settings.dart';
 import 'widgets/settings_widgets.dart';
+import '../../../core/routes/app_routes.dart';
 
-class SettingsScreen extends ConsumerStatefulWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  @override
-  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _refreshing = false;
-
-  Future<void> _refreshCatalog() async {
-    setState(() => _refreshing = true);
+  Future<void> _refreshCatalog(BuildContext context, WidgetRef ref) async {
     await ref.read(catalogProvider.notifier).refresh();
-    if (!mounted) return;
-    setState(() => _refreshing = false);
+    if (!context.mounted) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Channel library refreshed')));
   }
 
-  Future<void> _disconnect() async {
+  Future<void> _disconnect(BuildContext context, WidgetRef ref) async {
     final confirmed = await confirmAction(
       context,
       title: 'Disconnect provider?',
@@ -42,17 +34,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       confirmLabel: 'Disconnect',
       destructive: true,
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !context.mounted) return;
     await ref.read(credentialsProvider.notifier).disconnect();
-    if (!mounted) return;
-    context.go('/connect');
+    if (!context.mounted) return;
+    context.openConnect();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final layout = AppLayout.of(context);
     final settings = ref.watch(settingsProvider);
     final catalog = ref.watch(catalogProvider).value;
+    final refreshing = ref.watch(catalogRefreshingProvider);
     final credentials = ref.watch(credentialsProvider).value;
     final session = catalog?.session;
     final isDemo = session?.isDemo ?? credentials?.isDemo ?? false;
@@ -74,26 +67,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Space.huge,
               ),
               children: [
-                Text(
-                  'Settings',
-                  style: Theme.of(context).textTheme.displaySmall,
+                const PageHeader(
+                  title: 'Settings',
+                  subtitle: 'Provider, playback and device preferences.',
+                  padding: EdgeInsets.only(bottom: Space.xl),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Provider, playback and device preferences.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: Space.xl),
                 _ProviderCard(
                   session: session,
                   host: credentials?.displayHost ?? '',
                   maskedUser: credentials?.maskedUsername ?? '',
                   isDemo: isDemo,
-                  refreshing: _refreshing,
-                  onRefresh: _refreshCatalog,
-                  onChange: () => context.push('/connect'),
+                  refreshing: refreshing,
+                  onRefresh: () => _refreshCatalog(context, ref),
+                  onChange: () => context.openConnect(),
                   onUseDemo: null,
-                  onDisconnect: isDemo ? null : _disconnect,
+                  onDisconnect: isDemo ? null : () => _disconnect(context, ref),
                 ),
                 const SizedBox(height: Space.xxl),
                 SettingsSection(
@@ -186,7 +174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           confirmLabel: 'Clear',
                           destructive: true,
                         );
-                        if (!confirmed || !mounted) return;
+                        if (!confirmed || !context.mounted) return;
                         ref.read(favoritesProvider.notifier).clear();
                       },
                     ),
@@ -194,8 +182,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       title: 'Refresh channel library',
                       subtitle: 'Re-fetch categories and channels from your provider.',
                       icon: Icons.refresh_rounded,
-                      onTap: _refreshing ? null : _refreshCatalog,
-                      trailing: _refreshing
+                      onTap: refreshing
+                          ? null
+                          : () => _refreshCatalog(context, ref),
+                      trailing: refreshing
                           ? const SizedBox(
                               width: 18,
                               height: 18,

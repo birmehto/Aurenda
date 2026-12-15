@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/di/providers.dart';
@@ -7,21 +6,32 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_layout.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_states.dart';
+import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../catalog/presentation/widgets/channel_grid.dart';
 import '../../catalog/domain/entities/channel.dart';
+import '../../../core/routes/app_routes.dart';
 
-class FavoritesScreen extends ConsumerStatefulWidget {
+/// Whether the favourites grid is in "tap to remove" mode.
+final favoritesEditModeProvider = NotifierProvider<FavoritesEditMode, bool>(
+  FavoritesEditMode.new,
+);
+
+class FavoritesEditMode extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+
+  void exit() => state = false;
+}
+
+class FavoritesScreen extends ConsumerWidget {
   const FavoritesScreen({super.key});
 
   @override
-  ConsumerState<FavoritesScreen> createState() => _FavoritesScreenState();
-}
-
-class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
-  bool _editing = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final editing = ref.watch(favoritesEditModeProvider);
     final layout = AppLayout.of(context);
     final catalog = ref.watch(catalogProvider).value;
     final favorites = ref.watch(favoritesProvider);
@@ -37,49 +47,29 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                layout.gutter,
-                Space.md,
-                layout.gutter,
-                Space.lg,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Favourites',
-                          style: Theme.of(context).textTheme.displaySmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          channels.isEmpty
-                              ? 'Channels you save will live here'
-                              : '${channels.length} saved ${channels.length == 1 ? 'channel' : 'channels'}'
-                                    '${_editing ? '  •  Select to remove' : ''}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+            PageHeader(
+              title: 'Favourites',
+              subtitle: channels.isEmpty
+                  ? 'Channels you save will live here'
+                  : '${channels.length} saved ${channels.length == 1 ? 'channel' : 'channels'}'
+                        '${editing ? '  •  Select to remove' : ''}',
+              actions: [
+                if (channels.isNotEmpty)
+                  AppButton(
+                    label: editing ? 'Done' : 'Edit',
+                    primary: editing,
+                    onPressed: ref
+                        .read(favoritesEditModeProvider.notifier)
+                        .toggle,
                   ),
-                  if (channels.isNotEmpty)
-                    AppButton(
-                      label: _editing ? 'Done' : 'Edit',
-                      primary: _editing,
-                      onPressed: () => setState(() => _editing = !_editing),
-                    ),
-                ],
-              ),
+              ],
             ),
             Expanded(
               child: catalog == null
-                  ? const EmptyState(
-                      icon: Icons.hourglass_empty_rounded,
-                      title: 'Loading your library',
-                      message: 'Your favourites will appear as soon as channels are ready.',
+                  ? ChannelGridSkeleton(
+                      titleWidth: 160,
+                      crossAxisCount: layout.isWide ? 4 : 2,
+                      padding: EdgeInsets.all(layout.gutter),
                     )
                   : channels.isEmpty
                   ? EmptyState(
@@ -91,7 +81,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                         ref
                             .read(liveCategoryFilterProvider.notifier)
                             .select(null);
-                        context.go('/live');
+                        context.goLive();
                       },
                     )
                   : ChannelGrid(
@@ -102,7 +92,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                       onLongPressChannel: (channel) => ref
                           .read(favoritesProvider.notifier)
                           .toggle(channel.id),
-                      onSelectChannel: _editing
+                      onSelectChannel: editing
                           ? (channel) {
                               ref
                                   .read(favoritesProvider.notifier)

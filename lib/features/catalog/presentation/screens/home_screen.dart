@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/providers.dart';
@@ -13,14 +12,15 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/appear.dart';
 import '../../../../core/widgets/brand_mark.dart';
+import '../../../../core/widgets/category_strip.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/catalog_builder.dart';
 import '../../domain/entities/catalog.dart';
-import '../../domain/entities/category.dart';
 import '../../domain/entities/channel.dart';
 import '../widgets/channel_rail.dart';
 import '../widgets/featured_hero.dart';
+import '../../../../core/routes/app_routes.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -134,13 +134,19 @@ class _HomeContent extends ConsumerWidget {
               const SizedBox(height: Space.xl),
               Appear(
                 delay: const Duration(milliseconds: 80),
-                child: _CategoryChips(
-                  categories: allCategories
-                      .take(layout.isCompact ? 10 : 14)
-                      .toList(growable: false),
-                  catalog: catalog,
-                  onSelect: (category) =>
-                      _openLive(context, ref, categoryId: category.id),
+                child: CategoryStrip(
+                  items: [
+                    for (final category in allCategories.take(
+                      layout.isCompact ? 10 : 14,
+                    ))
+                      CategoryStripItem(
+                        id: category.id,
+                        label: category.name,
+                        count: catalog.byCategory[category.id]?.length ?? 0,
+                      ),
+                  ],
+                  selectedId: null,
+                  onSelect: (id) => _openLive(context, ref, categoryId: id),
                 ),
               ),
               const SizedBox(height: Space.xxl),
@@ -188,7 +194,7 @@ class _HomeContent extends ConsumerWidget {
                             favoriteChannels,
                             label: 'Favourites',
                           ),
-                          onSeeAll: () => context.go('/favorites'),
+                          onSeeAll: () => context.goFavorites(),
                         ),
                 ),
               ),
@@ -248,87 +254,7 @@ class _HomeContent extends ConsumerWidget {
 
 void _openLive(BuildContext context, WidgetRef ref, {String? categoryId}) {
   ref.read(liveCategoryFilterProvider.notifier).select(categoryId);
-  context.go('/live');
-}
-
-class _CategoryChips extends StatelessWidget {
-  const _CategoryChips({
-    required this.categories,
-    required this.catalog,
-    required this.onSelect,
-  });
-
-  final List<Category> categories;
-  final Catalog catalog;
-  final ValueChanged<Category> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    if (categories.isEmpty) return const SizedBox.shrink();
-    return Container(
-      height: 36,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (bounds) => const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [Colors.white, Colors.white, Colors.transparent],
-          stops: [0, 0.94, 1],
-        ).createShader(bounds),
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          padding: EdgeInsets.symmetric(
-            horizontal: AppLayout.of(context).gutter,
-          ),
-          itemCount: categories.length,
-          separatorBuilder: (_, _) => const SizedBox(width: Space.sm),
-          itemBuilder: (context, index) {
-            final category = categories[index];
-            final count = catalog.byCategory[category.id]?.length ?? 0;
-            return FocusableCard(
-              onSelect: () => onSelect(category),
-              borderRadius: Radii.sm,
-              scale: 1.03,
-              showIdleBorder: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      category.name,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '$count',
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                        color: AppColors.textFaint,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
+  context.goLive();
 }
 
 class _HomeHeader extends StatelessWidget {
@@ -345,7 +271,7 @@ class _HomeHeader extends StatelessWidget {
         if (catalog.session.isDemo) ...[
           const SizedBox(width: 12),
           FocusableCard(
-            onSelect: () => context.go('/settings'),
+            onSelect: () => context.goSettings(),
             borderRadius: Radii.sm,
             scale: 1.03,
             semanticLabel: 'Demo library, open settings',
@@ -372,13 +298,13 @@ class _HomeHeader extends StatelessWidget {
         FocusIconButton(
           icon: Icons.search_rounded,
           tooltip: 'Search channels',
-          onPressed: () => context.go('/search'),
+          onPressed: () => context.goSearch(),
         ),
         const SizedBox(width: Space.sm),
         FocusIconButton(
           icon: Icons.settings_outlined,
           tooltip: 'Settings',
-          onPressed: () => context.go('/settings'),
+          onPressed: () => context.goSettings(),
         ),
       ],
     );

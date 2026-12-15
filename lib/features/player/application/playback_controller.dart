@@ -52,11 +52,13 @@ class PlaybackController extends ChangeNotifier {
   VideoPlayerController? _video;
   VideoPlayerController? _previousVideo;
   Timer? _watchdog;
+  Timer? _errorCheck;
   int _generation = 0;
   int _index;
   List<String> _candidates = const [];
   int _attempt = 0;
   bool _disposed = false;
+  bool _stopped = false;
   bool _errorNotified = false;
 
   Channel get current => queue[_index];
@@ -192,13 +194,47 @@ class PlaybackController extends ChangeNotifier {
       isLoading = false;
       _updateResolution(controller);
     }
+
+    // A live HLS stream can report an error for one frame (segment boundary,
+    // decoder reset, a dropped packet) and go on playing. Reporting that
+    // immediately puts "Stream unavailable" over a picture that is running, so
+    // errors are confirmed a moment later, and any error already on screen is
+    // withdrawn as soon as the stream is playing again.
     if (value.hasError) {
-      _handlePlaybackFailure(
+      _scheduleErrorConfirmation(
+        controller,
         value.errorDescription ?? 'Unknown playback error',
       );
-      return;
+    } else {
+      _errorCheck?.cancel();
+      if (errorMessage != null && value.isInitialized) {
+        _clearError();
+        _notify();
+      }
     }
     if (changed) _notify();
+  }
+
+  void _scheduleErrorConfirmation(
+    VideoPlayerController controller,
+    String detail,
+  ) {
+    if (_errorCheck?.isActive ?? false) return;
+    _errorCheck?.cancel();
+    _errorCheck = Timer(const Duration(milliseconds: 900), () {
+      if (_disposed || _video != controller) return;
+      final value = controller.value;
+      if (!value.hasError) return;
+      // Still broken after the grace period: this is a real failure.
+      _handlePlaybackFailure(value.errorDescription ?? detail);
+    });
+  }
+
+  void _clearError() {
+    errorMessage = null;
+    errorDetail = null;
+    _errorNotified = false;
+    isTryingBackup = false;
   }
 
   void _updateResolution(VideoPlayerController controller) {
@@ -219,6 +255,14 @@ class PlaybackController extends ChangeNotifier {
 
   void _handlePlaybackFailure(String detail) {
     if (_disposed || _errorNotified) return;
+    // Never fail a stream that is demonstrably on screen.
+    final live = _video?.value;
+    if (live != null &&
+        live.isInitialized &&
+        live.isPlaying &&
+        !live.hasError) {
+      return;
+    }
     _errorNotified = true;
     errorDetail = detail;
     _logger.debug('playback error', detail);
@@ -337,14 +381,39 @@ class PlaybackController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// Silences and tears down the player engine. Safe to call more than once and
+  /// awaited by the screen before it pops, so no audio survives the exit.
+  Future<void> stopPlayback() async {
+    if (_stopped) return;
+    _stopped = true;
+    _disposed = true;
+    _generation++;
+    _watchdog?.cancel();
+    _errorCheck?.cancel();
+    final controllers = [_video, _previousVideo];
+    _video?.removeListener(_handleValue);
+    _video = null;
+    _previousVideo = null;
+    if (keepScreenAwake) unawaited(WakelockPlus.disable());
+    for (final controller in controllers) {
+      if (controller == null) continue;
+      try {
+        await controller.setVolume(0);
+        await controller.pause();
+      } catch (_) {
+        // The engine may already be gone; disposal below still runs.
+      }
+      try {
+        await controller.dispose();
+      } catch (_) {
+        // Nothing left to release.
+      }
+    }
+  }
+
   @override
   void dispose() {
-    _disposed = true;
-    _watchdog?.cancel();
-    _video?.removeListener(_handleValue);
-    _video?.dispose();
-    _previousVideo?.dispose();
-    if (keepScreenAwake) unawaited(WakelockPlus.disable());
+    unawaited(stopPlayback());
     super.dispose();
   }
 }

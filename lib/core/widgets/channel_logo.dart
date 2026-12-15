@@ -55,21 +55,36 @@ class ChannelLogo extends StatelessWidget {
         Uri.tryParse(url)?.path.toLowerCase().endsWith('.svg') ??
         url.toLowerCase().endsWith('.svg');
     if (isSvg) {
-      return SvgPicture.network(
-        url,
-        fit: BoxFit.contain,
-        placeholderBuilder: (_) => Monogram(name: name, size: size),
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          Monogram(name: name, size: size),
+          SvgPicture.network(
+            url,
+            fit: BoxFit.contain,
+            placeholderBuilder: (_) => const SizedBox.shrink(),
+          ),
+        ],
       );
     }
-    return Image.network(
-      url,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-      errorBuilder: (_, _, _) => Monogram(name: name, size: size),
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-        return Monogram(name: name, size: size, muted: true);
-      },
+    final cacheWidth = (size * MediaQuery.devicePixelRatioOf(context)).round();
+    // The monogram sits underneath: while the logo loads, fails, or turns out
+    // to be transparent artwork, the plate never reads as an empty hole.
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Monogram(name: name, size: size),
+        Image.network(
+          url,
+          fit: BoxFit.contain,
+          cacheWidth: cacheWidth > 0 ? cacheWidth : null,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          loadingBuilder: (context, child, progress) =>
+              progress == null ? child : const SizedBox.shrink(),
+        ),
+      ],
     );
   }
 }

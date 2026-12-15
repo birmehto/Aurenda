@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/catalog/presentation/widgets/channel_tile.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 
@@ -132,6 +133,55 @@ class ChannelRailSkeleton extends StatelessWidget {
           itemBuilder: (context, index) =>
               SkeletonBox(width: tileWidth, height: tileWidth * 3 / 4),
         ),
+      ),
+    );
+  }
+}
+
+/// Placeholder for a screen whose channel grid is still loading: an optional
+/// title bar followed by a shimmering grid of tiles.
+class ChannelGridSkeleton extends StatelessWidget {
+  const ChannelGridSkeleton({
+    super.key,
+    this.titleWidth,
+    this.crossAxisCount = 2,
+    this.itemCount = 8,
+    this.padding,
+  });
+
+  final double? titleWidth;
+  final int crossAxisCount;
+  final int itemCount;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (titleWidth != null) ...[
+            Padding(
+              padding: padding ?? EdgeInsets.zero,
+              child: SkeletonBox(width: titleWidth!, height: 30),
+            ),
+            const SizedBox(height: Space.lg),
+          ],
+          Expanded(
+            child: GridView.builder(
+              padding: padding ?? EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: Space.md,
+                mainAxisSpacing: Space.md,
+                childAspectRatio: 4 / 3,
+              ),
+              itemCount: itemCount,
+              itemBuilder: (_, _) => const ChannelTileSkeleton(),
+            ),
+          ),
+        ],
       ),
     );
   }
