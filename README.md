@@ -18,7 +18,7 @@ Most IPTV clients make you hunt for a provider before you can see anything. Aure
 - **Zapping that respects the queue** — previous/next follows the list you were browsing, with automatic backup-stream retry and readable error states.
 - **Resume-first home** — the hero surfaces the channel you watched last, with category tabs and continue-watching/favourites rails.
 - **Search that remembers** — recent queries and recently watched channels are one tap away.
-- **Two real layouts** — a thumb-reach bottom bar with pill indicators on phones, a remote-driven sidebar with 10-foot overscan on TV.
+- **Three real layouts** — a thumb-reach bottom bar with pill indicators on phones, a remote-driven sidebar with 10-foot overscan on TV, and a resizable desktop window that reflows between both.
 - **Resilient data** — in-memory plus on-disk catalogue cache (6 h), stale-while-offline fallback, timeouts and retries.
 - **State you can reason about** — Riverpod notifiers own every screen flag; the UI widgets are stateless wherever Flutter allows it, and the player restores portrait and stops audio the moment you leave it.
 
@@ -41,6 +41,13 @@ Most IPTV clients make you hunt for a provider before you can see anything. Aure
 
 <p align="center">
   <img src="docs/screenshots/home-tv.jpg" width="640" alt="Aurenda on Android TV">
+</p>
+
+**Desktop (Linux/macOS/Windows)** — the same screens reflow from a thumb layout to a
+two-column workspace; the sidebar appears from 960 px and the hero shrinks with the window:
+
+<p align="center">
+  <img src="docs/screenshots/home-desktop.jpg" width="760" alt="Aurenda on Linux desktop">
 </p>
 
 ---

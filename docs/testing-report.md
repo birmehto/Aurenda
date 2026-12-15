@@ -76,6 +76,22 @@ Covered by tests: M3U parsing (attributes, quoted commas, duplicates, malformed 
 7. **Stale resolution chip after zapping** — resolution is reset when a new channel opens.
 8. **Player controls hard to see** — primary buttons now use a white focus ring instead of violet-on-violet.
 
+## Provider + desktop pass — 16 Dec 2026
+
+| Area | Result | Evidence |
+| --- | --- | --- |
+| Connecting a provider no longer throws `CircularDependencyError` | Pass | `test/features/catalog/catalog_provider_graph_test.dart` reproduces the graph and passes |
+| Connect → catalogue on Linux desktop | Pass | public iptv-org directory loads 820 channels / 23 categories in the release build |
+| Desktop reflow: 1366×736, 1280×720, 900×680 windows | Pass | `docs/screenshots/home-desktop.jpg`, sidebar above 960 px, bottom bar below |
+| Hero scales with the window instead of a fixed 460 dp | Pass | 380 dp at 1920×1080, 300 dp at 1024×600, 279 dp at 900×620 |
+| Automated checks | Pass | `flutter analyze` clean, 107 tests passing |
+
+Root cause of the connection error: `CredentialsController.connect()` called
+`ref.invalidate(catalogProvider)` while `CatalogController` itself watched
+`credentialsProvider`, which Riverpod 3 rejects as a self-dependency. The
+catalogue now watches a `providerEpochProvider` counter that `connect()` and
+`disconnect()` bump, so a re-connect still reloads without an invalidate.
+
 ## Design pass — 15 Dec 2026
 
 Theme and layout were rebuilt around a cinema-black canvas with one amber accent, artwork-first channel cards and a broadcast-frame hero.
