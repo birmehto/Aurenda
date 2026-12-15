@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:video_player/video_player.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../../../core/di/providers.dart';
 import '../../../../core/logging/app_logger.dart';
@@ -34,43 +34,20 @@ class PlayerScreen extends ConsumerStatefulWidget {
 class _VideoSurface extends StatelessWidget {
   const _VideoSurface({required this.controller, required this.fit});
 
-  final VideoPlayerController? controller;
+  final VideoController? controller;
   final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
     final video = controller;
-    final value = video?.value;
-    if (video == null ||
-        value == null ||
-        !value.isInitialized ||
-        value.size.isEmpty) {
-      return const ColoredBox(color: Colors.black);
-    }
-    final player = VideoPlayer(video);
-    return SizedBox.expand(
-      child: ColoredBox(
-        color: Colors.black,
-        child: fit == BoxFit.contain
-            ? Center(
-                child: AspectRatio(
-                  aspectRatio: value.aspectRatio,
-                  child: player,
-                ),
-              )
-            : fit == BoxFit.fill
-            ? SizedBox.expand(child: player)
-            : ClipRect(
-                child: FittedBox(
-                  fit: fit,
-                  clipBehavior: Clip.hardEdge,
-                  child: SizedBox(
-                    width: value.size.width,
-                    height: value.size.height,
-                    child: player,
-                  ),
-                ),
-              ),
+    if (video == null) return const ColoredBox(color: Colors.black);
+    return ColoredBox(
+      color: Colors.black,
+      child: Video(
+        controller: video,
+        fit: fit,
+        fill: Colors.black,
+        controls: NoVideoControls,
       ),
     );
   }
@@ -382,10 +359,7 @@ class _PlayerBody extends ConsumerWidget {
             fit: StackFit.expand,
             children: [
               AnimatedOpacity(
-                opacity:
-                    controller.videoController?.value.isInitialized ?? false
-                    ? 1
-                    : 0,
+                opacity: controller.isVideoReady ? 1 : 0,
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOut,
                 child: RepaintBoundary(

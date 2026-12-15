@@ -76,6 +76,28 @@ Covered by tests: M3U parsing (attributes, quoted commas, duplicates, malformed 
 7. **Stale resolution chip after zapping** — resolution is reset when a new channel opens.
 8. **Player controls hard to see** — primary buttons now use a white focus ring instead of violet-on-violet.
 
+## Cross-platform player pass — 16 Dec 2026
+
+Playback moved from `video_player` (Android/iOS only) to `media_kit`/libmpv, which has a
+real implementation on Android, iOS, Linux, macOS, Windows and web.
+
+| Area | Result | Evidence |
+| --- | --- | --- |
+| HLS playback on Linux desktop (release build) | Pass | 4TV News plays; `pactl` shows an `mpv` sink-input at 100%; resolution chip reads 720p from mpv's height stream |
+| HLS playback on the Android emulator | Pass | verified with `-gpu swiftshader_indirect`; picture, chrome and resolution chip all render |
+| Phone back from player | Pass | returns to Home upright, engine muted/stopped/disposed, `dumpsys audio` shows no started players |
+| Audio track selection | Pass (code path) | `player.stream.tracks` → `setAudioTrack`; the track sheet lists mpv's audio tracks |
+| Automated checks | Pass | `flutter analyze` clean, 107 tests passing |
+| Release artefacts | Pass | `--split-per-abi` APKs and an AAB instead of the 101 MB universal APK |
+
+Notes from this pass:
+
+1. mpv needs a GL context. Under `-gpu host` the emulator's EGL context creation fails
+   (`mpv: Could not create EGL context`) and the picture stays black even though audio runs.
+   `-gpu swiftshader_indirect` fixes it; real devices are unaffected.
+2. The bottom player bar passed `stops: null` in portrait but three stops in landscape. The
+   list is now explicit for both branches, so a rotation mid-build cannot mismatch them.
+
 ## Provider + desktop pass — 16 Dec 2026
 
 | Area | Result | Evidence |

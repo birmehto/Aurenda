@@ -89,13 +89,13 @@ A `RouterRefreshNotifier` listens to credentials and re-evaluates the redirect:
 
 ## Player
 
-`PlaybackController` (one per player session) owns an ExoPlayer-backed `VideoPlayerController`.
+`PlaybackController` (one per player session) owns a `media_kit` `Player` — libmpv underneath — plus the `VideoController` the screen renders through.
 
 - **Queue** comes from the browsing surface, so zapping matches what the viewer saw.
 - **Candidates**: repository returns e.g. `[.m3u8, .ts]`, reordered by the HLS preference. Initialization failures/timeouts advance to the next candidate automatically.
 - **Watchdog** fails a dead tune-in after 20 s with a retry surface.
-- **Lifecycle**: controllers are disposed on every channel switch and on route exit; `video_player` pauses in the background; wakelock follows the setting.
-- **Audio tracks** via `getAudioTracks`/`selectAudioTrack` (ExoPlayer). Track enumeration failures are non-fatal.
+- **Lifecycle**: one engine serves the whole session (channel switches reuse it) and is muted, stopped and disposed on route exit; wakelock follows the setting.
+- **Audio tracks** via `player.stream.tracks` and `player.setAudioTrack`. Track enumeration failures are non-fatal.
 - **Aspect modes**: Fit / Zoom / Stretch using a `FittedBox` around the native video texture.
 - **Remote controls**: root `Focus` handles left/right zapping, Enter to reveal controls, digits for channel numbers, media play/pause. Back first hides controls, then pops.
 - **Orientation**: the player allows portrait and both landscape orientations so the video follows the device sensor; on exit it restores portrait (phones/tablets) or landscape (TV).
@@ -133,6 +133,6 @@ A `RouterRefreshNotifier` listens to credentials and re-evaluates the redirect:
 
 ## Trade-offs
 
-- **ExoPlayer over libmpv/media_kit**: hardware decoding, Android TV certification and HLS stability beat the richer codec/track surface of libmpv. Subtitle-track selection is the cost; it is documented rather than faked.
+- **`media_kit` (libmpv) over `video_player`**: one engine plays HLS and MPEG-TS on Android, iOS, Linux, macOS, Windows and web, where the `video_player` plugin has no desktop implementation at all. The cost is APK size (the libmpv native libraries) and a system `libmpv` on Linux; `--split-per-abi` and the App Bundle keep the shipped download reasonable.
 - **Hand-rolled models instead of codegen**: the response surface is small and stable; `fromJson`/`toJson` keeps the build simple and readable.
 - **No Hive/Isar**: favourites/history/settings are tiny; preferences are enough. The catalogue uses a JSON file because it is large and disposable.

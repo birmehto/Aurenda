@@ -237,7 +237,7 @@ Future<void> showTrackSelection(
                           _TrackRow(
                             label: _trackLabel(
                               track.language,
-                              track.label,
+                              track.title,
                               track.codec,
                             ),
                             selected: controller.selectedAudio?.id == track.id,

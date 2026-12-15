@@ -122,7 +122,7 @@ iptv-org playlist URLs follow the pattern `https://iptv-org.github.io/iptv/count
 | Framework | Flutter 3.50 / Dart 3.14 |
 | State | `flutter_riverpod` 3 (`AsyncNotifier`, `Notifier`) |
 | Navigation | `go_router` with `StatefulShellRoute.indexedStack` |
-| Playback | `video_player` (ExoPlayer) with HLS/MPEG-TS and backup retry |
+| Playback | `media_kit` (libmpv) with HLS/MPEG-TS, backup retry and audio-track switching on every platform |
 | Network | `dio` with typed failures |
 | Storage | `flutter_secure_storage`, `shared_preferences` |
 | Media | `cached_network_image`, `flutter_svg`, `wakelock_plus` |
@@ -174,7 +174,8 @@ Current status: `flutter analyze` clean, 25 tests passing, release APK verified 
 
 ## Known limitations
 
-- **Subtitles:** burn-in captions display, but embedded subtitle track selection isn't exposed by Android's `video_player` plugin. Audio tracks are selectable.
+- **Subtitles:** burn-in captions display, but embedded subtitle track selection isn't exposed in the player UI yet. Audio tracks are selectable.
+- **Desktop:** the Linux build links against the system libmpv (`libmpv2`, plus `libmpv-dev` to compile).
 - **Public streams:** iptv-org is community-maintained — dead or geo-blocked channels fall back to the next candidate, then a retry card.
 - **No EPG, catch-up or VOD yet:** channel metadata is retained for a future EPG surface.
 - **Language:** UI copy is English; Material localisation delegates for Hindi and Spanish are wired for future translation.

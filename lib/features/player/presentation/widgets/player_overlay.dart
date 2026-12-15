@@ -259,7 +259,7 @@ class PlayerBottomBar extends StatelessWidget {
                   Colors.black.withValues(alpha: 0.88),
                 ]
               : [Colors.transparent, Colors.transparent],
-          stops: landscape ? const [0.0, 0.35, 1.0] : null,
+          stops: landscape ? const [0.0, 0.35, 1.0] : const [0.0, 1.0],
         ),
       ),
       child: SafeArea(

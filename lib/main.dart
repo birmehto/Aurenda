@@ -3,6 +3,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
@@ -16,6 +17,8 @@ import 'core/theme/app_colors.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // mpv/libmpv boots once per process and then serves every platform.
+  MediaKit.ensureInitialized();
 
   // Attach persistence before anything else can log, so startup problems are
   // captured too. The sink restores the tail of the previous session.
