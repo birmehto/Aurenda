@@ -31,9 +31,14 @@ class SecureCredentialStore {
 
   Future<void> save(IptvCredentials credentials) async {
     await _storage.write(key: _key, value: jsonEncode(credentials.toJson()));
+    _logger.info(
+      'Credentials saved to the platform keystore',
+      detail: credentials.kind.name,
+    );
   }
 
   Future<void> clear() async {
     await _storage.delete(key: _key);
+    _logger.info('Credentials removed from the platform keystore');
   }
 }

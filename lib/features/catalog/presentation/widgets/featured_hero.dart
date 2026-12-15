@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
+import '../../../../core/utils/channel_identity.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
@@ -84,10 +85,10 @@ class _FeaturedHeroState extends State<FeaturedHero> {
       MediaQuery.sizeOf(context).width,
       layout.maxContentWidth,
     );
-    final copyWidth = math.max(1.0, width - Space.lg * 4 - 128 - Space.lg);
-    final titleStyle = theme.textTheme.displaySmall!.copyWith(
-      fontSize: 23,
-      height: 1.1,
+    final textWidth = math.max(1.0, width - Space.lg * 2);
+    final titleStyle = theme.textTheme.displayLarge!.copyWith(
+      fontSize: 27,
+      height: 1.03,
     );
     final metaStyle = theme.textTheme.bodyMedium!;
     final statusStyle = theme.textTheme.labelMedium!;
@@ -97,18 +98,29 @@ class _FeaturedHeroState extends State<FeaturedHero> {
     );
     final metaHeight =
         scaler.scale(metaStyle.fontSize!) * (metaStyle.height ?? 1.5);
-    var rowHeight = 80.0; // The 128dp monitor at 16:10.
+    var titleHeight = 0.0;
     for (final channel in widget.channels) {
       final title = TextPainter(
         text: TextSpan(text: channel.name, style: titleStyle),
         maxLines: 2,
         textDirection: TextDirection.ltr,
         textScaler: scaler,
-      )..layout(maxWidth: copyWidth);
-      final copyHeight = statusHeight + 8 + title.height + 6 + metaHeight;
-      rowHeight = math.max(rowHeight, copyHeight);
+      )..layout(maxWidth: textWidth);
+      titleHeight = math.max(titleHeight, title.height);
     }
-    return (rowHeight + Space.lg * 2 + Space.md + 44 + Space.sm).ceilToDouble();
+    return (Space.lg +
+            statusHeight +
+            8 +
+            titleHeight +
+            6 +
+            metaHeight +
+            Space.md +
+            46 +
+            Space.lg +
+            // A few pixels of breathing room absorb font-metric rounding in
+            // the measured title so the slide never trips a flex overflow.
+            10)
+        .ceilToDouble();
   }
 
   @override
@@ -119,82 +131,157 @@ class _FeaturedHeroState extends State<FeaturedHero> {
     final gutter = Space.lg;
     return SizedBox(
       height: height,
-      child: Stack(
-        children: [
-          PageView.builder(
-            controller: _pageController,
-            itemCount: widget.channels.length,
-            onPageChanged: (index) => setState(() => _index = index),
-            itemBuilder: (context, index) {
-              final channel = widget.channels[index];
-              return Padding(
-                padding: EdgeInsets.symmetric(horizontal: gutter),
-                child: _HeroSlide(
-                  channel: channel,
-                  catalog: widget.catalog,
-                  compact: layout.isCompact,
-                  isFavorite: widget.isFavorite(channel),
-                  isResume: channel.id == widget.resumeChannelId,
-                  onWatch: () => widget.onSelect(channel),
-                  onToggleFavorite: () => widget.onToggleFavorite(channel),
-                  onBrowseCategory: () => widget.onBrowseCategory(
-                    widget.catalog.categoryById(channel.categoryId) ??
-                        Category(id: channel.categoryId, name: 'Channels'),
+      child: AnimatedBuilder(
+        animation: _pageController,
+        builder: (context, _) {
+          final page = _pageController.hasClients
+              ? (_pageController.page ?? _index.toDouble())
+              : _index.toDouble();
+          return Stack(
+            children: [
+              PageView.builder(
+                controller: _pageController,
+                itemCount: widget.channels.length,
+                onPageChanged: (index) => setState(() => _index = index),
+                itemBuilder: (context, index) {
+                  final channel = widget.channels[index];
+                  return Padding(
+                    padding: EdgeInsets.symmetric(horizontal: gutter),
+                    child: _HeroSlide(
+                      channel: channel,
+                      catalog: widget.catalog,
+                      compact: layout.isCompact,
+                      isFavorite: widget.isFavorite(channel),
+                      isResume: channel.id == widget.resumeChannelId,
+                      parallax: widget.reduceMotion
+                          ? 0
+                          : (page - index).clamp(-1.0, 1.0),
+                      onWatch: () => widget.onSelect(channel),
+                      onToggleFavorite: () => widget.onToggleFavorite(channel),
+                      onBrowseCategory: () => widget.onBrowseCategory(
+                        widget.catalog.categoryById(channel.categoryId) ??
+                            Category(id: channel.categoryId, name: 'Channels'),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              if (widget.channels.length > 1)
+                Positioned(
+                  left: gutter,
+                  right: gutter,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(Radii.xl),
+                      ),
+                      child: _HeroProgress(
+                        index: _index,
+                        count: widget.channels.length,
+                      ),
+                    ),
                   ),
                 ),
-              );
-            },
-          ),
-          if (widget.channels.length > 1 &&
-              !layout.isCompact &&
-              layout.heroHeight >= 340)
-            Positioned(
-              top: 14,
-              right: gutter + 14,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.background.withValues(alpha: 0.72),
-                  borderRadius: BorderRadius.circular(Radii.md),
-                  border: Border.all(color: AppColors.border),
+              if (widget.channels.length > 1 &&
+                  !layout.isCompact &&
+                  layout.heroHeight >= 340)
+                Positioned(
+                  top: 14,
+                  right: gutter + 14,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.background.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(Radii.md),
+                      border: Border.all(color: AppColors.border),
+                      boxShadow: Elevation.card,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(3),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FocusIconButton(
+                            icon: Icons.chevron_left_rounded,
+                            tooltip: 'Previous channel',
+                            onPressed: () => _step(-1),
+                            size: 32,
+                            dense: true,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Text(
+                              '${_index + 1} / ${widget.channels.length}',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                    color: AppColors.textSecondary,
+                                  ),
+                            ),
+                          ),
+                          FocusIconButton(
+                            icon: Icons.chevron_right_rounded,
+                            tooltip: 'Next channel',
+                            onPressed: () => _step(1),
+                            size: 32,
+                            dense: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FocusIconButton(
-                        icon: Icons.chevron_left_rounded,
-                        tooltip: 'Previous channel',
-                        onPressed: () => _step(-1),
-                        size: 32,
-                        dense: true,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          '${_index + 1} / ${widget.channels.length}',
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                                color: AppColors.textSecondary,
-                              ),
-                        ),
-                      ),
-                      FocusIconButton(
-                        icon: Icons.chevron_right_rounded,
-                        tooltip: 'Next channel',
-                        onPressed: () => _step(1),
-                        size: 32,
-                        dense: true,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A hairline progress track that slides to the active hero page.
+class _HeroProgress extends StatelessWidget {
+  const _HeroProgress({required this.index, required this.count});
+
+  final int index;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 2,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final segment = constraints.maxWidth / count;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: ColoredBox(color: Colors.white.withValues(alpha: 0.07)),
+              ),
+              AnimatedPositioned(
+                duration: Motion.slow,
+                curve: Motion.emphasized,
+                left: segment * index,
+                width: segment,
+                top: 0,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: AppColors.signalGradient,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.5),
+                        blurRadius: 8,
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -207,6 +294,7 @@ class _HeroSlide extends StatelessWidget {
     required this.compact,
     required this.isFavorite,
     required this.isResume,
+    required this.parallax,
     required this.onWatch,
     required this.onToggleFavorite,
     required this.onBrowseCategory,
@@ -217,6 +305,7 @@ class _HeroSlide extends StatelessWidget {
   final bool compact;
   final bool isFavorite;
   final bool isResume;
+  final double parallax;
   final VoidCallback onWatch;
   final VoidCallback onToggleFavorite;
   final VoidCallback onBrowseCategory;
@@ -226,281 +315,172 @@ class _HeroSlide extends StatelessWidget {
     final theme = Theme.of(context);
     final large = AppLayout.of(context).isTelevisionFriendly;
     final category = catalog.categoryName(channel.categoryId);
-
-    final monitor = _ChannelMonitor(
-      channel: channel,
-      category: category,
-      compact: compact,
-      large: large,
-    );
-
-    final status = Row(
-      children: [
-        Text(
-          isResume ? 'Continue watching' : 'On now',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: isResume ? AppColors.primaryBright : AppColors.textSecondary,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const SizedBox(width: 10),
-        const LiveBadge(compact: true),
-      ],
-    );
-
-    final meta = Text(
-      [
-        category,
-        if (channel.number != null) 'Channel ${channel.number}',
-      ].join('  ·  '),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        color: AppColors.textSecondary,
-      ),
-    );
-
-    final actions = Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        AppButton(
-          label: 'Watch live',
-          icon: Icons.play_arrow_rounded,
-          onPressed: onWatch,
-        ),
-        if (!compact)
-          AppButton(
-            label: 'More channels',
-            primary: false,
-            onPressed: onBrowseCategory,
-          ),
-        FocusableCard(
-          onSelect: onToggleFavorite,
-          borderRadius: Radii.md,
-          scale: 1.05,
-          semanticLabel: isFavorite
-              ? 'Remove from favourites'
-              : 'Add to favourites',
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(Radii.md),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Icon(
-              isFavorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              size: 19,
-              color: isFavorite
-                  ? AppColors.primaryBright
-                  : AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
-    );
-
-    final copy = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        status,
-        const SizedBox(height: 10),
-        Text(
-          channel.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.displayLarge?.copyWith(
-            fontSize: compact ? 29 : (large ? 44 : 38),
-          ),
-        ),
-        const SizedBox(height: 8),
-        meta,
-        const SizedBox(height: 20),
-        actions,
-      ],
-    );
+    final palette = ChannelIdentity.palette(channel.name);
+    final settle = 1 - parallax.abs();
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(Radii.xl),
+        border: Border.all(color: AppColors.borderStrong),
+        boxShadow: [
+          ...Elevation.card,
+          BoxShadow(
+            color: palette[1].withValues(alpha: 0.10),
+            blurRadius: 40,
+            offset: const Offset(0, 12),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: compact
-          ? Padding(
-              padding: const EdgeInsets.all(Space.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(width: 128, child: monitor),
-                      const SizedBox(width: Space.lg),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            status,
-                            const SizedBox(height: 8),
-                            Text(
-                              channel.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.displaySmall?.copyWith(
-                                fontSize: 23,
-                                height: 1.1,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            meta,
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Space.md),
-                  actions,
-                ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.xl),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // The channel's own colour, dimmed to a broadcast-black stage.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment(-1 + parallax * 0.16, -1),
+                  end: Alignment(1, 1),
+                  colors: [
+                    Color.lerp(palette[0], AppColors.surfaceHigh, 0.62)!,
+                    Color.lerp(palette[0], AppColors.ink, 0.90)!,
+                  ],
+                ),
               ),
-            )
-          : Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.xxl,
-                Space.xl,
-                Space.xxl,
-                Space.xl,
+            ),
+            // Glass edge to catch the ambient light.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0x14FFFFFF), Color(0x00FFFFFF)],
+                  stops: [0, 0.45],
+                ),
               ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1180),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      // Keep the monitor inside the card on short screens and
-                      // let it grow on television-sized surfaces.
-                      final monitorCap = large ? 460.0 : 360.0;
-                      final monitorWidth = math.min(
-                        monitorCap,
-                        constraints.maxHeight * 1.6,
-                      );
-                      return Row(
-                        children: [
-                          Expanded(child: copy),
-                          const SizedBox(width: Space.xl),
-                          SizedBox(width: monitorWidth, child: monitor),
-                        ],
-                      );
-                    },
+            ),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: AppColors.heroScrim),
+              ),
+            ),
+            // The plate is drawn above the scrim so the artwork keeps its real
+            // brightness instead of being washed into the dark stage.
+            Positioned(
+              top: compact ? 16 : null,
+              bottom: compact ? null : 0,
+              right: compact ? 16 : 44,
+              child: Transform.translate(
+                offset: Offset(-parallax * 30, parallax.abs() * 4),
+                child: Transform.scale(
+                  scale: 1 + settle * 0.025,
+                  child: ChannelLogo(
+                    name: channel.name,
+                    logoUrl: channel.logoUrl,
+                    size: compact ? 84 : (large ? 168 : 126),
+                    showPlate: channel.hasLogo,
+                    lightPlate: true,
                   ),
                 ),
               ),
             ),
-    );
-  }
-}
-
-/// A small code-built television: the channel's artwork on a screen, with a
-/// thin bezel and a live channel strip. This is the hero's one rich moment.
-class _ChannelMonitor extends StatelessWidget {
-  const _ChannelMonitor({
-    required this.channel,
-    required this.category,
-    required this.compact,
-    this.large = false,
-  });
-
-  final Channel channel;
-  final String category;
-  final bool compact;
-  final bool large;
-
-  @override
-  Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 16 / 10,
-      child: Container(
-        padding: EdgeInsets.all(compact ? 4 : (large ? 8 : 6)),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceHigh,
-          borderRadius: BorderRadius.circular(Radii.md),
-          border: Border.all(color: AppColors.borderStrong),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.xs),
-          child: Column(
-            children: [
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  color: AppColors.ink,
-                  child: Stack(
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? Space.lg : Space.xxl,
+                compact ? Space.lg : Space.xxl,
+                compact ? Space.lg : Space.xxl,
+                compact ? Space.lg : Space.xl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Row(
                     children: [
-                      Center(
-                        child: ChannelLogo(
-                          name: channel.name,
-                          logoUrl: channel.logoUrl,
-                          size: compact ? 46 : (large ? 150 : 118),
-                          showPlate: channel.hasLogo,
-                          lightPlate: true,
+                      Text(
+                        isResume ? 'Continue watching' : 'On now',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: isResume
+                              ? AppColors.primaryBright
+                              : AppColors.textSecondary,
                         ),
                       ),
-                      const Positioned(
-                        top: 8,
-                        left: 8,
-                        child: LiveBadge(compact: true),
-                      ),
+                      const SizedBox(width: 10),
+                      const LiveBadge(compact: true),
                     ],
                   ),
-                ),
-              ),
-              Container(
-                height: compact ? 18 : 22,
-                padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8),
-                color: AppColors.surface,
-                child: Row(
-                  children: [
-                    Text(
-                      channel.number == null ? 'CH —' : 'CH ${channel.number}',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: compact ? 7.5 : 9,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.3,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: AppColors.textSecondary,
+                  const SizedBox(height: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Text(
+                      channel.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.displayLarge?.copyWith(
+                        fontSize: compact ? 27 : (large ? 46 : 38),
+                        height: 1.03,
                       ),
                     ),
-                    if (!compact) ...[
-                      const Spacer(),
-                      Flexible(
-                        child: Text(
-                          category,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w400,
-                            letterSpacing: 0,
-                            color: AppColors.textMuted,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    [
+                      category,
+                      if (channel.number != null) 'Channel ${channel.number}',
+                    ].join('  ·  '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  SizedBox(height: compact ? Space.md : Space.lg),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      AppButton(
+                        label: 'Watch live',
+                        icon: Icons.play_arrow_rounded,
+                        onPressed: onWatch,
+                      ),
+                      if (!compact)
+                        AppButton(
+                          label: 'More channels',
+                          primary: false,
+                          onPressed: onBrowseCategory,
+                        ),
+                      FocusableCard(
+                        onSelect: onToggleFavorite,
+                        borderRadius: Radii.pill,
+                        scale: 1.05,
+                        semanticLabel: isFavorite
+                            ? 'Remove from favourites'
+                            : 'Add to favourites',
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: AppColors.ink.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(Radii.pill),
+                          ),
+                          child: Icon(
+                            isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 19,
+                            color: isFavorite
+                                ? AppColors.primaryBright
+                                : AppColors.paper,
                           ),
                         ),
                       ),
                     ],
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

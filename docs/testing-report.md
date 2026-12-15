@@ -12,7 +12,7 @@
 | Host | Linux (LMDE 7), 4 vCPU / 13 GB RAM |
 | Physical hardware | **None available** — all device results are from emulators |
 | Release artifact | `app-release.apk` (debug signing) installed and verified on the mobile emulator |
-| Last re-verification | 13 Dec 2026 — dependency upgrade + UI polish build |
+| Last re-verification | 16 Dec 2026 — motion and depth UI pass |
 
 ## Automated verification
 
@@ -76,17 +76,63 @@ Covered by tests: M3U parsing (attributes, quoted commas, duplicates, malformed 
 7. **Stale resolution chip after zapping** — resolution is reset when a new channel opens.
 8. **Player controls hard to see** — primary buttons now use a white focus ring instead of violet-on-violet.
 
+## Design pass — 15 Dec 2026
+
+Theme and layout were rebuilt around a cinema-black canvas with one amber accent, artwork-first channel cards and a broadcast-frame hero.
+
+| Area | Result | Evidence |
+| --- | --- | --- |
+| Home: broadcast-frame hero, category rail, resume and favourites rails | Pass | `docs/screenshots/home.jpg` |
+| Live TV: two-column artwork grid, pill category filter, live tally per card | Pass | `docs/screenshots/live.jpg` |
+| Search: field, jump back in, category browse | Pass | `docs/screenshots/search.jpg` |
+| Connect: source tabs, searchable region/category sheets, labelled playlist source | Pass | `docs/screenshots/connect.jpg` |
+| Settings: provider summary, playback and experience groups | Pass | `docs/screenshots/settings.jpg` |
+| Player: single title, live/category/resolution chips, HLS playback, hide/reveal chrome | Pass | `docs/screenshots/player.jpg` |
+| Back from player | Pass | returns to Home upright with `mCurrentRotation=ROTATION_0` and zero audio players |
+| Automated checks | Pass | `flutter analyze` clean, 94 tests passing, release APK 59.8 MB |
+
+Issues found in this pass and fixed:
+
+1. **Back from the player left the phone in landscape** — the player's `PopScope` popped the route itself, so the orientation restore could run after the engine had torn the frame down. Back now restores chrome and portrait first, then pops, and the stream is stopped in the same step.
+2. **Phone landscape was treated as a ten-foot layout** — `isTelevisionFriendly` now requires a 600 dp shortest side, so a rotated phone no longer gets television spacing and a 460 dp hero.
+3. **Duplicate player title** — the overlay repeated the channel name already shown in its top bar.
+
+## Motion and depth pass — 16 Dec 2026
+
+The cinema-black + amber language was kept, but the surfaces gained depth and the interface gained restrained motion. Navigation structure, focus bridging, saved state and the connect flow are unchanged.
+
+| Area | Result | Evidence |
+| --- | --- | --- |
+| Ambient backdrop: drifting warm key light, cool fill and vignette behind every tab | Pass | `docs/screenshots/home.jpg` |
+| Bottom bar: blurred glass, sliding amber indicator, gradient selected pill | Pass | `docs/screenshots/live.jpg` |
+| Home: hero parallax while paging, gloss edge, segmented progress rail, channel chevrons | Pass | `docs/screenshots/home.jpg` |
+| Channel cards and buttons: gradient surfaces, focus glow and wash, spring press | Pass | `docs/screenshots/live.jpg` |
+| Search: animated landing/results/empty switch, category colour dots, refined chips | Pass | `docs/screenshots/search.jpg` |
+| Settings: section accent ticks, layered provider card, tinted icon tiles, glow status pill | Pass | `docs/screenshots/settings.jpg` |
+| Connect: amplified ambient wash, animated source-panel switch, gradient source tabs | Pass | `docs/screenshots/connect.jpg` |
+| Player: top and bottom chrome slide separately, pulsing tuning ring, glass transport, animated zap toast | Pass | `docs/screenshots/player.jpg` |
+| Android TV: hero stage, rail selection pill, settings cards, connect form and player chrome | Pass | `docs/screenshots/home-tv.jpg` |
+| Reduced motion | Pass | With the setting on, two frames 3 s apart were pixel-identical; with it off the backdrop drift was measurable across the full screen |
+| Automated checks | Pass | `flutter analyze` clean, 94 tests passing, debug APK installed on both the Pixel 7 and Android TV emulators |
+
+Issues found in this pass and fixed:
+
+1. **Compact hero overflowed by 4 px** — Pixel 7 font metrics exceeded the measured title height on the resume slide; the compact height now reserves a small safety margin.
+2. **Ambient backdrop never started** — the animation controller was kicked off in `initState`, before `MediaQuery` was available, so reduced-motion could not be read; start/sync moved to `didChangeDependencies`.
+3. **Infinite animations would stall widget tests** — the backdrop and other looping motion are confined to the shell; card and header widgets use one-shot implicit animations so `pumpAndSettle` still terminates.
+4. **Selected tab glow overwhelmed the bar** — the first pass painted a wide amber wash behind the icon; softened to a translucent gradient pill with a short glow.
+
 ## Polish pass — 13 Dec 2026
 
 Dependencies were upgraded (Riverpod 3.x with `.value` and `Notifier` migrations, `video_player` 2.14, `flutter_svg` 2.6, `intl` 0.20, `package_info_plus` 10, `device_info_plus` 13, `url_launcher` 6.3, localisation delegates) and the UI was refined. Automated checks after the changes: `flutter analyze` clean, 21 unit/widget tests passing, `flutter build apk --debug` and `--release` succeeding.
 
 | Area | Result | Evidence |
 | --- | --- | --- |
-| Home: resume-first hero with Continue watching badge, category chips, staggered entrance | Pass | `docs/screenshots/home.png` |
-| Player chrome: logo, live/category, clock, resolution chip, channel number, animated name | Pass (phone + TV) | `docs/screenshots/player.png`, `player-tv.png` |
+| Home: resume-first hero with Continue watching badge, category chips, staggered entrance | Pass | `docs/screenshots/home.jpg` |
+| Player chrome: logo, live/category, clock, resolution chip, channel number | Pass (phone + TV) | `docs/screenshots/player.jpg` |
 | Search: recent searches and recent channels | Pass | device capture |
-| Settings: real package version, provider website, device profile row, clear searches | Pass (TV) | `docs/screenshots/settings-tv.png` |
-| TV rail focus via Left key | Pass | `docs/screenshots/rail-tv.png` |
+| Settings: real package version, provider website, device profile row, clear searches | Pass (phone + TV) | `docs/screenshots/settings.jpg` |
+| TV rail focus via Left key | Pass | device capture |
 | Nightly-style playback and zapping after the upgrade | Pass | Nova One / Aurora News 24 played on both emulators |
 | Release APK 57 MB install, launch and HLS playback on Android TV | Pass | `app-release.apk` installed over the debug build and streamed 784×350 H.264 |
 

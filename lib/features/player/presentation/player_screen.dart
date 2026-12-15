@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../core/di/providers.dart';
+import '../../../../core/logging/app_logger.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../catalog/domain/entities/channel.dart';
@@ -75,6 +77,8 @@ class _VideoSurface extends StatelessWidget {
 }
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
+  static const _logger = AppLogger('player');
+
   final FocusNode _rootFocus = FocusNode(debugLabel: 'player-root');
   final FocusNode _playFocus = FocusNode(debugLabel: 'player-play');
   final FocusNode _retryFocus = FocusNode(debugLabel: 'player-retry');
@@ -85,6 +89,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Channel? _lastChannel;
   String? _lastError;
   bool _leaving = false;
+  bool _closedLogged = false;
+
+  void _logClosed() {
+    if (_closedLogged) return;
+    _closedLogged = true;
+    _logger.info('Player closed');
+  }
 
   PlayerOverlayController get _overlay =>
       ref.read(playerOverlayProvider.notifier);
@@ -101,7 +112,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _settings = ref.read(settingsProvider);
     final repository = ref.read(catalogRepositoryProvider);
     final request = widget.request;
-    if (repository == null || request == null) return;
+    if (repository == null || request == null) {
+      _logger.warn('Player opened without a playback request');
+      return;
+    }
 
     final controller = PlaybackController(
       repository: repository,
@@ -112,6 +126,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     );
     _controller = controller;
     _lastChannel = controller.current;
+    _logger.info(
+      'Player opened',
+      detail:
+          '${request.queue.length} channels in queue · starting at ${request.index + 1}',
+    );
     controller.addListener(_handleControllerChange);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -197,6 +216,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Future<void> _openGuide() async {
     final controller = _controller;
     if (controller == null) return;
+    _logger.debug('Channel guide opened');
     final catalog = ref.read(catalogProvider).value;
     _overlay.cancelHide();
     await showChannelGuide(context, controller, (index) {
@@ -210,6 +230,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Future<void> _openTracks() async {
     final controller = _controller;
     if (controller == null) return;
+    _logger.debug('Audio track picker opened');
     _overlay.cancelHide();
     await showTrackSelection(context, controller);
     if (!mounted) return;
@@ -221,10 +242,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Future<void> _exit() async {
     if (_leaving) return;
     _leaving = true;
+    _logClosed();
     _overlay.cancelHide();
-    await _controller?.stopPlayback();
+    unawaited(_controller?.stopPlayback() ?? Future<void>.value());
+    await _restoreChrome();
     if (!mounted) return;
     context.pop();
+  }
+
+  /// Runs while the popped route is still mounted, so the platform-side
+  /// orientation and system chrome changes reliably take effect.
+  Future<void> _onPopped() async {
+    if (_leaving) return;
+    _leaving = true;
+    _logClosed();
+    _overlay.cancelHide();
+    unawaited(_controller?.stopPlayback() ?? Future<void>.value());
     await _restoreChrome();
   }
 
@@ -274,9 +307,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
 
     return PopScope(
-      canPop: !overlay.controlsVisible,
+      // System back pops the player route itself; the stream is stopped and
+      // the phone turned upright as that pop begins.
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _overlay.hideControls();
+        if (didPop) unawaited(_onPopped());
       },
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -381,20 +415,20 @@ class _PlayerBody extends ConsumerWidget {
             onTryBackup: controller.tryBackupStream,
           )
         else
-          AnimatedSlide(
-            offset: overlay.controlsVisible
-                ? Offset.zero
-                : const Offset(0, 0.045),
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
+          IgnorePointer(
+            ignoring: !overlay.controlsVisible,
             child: AnimatedOpacity(
               opacity: overlay.controlsVisible ? 1 : 0,
               duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: !overlay.controlsVisible,
-                child: Column(
-                  children: [
-                    PlayerTopBar(
+              child: Column(
+                children: [
+                  AnimatedSlide(
+                    offset: overlay.controlsVisible
+                        ? Offset.zero
+                        : const Offset(0, -0.08),
+                    duration: const Duration(milliseconds: 280),
+                    curve: Motion.emphasized,
+                    child: PlayerTopBar(
                       channel: channel,
                       categoryName: categoryName,
                       isFavorite: isFavorite,
@@ -409,11 +443,18 @@ class _PlayerBody extends ConsumerWidget {
                       showGuide: onOpenGuide,
                       compact: layout.isCompact,
                     ),
-                    const Spacer(),
-                    // While tuning in, the transport would fight the loading
-                    // block for attention; the top bar alone stays available.
-                    if (!showLoading)
-                      PlayerBottomBar(
+                  ),
+                  const Spacer(),
+                  // While tuning in, the transport would fight the loading
+                  // block for attention; the top bar alone stays available.
+                  if (!showLoading)
+                    AnimatedSlide(
+                      offset: overlay.controlsVisible
+                          ? Offset.zero
+                          : const Offset(0, 0.1),
+                      duration: const Duration(milliseconds: 280),
+                      curve: Motion.emphasized,
+                      child: PlayerBottomBar(
                         channel: channel,
                         categoryName: categoryName,
                         isPlaying: controller.isPlaying,
@@ -433,17 +474,35 @@ class _PlayerBody extends ConsumerWidget {
                             .toggle(channel.id),
                         compact: layout.isCompact,
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
-        if (overlay.zapChannel != null)
-          ZapToast(
-            channel: overlay.zapChannel!,
-            categoryName:
-                catalog?.categoryName(overlay.zapChannel!.categoryId) ?? '',
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          switchInCurve: Motion.emphasized,
+          switchOutCurve: Motion.exit,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.12),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
           ),
+          child: overlay.zapChannel == null
+              ? const SizedBox.shrink()
+              : ZapToast(
+                  key: ValueKey(overlay.zapChannel!.id),
+                  channel: overlay.zapChannel!,
+                  categoryName:
+                      catalog?.categoryName(overlay.zapChannel!.categoryId) ??
+                      '',
+                ),
+        ),
         if (overlay.digits.isNotEmpty)
           ChannelDigitsOverlay(digits: overlay.digits),
       ],

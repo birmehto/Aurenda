@@ -27,6 +27,15 @@ class SettingsSection extends StatelessWidget {
             padding: const EdgeInsets.only(left: 2, bottom: Space.sm),
             child: Row(
               children: [
+                Container(
+                  width: 14,
+                  height: 3,
+                  margin: const EdgeInsets.only(right: 8),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.signalGradient,
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                  ),
+                ),
                 Text(
                   title,
                   style: Theme.of(context).textTheme.labelMedium
@@ -39,10 +48,18 @@ class SettingsSection extends StatelessWidget {
           ),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              gradient: AppColors.surfaceLift,
               borderRadius: BorderRadius.circular(Radii.lg),
               border: Border.all(color: AppColors.border),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 20,
+                  offset: Offset(0, 10),
+                ),
+              ],
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 for (var index = 0; index < children.length; index++) ...[
@@ -95,8 +112,9 @@ class SettingsTile extends StatelessWidget {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
+                gradient: AppColors.chipIdle,
                 borderRadius: BorderRadius.circular(Radii.sm),
+                border: Border.all(color: AppColors.border),
               ),
               child: Icon(
                 icon,
@@ -165,8 +183,9 @@ class SettingsStackedTile extends StatelessWidget {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceHigh,
+                    gradient: AppColors.chipIdle,
                     borderRadius: BorderRadius.circular(Radii.sm),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: Icon(icon, size: 16, color: AppColors.textSecondary),
                 ),

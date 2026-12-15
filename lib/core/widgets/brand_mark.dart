@@ -27,8 +27,15 @@ class BrandMark extends StatelessWidget {
           height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: AppColors.paper,
+            gradient: AppColors.paperGradient,
             borderRadius: BorderRadius.circular(size * 0.24),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.paper.withValues(alpha: 0.18),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
           child: Icon(
             Icons.play_arrow_rounded,

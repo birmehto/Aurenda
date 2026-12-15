@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/public_playlists.dart';
 import '../../../../core/di/providers.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
+import '../../../../core/widgets/ambient_backdrop.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import '../../application/connect_form_controller.dart';
@@ -18,6 +20,8 @@ import '../../../../core/routes/app_routes.dart';
 class ConnectScreen extends ConsumerWidget {
   const ConnectScreen({super.key});
 
+  static const _logger = AppLogger('connect');
+
   Future<void> _connect(BuildContext context, WidgetRef ref) async {
     FocusManager.instance.primaryFocus?.unfocus();
     final fields = ref.read(connectFieldsProvider);
@@ -29,7 +33,10 @@ class ConnectScreen extends ConsumerWidget {
           password: fields.password.text,
           playlist: fields.playlist.text,
         );
-    if (connected && context.mounted) context.goHome();
+    if (connected && context.mounted) {
+      _logger.info('Connection complete; opening the channel library');
+      context.goHome();
+    }
   }
 
   @override
@@ -105,23 +112,46 @@ class ConnectScreen extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: Space.xl),
-        switch (form.method) {
-          SourceMethod.public => _PublicDirectoryPanel(form: form),
-          SourceMethod.xtream => _XtreamFields(
-            form: form,
-            fields: fields,
-            onSubmit: () => _connect(context, ref),
-            onTogglePassword: controller.togglePasswordVisibility,
+        AnimatedSize(
+          duration: Motion.slow,
+          curve: Motion.emphasized,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
+            duration: Motion.base,
+            switchInCurve: Motion.emphasized,
+            switchOutCurve: Motion.exit,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.025),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(form.method),
+              child: switch (form.method) {
+                SourceMethod.public => _PublicDirectoryPanel(form: form),
+                SourceMethod.xtream => _XtreamFields(
+                  form: form,
+                  fields: fields,
+                  onSubmit: () => _connect(context, ref),
+                  onTogglePassword: controller.togglePasswordVisibility,
+                ),
+                SourceMethod.m3u => ConnectField(
+                  label: 'Playlist URL',
+                  hint: 'https://provider.com/playlist.m3u',
+                  controller: fields.playlist,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _connect(context, ref),
+                ),
+              },
+            ),
           ),
-          SourceMethod.m3u => ConnectField(
-            label: 'Playlist URL',
-            hint: 'https://provider.com/playlist.m3u',
-            controller: fields.playlist,
-            keyboardType: TextInputType.url,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _connect(context, ref),
-          ),
-        },
+        ),
         if (form.error != null) ...[
           const SizedBox(height: Space.md),
           ConnectErrorBanner(message: form.error!),
@@ -135,50 +165,80 @@ class ConnectScreen extends ConsumerWidget {
         ),
         const SizedBox(height: Space.lg),
         _FootNote(isPublic: form.isPublic),
+        const SizedBox(height: Space.sm),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => context.openLogs(),
+            icon: const Icon(Icons.receipt_long_outlined, size: 15),
+            label: const Text('Diagnostics log'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textFaint,
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              textStyle: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
       ],
     );
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(layout.gutter),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: splitLayout ? 1020 : 520),
-              child: Container(
-                padding: splitLayout ? null : const EdgeInsets.all(Space.xl),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(Radii.xl),
-                  border: Border.all(color: AppColors.border),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: splitLayout
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 5,
-                            child: Container(
-                              padding: const EdgeInsets.all(Space.xxxl),
-                              decoration: const BoxDecoration(
-                                border: Border(
-                                  right: BorderSide(color: AppColors.border),
+    return AmbientBackdrop(
+      intensity: 1.35,
+      animate: !ref.watch(
+        settingsProvider.select((settings) => settings.reduceMotion),
+      ),
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(layout.gutter),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: splitLayout ? 1020 : 520),
+                child: Container(
+                  padding: splitLayout ? null : const EdgeInsets.all(Space.xl),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF12151A), Color(0xFF0A0C10)],
+                    ),
+                    borderRadius: BorderRadius.circular(Radii.xxl),
+                    border: Border.all(color: AppColors.borderStrong),
+                    boxShadow: Elevation.floating,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: splitLayout
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: Container(
+                                padding: const EdgeInsets.all(Space.xxxl),
+                                decoration: const BoxDecoration(
+                                  gradient: AppColors.railSheen,
+                                  border: Border(
+                                    right: BorderSide(color: AppColors.border),
+                                  ),
                                 ),
+                                child: const ConnectPitch(),
                               ),
-                              child: const ConnectPitch(),
                             ),
-                          ),
-                          Expanded(
-                            flex: 6,
-                            child: Padding(
-                              padding: const EdgeInsets.all(Space.xxxl),
-                              child: body,
+                            Expanded(
+                              flex: 6,
+                              child: Padding(
+                                padding: const EdgeInsets.all(Space.xxxl),
+                                child: body,
+                              ),
                             ),
-                          ),
-                        ],
-                      )
-                    : body,
+                          ],
+                        )
+                      : body,
+                ),
               ),
             ),
           ),
@@ -200,7 +260,7 @@ class _PublicDirectoryPanel extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(Space.lg),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        gradient: AppColors.surfaceLift,
         borderRadius: BorderRadius.circular(Radii.md),
         border: Border.all(color: AppColors.border),
       ),
@@ -269,6 +329,15 @@ class _PublicDirectoryPanel extends ConsumerWidget {
             },
           ),
           const SizedBox(height: Space.md),
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 6),
+            child: Text(
+              'Playlist source',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+          ),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(
@@ -279,14 +348,26 @@ class _PublicDirectoryPanel extends ConsumerWidget {
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(Radii.sm),
             ),
-            child: Text(
-              form.publicUrl,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: AppColors.textFaint,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.link_rounded,
+                  size: 15,
+                  color: AppColors.textFaint,
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    form.publicUrl,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.textFaint,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

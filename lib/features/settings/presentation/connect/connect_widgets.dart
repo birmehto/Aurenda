@@ -83,16 +83,18 @@ class SourceMethodTab extends StatelessWidget {
       scale: 1.02,
       semanticLabel: '$label provider',
       child: AnimatedContainer(
-        duration: Motion.fast,
+        duration: Motion.base,
+        curve: Motion.emphasized,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          color: selected ? AppColors.surfaceHigh : AppColors.surfaceElevated,
+          gradient: selected ? AppColors.chipIdle : AppColors.surfaceLift,
           borderRadius: BorderRadius.circular(Radii.sm),
           border: Border.all(
             color: selected
                 ? AppColors.primary.withValues(alpha: 0.55)
                 : AppColors.border,
           ),
+          boxShadow: selected ? Elevation.signalGlow : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -230,6 +232,79 @@ class ConnectPitch extends StatelessWidget {
         Text(
           'Aurenda browses your provider and plays the channel you choose. Nothing else.',
           style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: Space.xl),
+        Container(
+          padding: const EdgeInsets.all(Space.md),
+          decoration: BoxDecoration(
+            gradient: AppColors.surfaceLift,
+            borderRadius: BorderRadius.circular(Radii.lg),
+            border: Border.all(color: AppColors.border),
+            boxShadow: Elevation.card,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  gradient: AppColors.signalGradient,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                  boxShadow: Elevation.signalGlow,
+                ),
+                child: const Icon(
+                  Icons.live_tv_rounded,
+                  color: AppColors.onPaper,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Live television', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Public channels on the air now',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.live.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                  border: Border.all(
+                    color: AppColors.live.withValues(alpha: 0.28),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: const BoxDecoration(
+                        color: AppColors.live,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'LIVE',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.textPrimary,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: Space.xxl),
         for (final point in points) ...[

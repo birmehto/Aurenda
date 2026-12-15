@@ -191,24 +191,6 @@ class PlayerBottomBar extends StatelessWidget {
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Now playing',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          child: Text(
-            channel.name,
-            key: ValueKey(channel.id),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.headlineSmall,
-          ),
-        ),
-        const SizedBox(height: 6),
         Row(
           children: [
             MetaChip(label: categoryName, icon: Icons.live_tv_rounded),
@@ -290,12 +272,17 @@ class PlayerBottomBar extends StatelessWidget {
             Space.md,
           ),
           decoration: BoxDecoration(
-            color: landscape
-                ? Colors.transparent
-                : AppColors.surface.withValues(alpha: 0.92),
+            gradient: landscape
+                ? null
+                : const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xF215181E), Color(0xF20A0C10)],
+                  ),
+            color: landscape ? Colors.transparent : null,
             borderRadius: BorderRadius.circular(Radii.lg),
             border: Border.all(
-              color: landscape ? Colors.transparent : AppColors.border,
+              color: landscape ? Colors.transparent : AppColors.borderStrong,
             ),
           ),
           child: Column(
@@ -357,18 +344,29 @@ class _TransportButton extends StatelessWidget {
       scale: 1.07,
       semanticLabel: tooltip,
       focusBorderColor: primary ? AppColors.paper : null,
-      child: Container(
+      child: AnimatedContainer(
+        duration: Motion.base,
+        curve: Motion.emphasized,
         width: size,
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: primary
-              ? AppColors.paper
-              : Colors.black.withValues(alpha: 0.45),
+          gradient: primary ? AppColors.paperGradient : null,
+          color: primary ? null : Colors.black.withValues(alpha: 0.45),
           shape: BoxShape.circle,
           border: Border.all(
             color: primary ? Colors.transparent : AppColors.borderStrong,
           ),
+          boxShadow: primary
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                    blurRadius: 26,
+                    spreadRadius: 1,
+                  ),
+                  ...Elevation.card,
+                ]
+              : Elevation.card,
         ),
         child: busy
             ? SizedBox(
@@ -385,6 +383,68 @@ class _TransportButton extends StatelessWidget {
                 color: primary ? AppColors.onPaper : Colors.white,
               ),
       ),
+    );
+  }
+}
+
+class _TuningRing extends StatefulWidget {
+  const _TuningRing();
+
+  @override
+  State<_TuningRing> createState() => _TuningRingState();
+}
+
+class _TuningRingState extends State<_TuningRing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final pulse = Curves.easeInOut.transform(_controller.value);
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 128 + pulse * 12,
+              height: 128 + pulse * 12,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(
+                      alpha: 0.10 + pulse * 0.12,
+                    ),
+                    blurRadius: 34,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: 136,
+              height: 136,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                strokeCap: StrokeCap.round,
+                color: AppColors.primaryBright,
+                backgroundColor: AppColors.borderStrong,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -424,16 +484,7 @@ class PlayerLoadingOverlay extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    const SizedBox(
-                      width: 136,
-                      height: 136,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        strokeCap: StrokeCap.round,
-                        color: AppColors.primaryBright,
-                        backgroundColor: AppColors.borderStrong,
-                      ),
-                    ),
+                    const _TuningRing(),
                     Container(
                       width: 104,
                       height: 104,

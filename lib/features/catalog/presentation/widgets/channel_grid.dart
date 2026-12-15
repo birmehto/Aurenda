@@ -67,8 +67,8 @@ class ChannelGrid extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            mainAxisSpacing: Space.md,
-            crossAxisSpacing: Space.md,
+            mainAxisSpacing: Space.sm,
+            crossAxisSpacing: Space.sm,
             childAspectRatio: 4 / 3,
           ),
           itemCount: channels.length,

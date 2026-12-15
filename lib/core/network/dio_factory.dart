@@ -23,14 +23,29 @@ class DioFactory {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
+          options.extra['aura.startedAt'] =
+              DateTime.now().microsecondsSinceEpoch;
           logger.debug(
             '${options.method} ${options.uri.host}${options.uri.path}',
           );
           handler.next(options);
         },
-        onError: (error, handler) {
+        onResponse: (response, handler) {
+          final startedAt =
+              response.requestOptions.extra['aura.startedAt'] as int?;
+          final elapsed = startedAt == null
+              ? ''
+              : ' ${(DateTime.now().microsecondsSinceEpoch - startedAt) ~/ 1000}ms';
           logger.debug(
-            'failed ${error.requestOptions.uri.host} ${error.type.name}',
+            '${response.statusCode} ${response.requestOptions.uri.host}${response.requestOptions.uri.path}$elapsed',
+          );
+          handler.next(response);
+        },
+        onError: (error, handler) {
+          logger.warn(
+            'HTTP request failed',
+            error:
+                '${error.requestOptions.method} ${error.requestOptions.uri.host}${error.requestOptions.uri.path} · ${error.type.name}',
           );
           handler.next(error);
         },

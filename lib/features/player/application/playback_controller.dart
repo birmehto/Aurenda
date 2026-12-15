@@ -95,6 +95,11 @@ class PlaybackController extends ChangeNotifier {
     _attempt = 0;
     _notify();
 
+    _logger.info(
+      'Tuning channel',
+      detail:
+          '${current.name} · ${current.number == null ? 'no channel number' : 'channel ${current.number}'} · ${_index + 1} of ${queue.length}',
+    );
     onChannelChanged(current);
 
     try {
@@ -160,9 +165,14 @@ class PlaybackController extends ChangeNotifier {
       _updateResolution(controller);
       unawaited(_loadAudioTracks(controller));
       if (keepScreenAwake) unawaited(WakelockPlus.enable());
+      _logger.info(
+        'Playback started',
+        detail:
+            '${current.name}${resolutionLabel == null ? '' : ' · $resolutionLabel'}',
+      );
       _notify();
     } catch (error) {
-      _logger.debug('initialize failed', error);
+      _logger.warn('Stream initialisation failed', error: error);
       await controller.dispose();
       _handlePlaybackFailure('$error');
     }
@@ -265,12 +275,20 @@ class PlaybackController extends ChangeNotifier {
     }
     _errorNotified = true;
     errorDetail = detail;
-    _logger.debug('playback error', detail);
+    _logger.warn(
+      'Playback interrupted',
+      error: detail,
+      detail: 'attempt ${_attempt + 1} of ${_candidates.length}',
+    );
     if (_attempt + 1 < _candidates.length) {
       _attempt++;
       isTryingBackup = true;
       isLoading = true;
       isBuffering = true;
+      _logger.info(
+        'Trying the backup stream',
+        detail: '${_attempt + 1} of ${_candidates.length}',
+      );
       _notify();
       _openUrl(_candidates[_attempt], _generation);
       return;
@@ -281,6 +299,7 @@ class PlaybackController extends ChangeNotifier {
   void _fail(String message, int generation, {String? detail}) {
     if (generation != _generation || _disposed) return;
     _watchdog?.cancel();
+    _logger.warn('Playback failed', detail: [message, ?detail].join(' · '));
     errorMessage = message;
     errorDetail = detail;
     isLoading = false;
@@ -295,6 +314,7 @@ class PlaybackController extends ChangeNotifier {
       if (_disposed || generation != _generation) return;
       final value = _video?.value;
       if (value == null || !value.isInitialized) {
+        _logger.warn('Stream timed out while tuning in');
         _handlePlaybackFailure('Stream timed out while tuning in.');
       }
     });
@@ -314,8 +334,10 @@ class PlaybackController extends ChangeNotifier {
     }
     if (controller.value.isPlaying) {
       await controller.pause();
+      _logger.info('Playback paused');
     } else {
       await controller.play();
+      _logger.info('Playback resumed');
     }
   }
 
@@ -340,7 +362,10 @@ class PlaybackController extends ChangeNotifier {
   /// Jumps to a channel by provider number, used by remote-control digit entry.
   Future<void> playByNumber(int number) async {
     final target = queue.indexWhere((channel) => channel.number == number);
-    if (target < 0) return;
+    if (target < 0) {
+      _logger.debug('Channel number not in the current queue', '$number');
+      return;
+    }
     await playAt(target);
   }
 
@@ -355,6 +380,10 @@ class PlaybackController extends ChangeNotifier {
     isLoading = true;
     errorMessage = null;
     _errorNotified = false;
+    _logger.info(
+      'Switching to the backup stream',
+      detail: '${_attempt + 1} of ${_candidates.length}',
+    );
     _notify();
     await _openUrl(_candidates[_attempt], _generation);
   }
@@ -365,8 +394,13 @@ class PlaybackController extends ChangeNotifier {
     try {
       await controller.selectAudioTrack(track.id);
       selectedAudio = track;
+      _logger.info(
+        'Audio track selected',
+        detail: track.label ?? track.language ?? track.codec ?? 'unnamed',
+      );
       _notify();
-    } catch (_) {
+    } catch (error) {
+      _logger.debug('Audio track selection failed', error);
       // Some streams expose a single fixed track; selection is best effort.
     }
   }
@@ -374,6 +408,7 @@ class PlaybackController extends ChangeNotifier {
   void cycleAspect() {
     aspectMode =
         AspectMode.values[(aspectMode.index + 1) % AspectMode.values.length];
+    _logger.info('Aspect mode changed', detail: aspectMode.label);
     _notify();
   }
 
@@ -386,6 +421,10 @@ class PlaybackController extends ChangeNotifier {
   Future<void> stopPlayback() async {
     if (_stopped) return;
     _stopped = true;
+    _logger.info(
+      'Playback stopping',
+      detail: _video == null ? 'no active stream' : current.name,
+    );
     _disposed = true;
     _generation++;
     _watchdog?.cancel();

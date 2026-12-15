@@ -154,39 +154,76 @@ class _FocusableCardState extends State<FocusableCard> {
             onTap: _activate,
             child: AnimatedScale(
               scale: _pressed
-                  ? 0.97
-                  : (highlighted ? widget.scale : (_hovered ? 1.004 : 1)),
-              duration: _pressed
-                  ? const Duration(milliseconds: 90)
-                  : Motion.fast,
+                  ? 0.972
+                  : (highlighted ? widget.scale : (_hovered ? 1.006 : 1)),
+              duration: _pressed ? Motion.instant : Motion.fast,
               curve: Motion.emphasized,
-              child: Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(widget.borderRadius),
-                    child: widget.child,
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedContainer(
-                        duration: Motion.base,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                            widget.borderRadius,
+              child: AnimatedContainer(
+                duration: Motion.base,
+                curve: Motion.emphasized,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(widget.borderRadius),
+                  boxShadow: highlighted
+                      ? [
+                          BoxShadow(
+                            color:
+                                (widget.focusBorderColor ?? AppColors.primary)
+                                    .withValues(alpha: 0.30),
+                            blurRadius: 28,
+                            spreadRadius: 1,
+                            offset: const Offset(0, 6),
                           ),
-                          border: Border.all(
-                            color: highlighted
-                                ? (widget.focusBorderColor ?? AppColors.primary)
-                                : (widget.showIdleBorder
-                                      ? AppColors.border
-                                      : Colors.transparent),
-                            width: highlighted ? 2 : 1,
+                        ]
+                      : (_hovered ? Elevation.signalGlow : const []),
+                ),
+                child: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(widget.borderRadius),
+                      child: widget.child,
+                    ),
+                    // A soft light wash across the focused surface so the
+                    // highlight belongs to the whole card, not just its edge.
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          duration: Motion.base,
+                          curve: Motion.emphasized,
+                          opacity: highlighted ? 1 : 0,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                widget.borderRadius,
+                              ),
+                              gradient: AppColors.focusWash,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedContainer(
+                          duration: Motion.base,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              widget.borderRadius,
+                            ),
+                            border: Border.all(
+                              color: highlighted
+                                  ? (widget.focusBorderColor ??
+                                        AppColors.primary)
+                                  : (widget.showIdleBorder
+                                        ? AppColors.border
+                                        : Colors.transparent),
+                              width: highlighted ? 2 : 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

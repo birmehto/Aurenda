@@ -224,7 +224,7 @@ class _HomeContent extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: Space.xxl),
+                SizedBox(height: layout.isCompact ? Space.xl : Space.xxl),
               ],
               Appear(
                 delay: const Duration(milliseconds: 220),
@@ -236,7 +236,7 @@ class _HomeContent extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: Space.xxl),
+              SizedBox(height: layout.isCompact ? Space.lg : Space.xxl),
               Center(
                 child: Text(
                   '${catalog.channels.length} channels  ·  ${catalog.populatedCategories.length} categories',
@@ -446,9 +446,14 @@ class _BrowseAllBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.xl),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1A1D24), Color(0xFF0D0F13)],
+        ),
         borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderStrong),
+        boxShadow: Elevation.card,
       ),
       child: Row(
         children: [
@@ -456,9 +461,24 @@ class _BrowseAllBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'All channels',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                Row(
+                  children: [
+                    Container(
+                      width: 16,
+                      height: 3,
+                      margin: const EdgeInsets.only(right: 9),
+                      decoration: BoxDecoration(
+                        gradient: AppColors.signalGradient,
+                        borderRadius: BorderRadius.circular(Radii.pill),
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        'All channels',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(

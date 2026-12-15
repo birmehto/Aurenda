@@ -26,7 +26,9 @@ abstract final class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.background,
+      // The animated backdrop paints the canvas; screens stay transparent so
+      // the light can travel under every surface.
+      scaffoldBackgroundColor: Colors.transparent,
       canvasColor: AppColors.background,
       fontFamily: AppTypography.bodyFamily,
       splashFactory: NoSplash.splashFactory,
@@ -38,6 +40,26 @@ abstract final class AppTheme {
       textTheme: AppTypography.textTheme,
       primaryTextTheme: AppTypography.textTheme,
       iconTheme: const IconThemeData(color: AppColors.textSecondary, size: 20),
+      cardTheme: CardThemeData(
+        color: AppColors.surfaceElevated,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          side: const BorderSide(color: AppColors.border),
+        ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: const WidgetStatePropertyAll(Color(0x33FFFFFF)),
+        radius: const Radius.circular(Radii.pill),
+        thickness: const WidgetStatePropertyAll(4),
+      ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: AppColors.primary,
+        selectionColor: Color(0x40F5B454),
+        selectionHandleColor: AppColors.primary,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -55,23 +77,23 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceElevated,
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+        fillColor: AppColors.surfaceHigh,
+        hintStyle: const TextStyle(color: AppColors.textFaint, fontSize: 14),
         labelStyle: const TextStyle(
           color: AppColors.textSecondary,
           fontSize: 13,
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Space.lg,
-          vertical: Space.lg,
+          vertical: 16,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
@@ -151,9 +173,9 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surfaceElevated,
         surfaceTintColor: Colors.transparent,
+        elevation: 24,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.xl),
-          side: const BorderSide(color: AppColors.border),
         ),
         titleTextStyle: AppTypography.textTheme.headlineSmall,
         contentTextStyle: AppTypography.textTheme.bodyMedium,

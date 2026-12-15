@@ -54,37 +54,35 @@ class ChannelLogo extends StatelessWidget {
     final isSvg =
         Uri.tryParse(url)?.path.toLowerCase().endsWith('.svg') ??
         url.toLowerCase().endsWith('.svg');
-    if (isSvg) {
-      return Stack(
-        alignment: Alignment.center,
+    final cacheWidth = (size * MediaQuery.devicePixelRatioOf(context)).round();
+
+    // Both layers are pinned to the frame: a logo whose artwork is wider than
+    // the plate is scaled to fit instead of bleeding over the rounded edge.
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.12),
+      child: Stack(
+        fit: StackFit.expand,
         children: [
           Monogram(name: name, size: size),
-          SvgPicture.network(
-            url,
-            fit: BoxFit.contain,
-            placeholderBuilder: (_) => const SizedBox.shrink(),
-          ),
+          if (isSvg)
+            SvgPicture.network(
+              url,
+              fit: BoxFit.contain,
+              placeholderBuilder: (_) => const SizedBox.shrink(),
+            )
+          else
+            Image.network(
+              url,
+              fit: BoxFit.contain,
+              cacheWidth: cacheWidth > 0 ? cacheWidth : null,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              loadingBuilder: (context, child, progress) =>
+                  progress == null ? child : const SizedBox.shrink(),
+            ),
         ],
-      );
-    }
-    final cacheWidth = (size * MediaQuery.devicePixelRatioOf(context)).round();
-    // The monogram sits underneath: while the logo loads, fails, or turns out
-    // to be transparent artwork, the plate never reads as an empty hole.
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Monogram(name: name, size: size),
-        Image.network(
-          url,
-          fit: BoxFit.contain,
-          cacheWidth: cacheWidth > 0 ? cacheWidth : null,
-          gaplessPlayback: true,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          loadingBuilder: (context, child, progress) =>
-              progress == null ? child : const SizedBox.shrink(),
-        ),
-      ],
+      ),
     );
   }
 }

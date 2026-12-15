@@ -1,11 +1,16 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/di/providers.dart';
+import '../../core/logging/app_logger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/utils/app_layout.dart';
+import '../../core/widgets/ambient_backdrop.dart';
 import '../../core/widgets/brand_mark.dart';
 import '../../core/widgets/focusable_card.dart';
 
@@ -19,6 +24,8 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
+  static const _logger = AppLogger('nav');
+
   final _contentKey = GlobalKey();
   final _railEntryNode = FocusNode(debugLabel: 'rail-entry');
 
@@ -63,6 +70,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   ];
 
   void _go(BuildContext context, int index) {
+    _logger.debug('Tab selected', _destinations[index].label);
     widget.navigationShell.goBranch(
       index,
       initialLocation: index == widget.navigationShell.currentIndex,
@@ -74,32 +82,38 @@ class _AppShellState extends ConsumerState<AppShell> {
     final layout = AppLayout.of(context);
     final wide = layout.isWide;
     final index = widget.navigationShell.currentIndex;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Focus(
-        onKeyEvent: wide ? _handleContentKey : null,
-        child: Row(
-          children: [
-            if (wide)
-              _NavigationRail(
+    final reduceMotion = ref.watch(
+      settingsProvider.select((settings) => settings.reduceMotion),
+    );
+    return AmbientBackdrop(
+      animate: !reduceMotion,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Focus(
+          onKeyEvent: wide ? _handleContentKey : null,
+          child: Row(
+            children: [
+              if (wide)
+                _NavigationRail(
+                  currentIndex: index,
+                  entryFocusNode: _railEntryNode,
+                  onExitRight: _focusContent,
+                  onSelect: (index) => _go(context, index),
+                ),
+              Expanded(
+                key: _contentKey,
+                child: _BranchFade(index: index, child: widget.navigationShell),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: wide
+            ? null
+            : _BottomBar(
                 currentIndex: index,
-                entryFocusNode: _railEntryNode,
-                onExitRight: _focusContent,
                 onSelect: (index) => _go(context, index),
               ),
-            Expanded(
-              key: _contentKey,
-              child: _BranchFade(index: index, child: widget.navigationShell),
-            ),
-          ],
-        ),
       ),
-      bottomNavigationBar: wide
-          ? null
-          : _BottomBar(
-              currentIndex: index,
-              onSelect: (index) => _go(context, index),
-            ),
     );
   }
 }
@@ -128,9 +142,13 @@ class _NavigationRail extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 88,
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(right: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xF20C0E12), Color(0xEA07080A)],
+        ),
+        border: const Border(right: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
         right: false,
@@ -220,17 +238,42 @@ class _RailItem extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.primary.withValues(alpha: 0.18)
-                      : Colors.transparent,
+                  gradient: selected
+                      ? const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0x30F5B454), Color(0x0CF5B454)],
+                        )
+                      : const LinearGradient(
+                          colors: [Colors.transparent, Colors.transparent],
+                        ),
                   borderRadius: BorderRadius.circular(Radii.pill),
+                  border: Border.all(
+                    color: selected
+                        ? AppColors.primary.withValues(alpha: 0.24)
+                        : Colors.transparent,
+                  ),
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.16),
+                            blurRadius: 18,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : null,
                 ),
-                child: Icon(
-                  selected ? destination.selectedIcon : destination.icon,
-                  size: 22,
-                  color: selected
-                      ? AppColors.primaryBright
-                      : AppColors.textMuted,
+                child: AnimatedScale(
+                  duration: Motion.base,
+                  curve: Motion.springSoft,
+                  scale: selected ? 1.04 : 1,
+                  child: Icon(
+                    selected ? destination.selectedIcon : destination.icon,
+                    size: 22,
+                    color: selected
+                        ? AppColors.primaryBright
+                        : AppColors.textMuted,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
@@ -260,30 +303,82 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final count = _AppShellState._destinations.length;
+    return DecoratedBox(
       decoration: const BoxDecoration(
-        color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 28,
+            offset: Offset(0, -8),
+          ),
+        ],
       ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            children: [
-              for (
-                var index = 0;
-                index < _AppShellState._destinations.length;
-                index++
-              )
-                Expanded(
-                  child: _BottomItem(
-                    destination: _AppShellState._destinations[index],
-                    selected: currentIndex == index,
-                    onSelect: () => onSelect(index),
-                  ),
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xF20B0D11), Color(0xFA07080A)],
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 64,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final slot = constraints.maxWidth / count;
+                    return Stack(
+                      children: [
+                        Row(
+                          children: [
+                            for (var index = 0; index < count; index++)
+                              Expanded(
+                                child: _BottomItem(
+                                  destination:
+                                      _AppShellState._destinations[index],
+                                  selected: currentIndex == index,
+                                  onSelect: () => onSelect(index),
+                                ),
+                              ),
+                          ],
+                        ),
+                        AnimatedPositioned(
+                          duration: Motion.slow,
+                          curve: Motion.emphasized,
+                          top: 0,
+                          left: slot * currentIndex + slot * 0.29,
+                          width: slot * 0.42,
+                          height: 2,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: AppColors.signalGradient,
+                              borderRadius: const BorderRadius.vertical(
+                                bottom: Radius.circular(Radii.pill),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.55,
+                                  ),
+                                  blurRadius: 12,
+                                  spreadRadius: 1,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -306,59 +401,65 @@ class _BottomItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return FocusableCard(
       onSelect: onSelect,
-      borderRadius: Radii.md,
+      borderRadius: Radii.pill,
       scale: 1.02,
       showIdleBorder: false,
       child: SizedBox(
         width: double.infinity,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedContainer(
-                duration: Motion.fast,
-                width: selected ? 18 : 0,
-                height: 2,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(1),
-                ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: Motion.overlay,
+              curve: Motion.emphasized,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
+              decoration: BoxDecoration(
+                gradient: selected
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0x30F5B454), Color(0x0CF5B454)],
+                      )
+                    : null,
+                borderRadius: BorderRadius.circular(Radii.pill),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.10),
+                          blurRadius: 12,
+                          spreadRadius: 1,
+                        ),
+                      ]
+                    : null,
               ),
-              const SizedBox(height: 6),
-              AnimatedSlide(
-                offset: selected ? const Offset(0, -0.08) : Offset.zero,
+              child: AnimatedScale(
+                scale: selected ? 1.08 : 1,
                 duration: Motion.overlay,
-                curve: Motion.emphasized,
-                child: AnimatedScale(
-                  scale: selected ? 1.1 : 1,
-                  duration: Motion.overlay,
-                  curve: Motion.emphasized,
-                  child: Icon(
-                    selected ? destination.selectedIcon : destination.icon,
-                    size: 21,
-                    color: selected
-                        ? AppColors.textPrimary
-                        : AppColors.textMuted,
-                  ),
+                curve: Motion.springSoft,
+                child: Icon(
+                  selected ? destination.selectedIcon : destination.icon,
+                  size: 22,
+                  color: selected
+                      ? AppColors.primaryBright
+                      : AppColors.textMuted,
                 ),
               ),
-              const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: Motion.base,
-                curve: Motion.emphasized,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10.5,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  letterSpacing: 0,
-                  height: 1,
-                  color: selected ? AppColors.textPrimary : AppColors.textMuted,
-                ),
-                child: Text(destination.label, maxLines: 1),
+            ),
+            const SizedBox(height: 5),
+            AnimatedDefaultTextStyle(
+              duration: Motion.base,
+              curve: Motion.emphasized,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                letterSpacing: 0.1,
+                height: 1,
+                color: selected ? AppColors.textPrimary : AppColors.textMuted,
               ),
-            ],
-          ),
+              child: Text(destination.label, maxLines: 1),
+            ),
+          ],
         ),
       ),
     );
@@ -385,9 +486,17 @@ class _BranchFadeState extends State<_BranchFade>
     value: 1,
   );
   late final Animation<double> _fade = Tween<double>(
-    begin: 0.4,
+    begin: 0.35,
     end: 1,
   ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+  late final Animation<Offset> _slide = Tween<Offset>(
+    begin: const Offset(0, 0.012),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _controller, curve: Motion.emphasized));
+  late final Animation<double> _scale = Tween<double>(
+    begin: 0.994,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _controller, curve: Motion.emphasized));
 
   @override
   void didUpdateWidget(covariant _BranchFade oldWidget) {
@@ -404,6 +513,11 @@ class _BranchFadeState extends State<_BranchFade>
   }
 
   @override
-  Widget build(BuildContext context) =>
-      FadeTransition(opacity: _fade, child: widget.child);
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _fade,
+    child: SlideTransition(
+      position: _slide,
+      child: ScaleTransition(scale: _scale, child: widget.child),
+    ),
+  );
 }

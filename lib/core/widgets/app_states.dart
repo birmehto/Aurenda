@@ -31,7 +31,25 @@ class SectionHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: Theme.of(context).textTheme.headlineSmall),
+                Row(
+                  children: [
+                    Container(
+                      width: 16,
+                      height: 3,
+                      margin: const EdgeInsets.only(right: 9),
+                      decoration: BoxDecoration(
+                        gradient: AppColors.signalGradient,
+                        borderRadius: BorderRadius.circular(Radii.pill),
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
+                  ],
+                ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 3),
                   Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
@@ -91,9 +109,10 @@ class EmptyState extends StatelessWidget {
               width: compact ? 48 : 56,
               height: compact ? 48 : 56,
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
+                gradient: AppColors.surfaceLift,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: AppColors.borderStrong),
+                boxShadow: Elevation.signalGlow,
               ),
               child: Icon(
                 icon,
@@ -173,8 +192,8 @@ class MetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceHigh.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(Radii.sm),
+        gradient: AppColors.chipIdle,
+        borderRadius: BorderRadius.circular(Radii.pill),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(

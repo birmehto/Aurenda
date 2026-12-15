@@ -24,9 +24,11 @@ class AppLayout {
   /// Ten-foot / couch layout: large landscape surfaces (TVs, tablets, desktop).
   bool get isTelevisionFriendly =>
       isTelevision ||
-      (size.width >= 960 && size.height >= 520 && size.width > size.height);
+      (size.shortestSide >= 600 &&
+          size.width >= 960 &&
+          size.width > size.height);
 
-  double get gutter => isCompact ? 20 : (size.width >= 1400 ? 56 : 36);
+  double get gutter => isCompact ? 16 : (size.width >= 1400 ? 48 : 32);
 
   /// Televisions have no system bars, so 10-foot layouts keep their own
   /// overscan so the header and the last rail never touch the panel edge.
@@ -36,10 +38,12 @@ class AppLayout {
   double get maxContentWidth => 1720;
 
   double get heroHeight {
-    if (isCompact) return 176;
-    if (isTelevisionFriendly) return 460;
-    // Keep the feature card from swallowing short landscape screens.
-    return math.min(340, math.max(280, size.height * 0.6));
+    if (isCompact) return 164;
+    // Keep the feature card from swallowing short landscape windows.
+    if (isTelevisionFriendly) {
+      return math.min(380, math.max(300, size.height * 0.48));
+    }
+    return math.min(330, math.max(240, size.height * 0.45));
   }
 
   int gridColumnsFor(double availableWidth, double minTileWidth) {

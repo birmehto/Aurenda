@@ -67,7 +67,7 @@ class CatalogCache {
       if (savedAt == null) return null;
       return CachedCatalog(catalog: catalog, savedAt: savedAt);
     } catch (error) {
-      _logger.debug('cache read failed', error);
+      _logger.warn('Catalogue cache read failed', error: error);
       return null;
     }
   }
@@ -85,8 +85,9 @@ class CatalogCache {
         'channels': [for (final channel in catalog.channels) channel.toJson()],
       });
       await file.writeAsString(payload, flush: true);
+      _logger.debug('Catalogue cached', '${catalog.channels.length} channels');
     } catch (error) {
-      _logger.debug('cache write failed', error);
+      _logger.warn('Catalogue cache write failed', error: error);
     }
   }
 
@@ -96,8 +97,9 @@ class CatalogCache {
       if (await directory.exists()) {
         await directory.delete(recursive: true);
       }
+      _logger.debug('Catalogue cache cleared');
     } catch (error) {
-      _logger.debug('cache clear failed', error);
+      _logger.warn('Catalogue cache clear failed', error: error);
     }
   }
 }

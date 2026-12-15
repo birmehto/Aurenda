@@ -239,11 +239,26 @@ class _CategoryRow extends StatelessWidget {
         scale: 1.01,
         semanticLabel: '$label, $count channels',
         showIdleBorder: false,
-        child: Container(
+        child: AnimatedContainer(
+          duration: Motion.base,
+          curve: Motion.emphasized,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.surfaceHigh : Colors.transparent,
+            gradient: selected
+                ? const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Color(0x38F5B454), Color(0x0AF5B454)],
+                  )
+                : const LinearGradient(
+                    colors: [Colors.transparent, Colors.transparent],
+                  ),
             borderRadius: BorderRadius.circular(Radii.sm),
+            border: Border.all(
+              color: selected
+                  ? AppColors.primary.withValues(alpha: 0.22)
+                  : Colors.transparent,
+            ),
           ),
           child: Row(
             children: [

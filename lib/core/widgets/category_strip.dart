@@ -50,22 +50,23 @@ class CategoryStrip extends StatelessWidget {
         final selected = item.id == selectedId;
         return FocusableCard(
           onSelect: () => onSelect(item.id),
-          borderRadius: Radii.sm,
-          scale: 1.03,
+          borderRadius: Radii.pill,
+          scale: 1.04,
           showIdleBorder: false,
           semanticLabel: '${item.label}, ${item.count} channels',
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: const Duration(milliseconds: 240),
+            curve: Motion.emphasized,
             height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 15),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: selected ? AppColors.primary : Colors.transparent,
-                  width: 2,
-                ),
+              gradient: selected ? AppColors.paperGradient : AppColors.chipIdle,
+              borderRadius: BorderRadius.circular(Radii.pill),
+              border: Border.all(
+                color: selected ? Colors.transparent : AppColors.borderStrong,
               ),
+              boxShadow: selected ? Elevation.signalGlow : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -75,26 +76,26 @@ class CategoryStrip extends StatelessWidget {
                   curve: Curves.easeOutCubic,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     letterSpacing: 0,
                     color: selected
-                        ? AppColors.textPrimary
-                        : AppColors.textMuted,
+                        ? AppColors.onPaper
+                        : AppColors.textSecondary,
                   ),
                   child: Text(item.label),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 7),
                 AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
                     fontFeatures: const [FontFeature.tabularFigures()],
                     color: selected
-                        ? AppColors.primaryBright
+                        ? AppColors.onPaper.withValues(alpha: 0.66)
                         : AppColors.textFaint,
                   ),
                   child: Text('${item.count}'),
@@ -106,23 +107,22 @@ class CategoryStrip extends StatelessWidget {
       },
     );
 
-    return Container(
-      height: 40,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+    return SizedBox(
+      height: 52,
+      child: Center(
+        child: fadeTrailing
+            ? ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (bounds) => const LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [Colors.white, Colors.white, Colors.transparent],
+                  stops: [0, 0.94, 1],
+                ).createShader(bounds),
+                child: strip,
+              )
+            : strip,
       ),
-      child: fadeTrailing
-          ? ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [Colors.white, Colors.white, Colors.transparent],
-                stops: [0, 0.94, 1],
-              ).createShader(bounds),
-              child: strip,
-            )
-          : strip,
     );
   }
 }

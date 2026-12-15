@@ -66,17 +66,28 @@ class AppButton extends StatelessWidget {
       focusBorderColor: primary && enabled ? AppColors.onPaper : null,
       child: AnimatedContainer(
         duration: Motion.base,
+        curve: Motion.emphasized,
         padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: 13),
         decoration: BoxDecoration(
-          color: !enabled
-              ? AppColors.surfaceHigh
+          gradient: !enabled
+              ? null
               : primary
-              ? AppColors.paper
-              : AppColors.surfaceElevated,
+              ? AppColors.paperGradient
+              : AppColors.surfaceLift,
+          color: !enabled ? AppColors.surfaceHigh : null,
           borderRadius: BorderRadius.circular(Radii.md),
           border: Border.all(
             color: primary && enabled ? Colors.transparent : AppColors.border,
           ),
+          boxShadow: primary && enabled
+              ? [
+                  BoxShadow(
+                    color: AppColors.paper.withValues(alpha: 0.14),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ]
+              : null,
         ),
         child: content,
       ),
