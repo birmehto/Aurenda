@@ -26,6 +26,13 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // AdMob app ID for the AndroidManifest meta-data. Provide the real ID
+        // with -PadmobAppId=ca-app-pub-... or ADMOB_APP_ID; otherwise the
+        // sample test app ID is used.
+        manifestPlaceholders["admobAppId"] =
+            (project.findProperty("admobAppId") as String?)
+                ?: System.getenv("ADMOB_APP_ID")
+                ?: "ca-app-pub-3940256099942544~3347511713"
     }
 
     buildTypes {

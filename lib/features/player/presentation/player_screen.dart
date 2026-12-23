@@ -95,6 +95,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
 
     final controller = PlaybackController(
+      softwareVideo: ref.read(deviceProfileProvider).needsSoftwareVideo,
       repository: repository,
       request: request,
       preferHls: _settings.preferHls,

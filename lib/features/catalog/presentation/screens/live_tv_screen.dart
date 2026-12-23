@@ -10,6 +10,7 @@ import '../../../../core/widgets/category_strip.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../../../core/widgets/page_header.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../ads/presentation/ad_banner.dart';
 import '../../data/catalog_builder.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/entities/category.dart';
@@ -157,6 +158,7 @@ class _LiveContent extends ConsumerWidget {
                   ],
                 ),
         ),
+        const AdBanner(placement: 'live'),
       ],
     );
   }

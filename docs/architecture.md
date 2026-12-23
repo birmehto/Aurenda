@@ -100,6 +100,18 @@ A `RouterRefreshNotifier` listens to credentials and re-evaluates the redirect:
 - **Remote controls**: root `Focus` handles left/right zapping, Enter to reveal controls, digits for channel numbers, media play/pause. Back first hides controls, then pops.
 - **Orientation**: the player allows portrait and both landscape orientations so the video follows the device sensor; on exit it restores portrait (phones/tablets) or landscape (TV).
 
+## Ads (Google AdMob)
+
+`features/ads` owns monetisation without leaking the plugin into screens:
+
+- **Config** — `AdConfig` resolves `--dart-define` unit IDs per platform and falls back to Google's test IDs. `AdImpressionPolicy` is a pure frequency cap (3 channel opens, 3 minute minimum interval) covered by unit tests.
+- **Consent + SDK** — `AdService` requests a UMP consent info update, shows the consent form when required, and only initialises `MobileAds` once `canRequestAds()` is true. Its `ready` notifier gates banner requests so no ad call races ahead of consent. Failures are logged and swallowed.
+- **Banners** — `AdBanner` renders only when `adsSupportedProvider` is true (phone/tablet Android or iOS, not TV) and the service is ready. It uses a large anchored adaptive size for the current width/orientation, collapses while loading or on failure, and disposes on unmount.
+- **Interstitials** — preloaded after SDK init and shown from `openChannel` only when the policy allows it; dismissal completes before navigation. The interstitial is disposed and re-preloaded after each show.
+- **Placement** — Home, Live TV, Search and Favourites show a bottom banner; the player and Settings are ad-free. Settings exposes UMP privacy options when the platform reports them required.
+
+Because ads are gated on `DeviceProfile.isMobile && !isTelevision`, widget tests (default unknown profile) and Android TV never touch the AdMob plugin.
+
 ## Design system
 
 - `AppColors` — cinema-navy canvas (`#070A12`), layered surface ramp, cobalt (`#3D6BFF`) for action and focus, mint (`#2BD9AE`) as the secondary highlight and broadcast red (`#FF4D5E`) reserved for live.

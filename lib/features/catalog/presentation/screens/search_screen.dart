@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../../../core/widgets/page_header.dart';
+import '../../../ads/presentation/ad_banner.dart';
 import '../../data/catalog_builder.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/entities/channel.dart';
@@ -246,6 +247,7 @@ class SearchScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const AdBanner(placement: 'search'),
               ],
             ),
           ),

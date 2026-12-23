@@ -11,6 +11,26 @@ abstract final class AppEnv {
   static const String m3uUrl = String.fromEnvironment('IPTV_M3U_URL');
   static const bool forceDemo = bool.fromEnvironment('IPTV_DEMO');
 
+  /// Google AdMob configuration. When an ad unit ID is left empty the app
+  /// falls back to Google's sample test unit for that platform, so debug and
+  /// review builds never serve live ads by accident.
+  static const bool adsEnabled = bool.fromEnvironment(
+    'ADMOB_ENABLED',
+    defaultValue: true,
+  );
+  static const String admobAndroidBannerId = String.fromEnvironment(
+    'ADMOB_ANDROID_BANNER_ID',
+  );
+  static const String admobAndroidInterstitialId = String.fromEnvironment(
+    'ADMOB_ANDROID_INTERSTITIAL_ID',
+  );
+  static const String admobIosBannerId = String.fromEnvironment(
+    'ADMOB_IOS_BANNER_ID',
+  );
+  static const String admobIosInterstitialId = String.fromEnvironment(
+    'ADMOB_IOS_INTERSTITIAL_ID',
+  );
+
   static bool get hasXtreamCredentials =>
       baseUrl.trim().isNotEmpty &&
       username.trim().isNotEmpty &&

@@ -11,24 +11,33 @@ class DeviceProfile {
   const DeviceProfile({
     this.isTelevision = false,
     this.isTablet = false,
+    this.isEmulator = false,
     this.platform = 'unknown',
   });
 
   final bool isTelevision;
   final bool isTablet;
+
+  /// Virtual device (emulator/simulator). Their GL stacks cannot host libmpv's
+  /// hardware video output, so playback uses the software surface there.
+  final bool isEmulator;
   final String platform;
 
   bool get isMobile => platform == 'android' || platform == 'ios';
+
+  /// Video output that will actually put frames on screen.
+  bool get needsSoftwareVideo => isEmulator;
 
   @override
   bool operator ==(Object other) =>
       other is DeviceProfile &&
       other.isTelevision == isTelevision &&
       other.isTablet == isTablet &&
+      other.isEmulator == isEmulator &&
       other.platform == platform;
 
   @override
-  int get hashCode => Object.hash(isTelevision, isTablet, platform);
+  int get hashCode => Object.hash(isTelevision, isTablet, isEmulator, platform);
 
   static Future<DeviceProfile> detect() async {
     try {
@@ -44,6 +53,7 @@ class DeviceProfile {
         return DeviceProfile(
           isTelevision: television,
           isTablet: tablet,
+          isEmulator: !info.isPhysicalDevice,
           platform: 'android',
         );
       }

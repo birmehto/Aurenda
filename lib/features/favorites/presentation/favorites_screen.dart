@@ -11,6 +11,7 @@ import '../../../core/widgets/skeleton.dart';
 import '../../catalog/presentation/widgets/channel_grid.dart';
 import '../../catalog/domain/entities/channel.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../ads/presentation/ad_banner.dart';
 
 /// Whether the favourites grid is in "tap to remove" mode.
 final favoritesEditModeProvider = NotifierProvider<FavoritesEditMode, bool>(
@@ -113,6 +114,7 @@ class FavoritesScreen extends ConsumerWidget {
                       ),
                     ),
             ),
+            const AdBanner(placement: 'favorites'),
           ],
         ),
       ),

@@ -12,6 +12,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_layout.dart';
 import '../../../core/widgets/focusable_card.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../ads/application/ad_providers.dart';
 import '../../catalog/domain/entities/catalog.dart';
 import '../../settings/domain/app_settings.dart';
 import 'widgets/settings_widgets.dart';
@@ -59,6 +60,7 @@ class SettingsScreen extends ConsumerWidget {
     final package = ref.watch(packageInfoProvider).value;
     final providerSite = ref.watch(providerSiteProvider);
     final profile = ref.watch(deviceProfileProvider);
+    final adsSupported = ref.watch(adsSupportedProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -231,6 +233,32 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (adsSupported) ...[
+                  SettingsSection(
+                    title: 'Ads',
+                    children: [
+                      SettingsTile(
+                        title: 'Ad privacy options',
+                        subtitle:
+                            'Review your consent choices for Google AdMob ads.',
+                        icon: Icons.privacy_tip_outlined,
+                        onTap: () async {
+                          final shown = await ref
+                              .read(adServiceProvider)
+                              .showPrivacyOptionsForm();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                shown ? 'Ad privacy choices updated' : 'No ad privacy options are required in your region.',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
                 SettingsSection(
                   title: 'Support',
                   children: [
@@ -300,7 +328,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     SettingsTile(
                       title: 'Privacy',
-                      subtitle: 'Credentials are stored in the Android keystore and never leave this device.',
+                      subtitle: 'Credentials stay in the Android keystore. Ads are served by Google AdMob under your consent choices.',
                       icon: Icons.lock_outline_rounded,
                     ),
                   ],

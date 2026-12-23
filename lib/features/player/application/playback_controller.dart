@@ -39,6 +39,7 @@ class PlaybackController extends ChangeNotifier {
     required this.preferHls,
     required this.keepScreenAwake,
     required this.onChannelChanged,
+    this.softwareVideo = false,
   }) : queue = List<Channel>.unmodifiable(request.queue),
        _index = request.index.clamp(0, request.queue.length - 1) {
     _bindStreams();
@@ -50,6 +51,9 @@ class PlaybackController extends ChangeNotifier {
   final CatalogRepository repository;
   final bool preferHls;
   final bool keepScreenAwake;
+
+  /// Emulators cannot host libmpv's hardware video output.
+  final bool softwareVideo;
   final void Function(Channel channel) onChannelChanged;
   final List<Channel> queue;
 
@@ -59,7 +63,12 @@ class PlaybackController extends ChangeNotifier {
       logLevel: MPVLogLevel.warn,
     ),
   );
-  late final VideoController videoController = VideoController(_player);
+  late final VideoController videoController = VideoController(
+    _player,
+    configuration: VideoControllerConfiguration(
+      enableHardwareAcceleration: !softwareVideo,
+    ),
+  );
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   Timer? _watchdog;
   Timer? _errorCheck;

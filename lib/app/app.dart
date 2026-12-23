@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../core/logging/app_logger.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/device_profile.dart';
+import '../features/ads/application/ad_providers.dart';
 import 'router.dart';
 
 class AurendaApp extends ConsumerStatefulWidget {
@@ -26,6 +28,11 @@ class _AurendaAppState extends ConsumerState<AurendaApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!ref.read(adsSupportedProvider)) return;
+      unawaited(ref.read(adServiceProvider).initialize());
+    });
   }
 
   @override

@@ -21,6 +21,7 @@ Most IPTV clients make you hunt for a provider before you can see anything. Aure
 - **Three real layouts** — a thumb-reach bottom bar with pill indicators on phones, a remote-driven sidebar with 10-foot overscan on TV, and a resizable desktop window that reflows between both.
 - **Resilient data** — in-memory plus on-disk catalogue cache (6 h), stale-while-offline fallback, timeouts and retries.
 - **State you can reason about** — Riverpod notifiers own every screen flag; the UI widgets are stateless wherever Flutter allows it, and the player restores portrait and stops audio the moment you leave it.
+- **Google AdMob** — anchored adaptive banners on Home, Live TV, Search and Favourites plus frequency-capped interstitials on channel open, with UMP consent and Google test units by default. Ads stay off on Android TV and desktop.
 
 ## Screenshots
 
@@ -89,6 +90,23 @@ adb install -r app-release.apk
 
 Aurenda registers a Leanback launcher entry, so it shows up on the TV home screen. The release build currently uses the debug signing key — replace `signingConfig` in `android/app/build.gradle.kts` before distributing.
 
+### Google AdMob
+
+Ads are wired through `google_mobile_ads` with UMP consent. Out of the box (and in every test) the app uses Google's sample **test** IDs, so nothing is monetised accidentally. To go live, pass real unit IDs at build time and the AdMob app ID to Gradle:
+
+```bash
+flutter build apk --release \
+  --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-XXXXXXXX/YYYYYYYY \
+  --dart-define=ADMOB_ANDROID_INTERSTITIAL_ID=ca-app-pub-XXXXXXXX/ZZZZZZZZ \
+  -PadmobAppId=ca-app-pub-XXXXXXXX~WWWWWWWW
+```
+
+- `ADMOB_APP_ID` can also be set in the environment in place of `-PadmobAppId` (read by `android/app/build.gradle.kts`).
+- iOS defines are `ADMOB_IOS_BANNER_ID` and `ADMOB_IOS_INTERSTITIAL_ID`.
+- Set `--dart-define=ADMOB_ENABLED=false` to ship a build with no ad requests.
+- Banners appear above the navigation bar on Home, Live TV, Search and Favourites. An interstitial is shown at most once every 3 channel opens and no more than once every 3 minutes; the first two opens never show one.
+- Ads are disabled automatically on Android TV (`leanback`) and on desktop/web. UMP consent is requested before the SDK initialises, and Settings → Ads → **Ad privacy options** lets users revisit consent where UMP requires it.
+
 ## Using the app
 
 | Screen | Purpose |
@@ -123,6 +141,7 @@ iptv-org playlist URLs follow the pattern `https://iptv-org.github.io/iptv/count
 | State | `flutter_riverpod` 3 (`AsyncNotifier`, `Notifier`) |
 | Navigation | `go_router` with `StatefulShellRoute.indexedStack` |
 | Playback | `media_kit` (libmpv) with HLS/MPEG-TS, backup retry and audio-track switching on every platform |
+| Ads | `google_mobile_ads` (AdMob banners + interstitials, UMP consent) |
 | Network | `dio` with typed failures |
 | Storage | `flutter_secure_storage`, `shared_preferences` |
 | Media | `cached_network_image`, `flutter_svg`, `wakelock_plus` |
@@ -142,6 +161,7 @@ lib/
 │   ├── utils/             layout, device profile, URL helpers
 │   └── widgets/           focusable card, buttons, states, logos
 └── features/
+    ├── ads/               AdMob config, UMP consent service, banner widget
     ├── catalog/           entities, Xtream/M3U sources, cache, home/live/search
     ├── player/            playback controller, player screen and overlays
     ├── favorites/  history/  settings/
