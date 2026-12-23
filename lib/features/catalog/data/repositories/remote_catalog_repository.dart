@@ -66,6 +66,11 @@ class RemoteCatalogRepository implements CatalogRepository {
       return cached.catalog;
     }
 
+    final source = this.source;
+    if (forceRefresh && source is RefreshableSource) {
+      (source as RefreshableSource).invalidateCache();
+    }
+
     try {
       _logger.debug(
         'Fetching channel library',

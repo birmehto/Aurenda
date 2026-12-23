@@ -98,5 +98,66 @@ http://example.com/movie.m3u8
       expect(parseM3uPlaylist('').channels, isEmpty);
       expect(parseM3uPlaylist('not a playlist').channels, isEmpty);
     });
+
+    test('scopes EXTGRP to one entry instead of leaking it forward', () {
+      const grouped = '''
+#EXTM3U
+#EXTGRP:Movies
+#EXTINF:-1,First
+http://example.com/1.m3u8
+#EXTINF:-1,Second
+http://example.com/2.m3u8
+#EXTGRP:News
+#EXTINF:-1,Third
+http://example.com/3.m3u8
+#EXTINF:-1,Fourth
+http://example.com/4.m3u8
+''';
+      final parsed = parseM3uPlaylist(grouped);
+      String categoryOf(String name) => parsed.categories
+          .firstWhere(
+            (category) =>
+                category.id ==
+                parsed.channels
+                    .firstWhere((channel) => channel.name == name)
+                    .categoryId,
+          )
+          .name;
+
+      expect(categoryOf('First'), 'Movies');
+      expect(categoryOf('Second'), 'Uncategorised');
+      expect(categoryOf('Third'), 'News');
+      expect(categoryOf('Fourth'), 'Uncategorised');
+      expect(parsed.categories.map((c) => c.name), [
+        'Movies',
+        'Uncategorised',
+        'News',
+      ]);
+    });
+
+    test('applies EXTGRP placed between EXTINF and its URL', () {
+      const grouped = '''
+#EXTM3U
+#EXTINF:-1,First
+#EXTGRP:Sports
+http://example.com/1.m3u8
+#EXTINF:-1,Second
+http://example.com/2.m3u8
+''';
+      final parsed = parseM3uPlaylist(grouped);
+      final names = {
+        for (final category in parsed.categories) category.id: category.name,
+      };
+      expect(names[parsed.channels[0].categoryId], 'Sports');
+      expect(names[parsed.channels[1].categoryId], 'Uncategorised');
+    });
+
+    test('handles a UTF-8 BOM and whitespace before the duration', () {
+      const playlist =
+          '\uFEFF#EXTINF: -1,Leading Space\n'
+          'http://example.com/leading.m3u8\n';
+      final parsed = parseM3uPlaylist(playlist);
+      expect(parsed.channels.single.name, 'Leading Space');
+    });
   });
 }

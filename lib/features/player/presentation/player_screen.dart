@@ -387,6 +387,7 @@ class _PlayerBody extends ConsumerWidget {
             onRetry: controller.retry,
             onNext: controller.next,
             onBack: onExit,
+            canGoNext: controller.hasQueue,
             onTryBackup: controller.tryBackupStream,
           )
         else

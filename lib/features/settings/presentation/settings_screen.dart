@@ -25,12 +25,22 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _refreshCatalog(BuildContext context, WidgetRef ref) async {
     _logger.info('Manual channel library refresh requested');
-    await ref.read(catalogProvider.notifier).refresh();
+    final refreshed = await ref.read(catalogProvider.notifier).refresh();
     if (!context.mounted) return;
-    _logger.info('Channel library refresh completed');
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Channel library refreshed')));
+    _logger.info(
+      refreshed
+          ? 'Channel library refresh completed'
+          : 'Channel library refresh failed',
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          refreshed
+              ? 'Channel library refreshed'
+              : 'Could not refresh the channel library',
+        ),
+      ),
+    );
   }
 
   Future<void> _disconnect(BuildContext context, WidgetRef ref) async {

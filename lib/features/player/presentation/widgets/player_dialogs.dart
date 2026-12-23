@@ -7,6 +7,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../application/playback_controller.dart';
+import '../../domain/track_selection.dart';
 
 Future<void> showChannelGuide(
   BuildContext context,
@@ -217,47 +218,81 @@ Future<void> showTrackSelection(
               ),
               const SizedBox(height: Space.md),
               Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _SectionLabel('Audio'),
-                      if (controller.audioTracks.length <= 1)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: Space.sm,
-                          ),
-                          child: Text(
-                            'This stream exposes a single audio track.',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        )
-                      else
-                        for (final track in controller.audioTracks)
+                // Rebuild while the dialog is open so tracks that enumerate
+                // just after playback starts appear without reopening it.
+                child: ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) {
+                    final audioTracks = selectableAudioTracks(
+                      controller.audioTracks,
+                    );
+                    final subtitleTracks = selectableSubtitleTracks(
+                      controller.subtitleTracks,
+                    );
+                    return SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _SectionLabel('Audio'),
+                          if (audioTracks.isEmpty)
+                            const _TrackNote(
+                              'This stream does not expose selectable audio tracks.',
+                            )
+                          else
+                            for (var i = 0; i < audioTracks.length; i++)
+                              _TrackRow(
+                                label: trackLabel(
+                                  language: audioTracks[i].language,
+                                  title: audioTracks[i].title,
+                                  codec: audioTracks[i].codec,
+                                  fallback: 'Audio track ${i + 1}',
+                                ),
+                                selected:
+                                    controller.selectedAudio?.id ==
+                                    audioTracks[i].id,
+                                onSelect: () {
+                                  controller.selectAudio(audioTracks[i]);
+                                  Navigator.of(context).pop();
+                                },
+                              ),
+                          const SizedBox(height: Space.lg),
+                          const _SectionLabel('Subtitles'),
                           _TrackRow(
-                            label: _trackLabel(
-                              track.language,
-                              track.title,
-                              track.codec,
+                            label: 'Off',
+                            selected: subtitlesAreOff(
+                              controller.selectedSubtitle,
                             ),
-                            selected: controller.selectedAudio?.id == track.id,
                             onSelect: () {
-                              controller.selectAudio(track);
+                              controller.disableSubtitles();
                               Navigator.of(context).pop();
                             },
                           ),
-                      const SizedBox(height: Space.lg),
-                      _SectionLabel('Subtitles'),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: Space.sm),
-                        child: Text(
-                          'Embedded subtitle tracks are not exposed by the Android player. '
-                          'Streams that carry burn-in captions will still show them.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                          if (subtitleTracks.isEmpty)
+                            const _TrackNote(
+                              'No embedded subtitle tracks in this stream. '
+                              'Burn-in captions still show.',
+                            )
+                          else
+                            for (var i = 0; i < subtitleTracks.length; i++)
+                              _TrackRow(
+                                label: trackLabel(
+                                  language: subtitleTracks[i].language,
+                                  title: subtitleTracks[i].title,
+                                  codec: subtitleTracks[i].codec,
+                                  fallback: 'Subtitle track ${i + 1}',
+                                ),
+                                selected:
+                                    controller.selectedSubtitle?.id ==
+                                    subtitleTracks[i].id,
+                                onSelect: () {
+                                  controller.selectSubtitle(subtitleTracks[i]);
+                                  Navigator.of(context).pop();
+                                },
+                              ),
+                        ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -268,14 +303,18 @@ Future<void> showTrackSelection(
   );
 }
 
-String _trackLabel(String? language, String? title, String? codec) {
-  final parts = <String>[
-    if (language != null && language.isNotEmpty && language != 'und')
-      language.toUpperCase(),
-    if (title != null && title.isNotEmpty) title,
-    if (codec != null && codec.isNotEmpty) codec.toUpperCase(),
-  ];
-  return parts.isEmpty ? 'Default track' : parts.join('  •  ');
+class _TrackNote extends StatelessWidget {
+  const _TrackNote(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.sm),
+      child: Text(message, style: Theme.of(context).textTheme.bodySmall),
+    );
+  }
 }
 
 class _SectionLabel extends StatelessWidget {

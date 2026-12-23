@@ -536,6 +536,7 @@ class PlayerErrorOverlay extends StatelessWidget {
     required this.onRetry,
     required this.onNext,
     required this.onBack,
+    this.canGoNext = true,
     this.canTryBackup = false,
     this.onTryBackup,
   });
@@ -546,6 +547,7 @@ class PlayerErrorOverlay extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onNext;
   final VoidCallback onBack;
+  final bool canGoNext;
   final bool canTryBackup;
   final VoidCallback? onTryBackup;
 
@@ -612,11 +614,12 @@ class PlayerErrorOverlay extends StatelessWidget {
                       autofocus: true,
                       onPressed: onRetry,
                     ),
-                    AppButton(
-                      label: 'Next channel',
-                      primary: false,
-                      onPressed: onNext,
-                    ),
+                    if (canGoNext)
+                      AppButton(
+                        label: 'Next channel',
+                        primary: false,
+                        onPressed: onNext,
+                      ),
                     if (canTryBackup)
                       AppButton(
                         label: 'Backup stream',

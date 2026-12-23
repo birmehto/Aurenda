@@ -174,12 +174,13 @@ class CatalogController extends AsyncNotifier<Catalog> {
 
   /// Reloads the provider. The in-flight flag lives in
   /// [catalogRefreshingProvider] so refresh chips can spin without swapping
-  /// the whole catalogue back to a skeleton.
-  Future<void> refresh() async {
+  /// the whole catalogue back to a skeleton. Returns true on success so
+  /// callers can show the right confirmation.
+  Future<bool> refresh() async {
     final repository = ref.read(catalogRepositoryProvider);
     if (repository == null) {
       _logger.warn('Refresh requested without a provider');
-      return;
+      return false;
     }
     _logger.info('Channel library refresh started');
     final refreshing = ref.read(catalogRefreshingProvider.notifier);
@@ -199,6 +200,7 @@ class CatalogController extends AsyncNotifier<Catalog> {
             _logger.warn('Channel library refresh failed', error: error),
         loading: () {},
       );
+      return !result.hasError;
     } finally {
       refreshing.stop();
     }

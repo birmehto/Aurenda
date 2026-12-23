@@ -1,18 +1,32 @@
 import '../network/api_exception.dart';
 
-/// Normalises a provider address: trims whitespace, adds a scheme when the
-/// user typed a bare host, and strips trailing slashes/paths.
+/// Normalises a provider address: trims whitespace, adds an http scheme when
+/// the user typed a bare host, and strips trailing slashes.
 String normalizeServerUrl(String input) {
   var value = input.trim();
   if (value.isEmpty) return value;
-  if (!value.startsWith('http://') && !value.startsWith('https://')) {
+  final schemeMatch = RegExp(r'^([A-Za-z][A-Za-z0-9+.-]*)://')
+      .firstMatch(value);
+  if (schemeMatch == null) {
     value = 'http://$value';
+  } else {
+    final scheme = schemeMatch.group(1)!.toLowerCase();
+    if (scheme != 'http' && scheme != 'https') {
+      throw ApiException(
+        ApiErrorKind.parse,
+        'The server address must start with http:// or https://.',
+      );
+    }
+    value = '$scheme${value.substring(schemeMatch.end - 3)}';
   }
   while (value.endsWith('/')) {
     value = value.substring(0, value.length - 1);
   }
   final uri = Uri.tryParse(value);
-  if (uri == null || uri.host.isEmpty) {
+  if (uri == null ||
+      uri.host.isEmpty ||
+      RegExp(r'\s').hasMatch(value) ||
+      uri.host.contains('/')) {
     throw ApiException(ApiErrorKind.parse, 'That server address is not valid.');
   }
   return value;

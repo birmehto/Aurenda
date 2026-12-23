@@ -12,6 +12,7 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/tv_banner"
+        android:allowBackup="false"
         android:usesCleartextTraffic="true"
         android:supportsRtl="true">
         <!-- Google AdMob app ID. Overridden per build from admobAppId;

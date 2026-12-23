@@ -12,7 +12,7 @@ import 'iptv_source.dart';
 import 'm3u_parser.dart';
 
 /// Adapter for plain M3U/M3U8 playlists, including Xtream `get.php` exports.
-class M3uSource implements IptvSource {
+class M3uSource implements IptvSource, RefreshableSource {
   M3uSource({required this.credentials, Dio? dio})
     : _dio = dio ?? DioFactory.create();
 
@@ -22,6 +22,15 @@ class M3uSource implements IptvSource {
   final IptvCredentials credentials;
   final Dio _dio;
   ParsedPlaylist? _playlist;
+  Future<ParsedPlaylist>? _inFlight;
+  int _cacheEpoch = 0;
+
+  @override
+  void invalidateCache() {
+    _cacheEpoch++;
+    _playlist = null;
+    _inFlight = null;
+  }
 
   @override
   ProviderKind get kind => ProviderKind.m3u;
@@ -57,12 +66,24 @@ class M3uSource implements IptvSource {
     return source;
   }
 
-  Future<ParsedPlaylist> _load() async {
+  Future<ParsedPlaylist> _load() {
     final cached = _playlist;
     if (cached != null) {
       _logger.debug('Using the parsed playlist already in memory');
-      return cached;
+      return Future.value(cached);
     }
+    final active = _inFlight;
+    if (active != null) return active;
+    late final Future<ParsedPlaylist> tracked;
+    tracked = _fetchPlaylist().whenComplete(() {
+      if (identical(_inFlight, tracked)) _inFlight = null;
+    });
+    _inFlight = tracked;
+    return tracked;
+  }
+
+  Future<ParsedPlaylist> _fetchPlaylist() async {
+    final epoch = _cacheEpoch;
     try {
       _logger.debug('Fetching M3U playlist', credentials.displayHost);
       final response = await _dio.get<String>(
@@ -83,7 +104,7 @@ class M3uSource implements IptvSource {
         );
       }
       final parsed = parseM3uPlaylist(body);
-      _playlist = parsed;
+      if (epoch == _cacheEpoch) _playlist = parsed;
       _logger.info(
         'M3U playlist parsed',
         detail:

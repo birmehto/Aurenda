@@ -103,11 +103,24 @@ class PlaybackController extends ChangeNotifier {
   String? resolutionLabel;
   List<AudioTrack> audioTracks = const [];
   AudioTrack? selectedAudio;
+  List<SubtitleTrack> subtitleTracks = const [];
+  SubtitleTrack? selectedSubtitle;
   AspectMode aspectMode = AspectMode.contain;
+
+  /// True when a specific embedded subtitle track is active. `auto`/`no` are
+  /// the engine's synthetic "off" placeholders.
+  bool get subtitlesEnabled {
+    final track = selectedSubtitle;
+    return track != null && track.id != 'no' && track.id != 'auto';
+  }
+
+  Map<String, String> _headers = const {};
 
   Future<void> _playCurrent() async {
     final generation = ++_generation;
     _watchdog?.cancel();
+    _errorCheck?.cancel();
+    _headers = const {};
     isLoading = true;
     isBuffering = true;
     isPlaying = false;
@@ -118,6 +131,8 @@ class PlaybackController extends ChangeNotifier {
     _errorNotified = false;
     audioTracks = const [];
     selectedAudio = null;
+    subtitleTracks = const [];
+    selectedSubtitle = null;
     _candidates = const [];
     _attempt = 0;
     _notify();
@@ -150,7 +165,8 @@ class PlaybackController extends ChangeNotifier {
         urls = sorted;
       }
       _candidates = urls;
-      await _openUrl(urls.first, generation, headers: source.headers);
+      _headers = Map<String, String>.unmodifiable(source.headers);
+      await _openUrl(urls.first, generation);
     } on ApiException catch (error) {
       _fail(error.message, generation);
     } catch (error) {
@@ -162,16 +178,13 @@ class PlaybackController extends ChangeNotifier {
     }
   }
 
-  Future<void> _openUrl(
-    String url,
-    int generation, {
-    Map<String, String> headers = const {},
-  }) async {
+  Future<void> _openUrl(String url, int generation) async {
     _armWatchdog(generation);
+    _errorCheck?.cancel();
     _streamOpened = false;
     try {
       await _player.open(
-        Media(url, httpHeaders: headers.isEmpty ? null : headers),
+        Media(url, httpHeaders: _headers.isEmpty ? null : _headers),
         play: true,
       );
       if (generation != _generation || _disposed) return;
@@ -184,8 +197,9 @@ class PlaybackController extends ChangeNotifier {
             '${current.name}${resolutionLabel == null ? '' : ' · $resolutionLabel'}',
       );
     } catch (error) {
+      if (generation != _generation || _disposed) return;
       _logger.warn('Stream initialisation failed', error: error);
-      _handlePlaybackFailure('$error');
+      _handlePlaybackFailure('$error', generation);
     }
   }
 
@@ -227,11 +241,13 @@ class PlaybackController extends ChangeNotifier {
       _player.stream.tracks.listen((tracks) {
         if (_disposed) return;
         audioTracks = List<AudioTrack>.unmodifiable(tracks.audio);
+        subtitleTracks = List<SubtitleTrack>.unmodifiable(tracks.subtitle);
         _notify();
       }),
       _player.stream.track.listen((track) {
         if (_disposed) return;
         selectedAudio = track.audio;
+        selectedSubtitle = track.subtitle;
         _notify();
       }),
       _player.stream.error.listen((message) {
@@ -249,11 +265,12 @@ class PlaybackController extends ChangeNotifier {
   /// withdrawn as soon as the stream is playing again.
   void _scheduleErrorConfirmation(String detail) {
     if (_errorCheck?.isActive ?? false) return;
+    final generation = _generation;
     _errorCheck?.cancel();
     _errorCheck = Timer(const Duration(milliseconds: 900), () {
-      if (_disposed) return;
+      if (_disposed || generation != _generation) return;
       if (_player.state.playing || _player.state.buffering) return;
-      _handlePlaybackFailure(detail);
+      _handlePlaybackFailure(detail, generation);
     });
   }
 
@@ -279,8 +296,12 @@ class PlaybackController extends ChangeNotifier {
     _notify();
   }
 
-  void _handlePlaybackFailure(String detail) {
-    if (_disposed || _errorNotified) return;
+  void _handlePlaybackFailure(String detail, [int? generation]) {
+    if (_disposed ||
+        (generation != null && generation != _generation) ||
+        _errorNotified) {
+      return;
+    }
     // Never fail a stream that is demonstrably on screen.
     if (_player.state.playing && !_player.state.buffering) return;
     _errorNotified = true;
@@ -295,6 +316,7 @@ class PlaybackController extends ChangeNotifier {
       isTryingBackup = true;
       isLoading = true;
       isBuffering = true;
+      _errorCheck?.cancel();
       _logger.info(
         'Trying the backup stream',
         detail: '${_attempt + 1} of ${_candidates.length}',
@@ -326,7 +348,7 @@ class PlaybackController extends ChangeNotifier {
         return;
       }
       _logger.warn('Stream timed out while tuning in');
-      _handlePlaybackFailure('Stream timed out while tuning in.');
+      _handlePlaybackFailure('Stream timed out while tuning in.', generation);
     });
   }
 
@@ -380,6 +402,7 @@ class PlaybackController extends ChangeNotifier {
   Future<void> tryBackupStream() async {
     if (_attempt + 1 >= _candidates.length) return;
     _attempt++;
+    _errorCheck?.cancel();
     isLoading = true;
     errorMessage = null;
     _errorNotified = false;
@@ -405,6 +428,25 @@ class PlaybackController extends ChangeNotifier {
       // Some streams expose a single fixed track; selection is best effort.
     }
   }
+
+  Future<void> selectSubtitle(SubtitleTrack track) async {
+    try {
+      await _player.setSubtitleTrack(track);
+      selectedSubtitle = track;
+      _logger.info(
+        'Subtitle track selected',
+        detail: track.id == 'no' || track.id == 'auto'
+            ? 'off'
+            : track.title ?? track.language ?? track.codec ?? 'unnamed',
+      );
+      _notify();
+    } catch (error) {
+      _logger.debug('Subtitle track selection failed', error);
+      // Embedded subtitle support varies by container and decoder.
+    }
+  }
+
+  Future<void> disableSubtitles() => selectSubtitle(SubtitleTrack.no());
 
   void cycleAspect() {
     aspectMode =

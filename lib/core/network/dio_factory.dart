@@ -16,7 +16,8 @@ class DioFactory {
         maxRedirects: 5,
         headers: const {'User-Agent': 'Aurenda/1.0 (Flutter; Android)'},
         responseType: ResponseType.plain,
-        validateStatus: (status) => status != null && status < 500,
+        validateStatus: (status) =>
+            status != null && status >= 200 && status < 300,
       ),
     );
     final logger = const AppLogger('http');
