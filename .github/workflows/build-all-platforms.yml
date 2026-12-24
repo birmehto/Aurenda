@@ -81,7 +81,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Android APK
-        run: flutter build apk --${{ inputs.build_mode }}
+        run: flutter build apk --${{ inputs.build_mode }} --split-per-abi
 
       - name: Build Android App Bundle
         if: ${{ inputs.build_mode == 'release' }}
