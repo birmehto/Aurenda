@@ -96,35 +96,6 @@ jobs:
             build/app/outputs/flutter-apk/*.apk
             build/app/outputs/bundle/release/*.aab
 
-  web:
-    name: Web
-    needs: verify
-    if: ${{ !cancelled() && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: ${{ inputs.flutter_channel }}
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build Web
-        run: flutter build web --${{ inputs.build_mode }} --no-wasm-dry-run
-
-      - name: Upload Web artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: aurenda-web-${{ inputs.build_mode }}
-          retention-days: 14
-          path: build/web
-
   linux:
     name: Linux
     needs: verify

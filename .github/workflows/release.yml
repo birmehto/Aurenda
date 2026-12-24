@@ -66,28 +66,6 @@ jobs:
           name: release-android
           path: release/*
 
-  web:
-    name: Web
-    needs: verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: flutter build web --release --no-wasm-dry-run
-      - name: Package Web artifact
-        run: |
-          mkdir -p release
-          tar -czf release/aurenda-${{ inputs.tag }}-web.tar.gz -C build/web .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-web
-          path: release/*
-
   linux:
     name: Linux
     needs: verify
@@ -186,7 +164,7 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: [android, web, linux, windows, macos, ios]
+    needs: [android, linux, windows, macos, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
