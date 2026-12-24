@@ -86,11 +86,22 @@ class AdService {
 
   Future<void> _startSdkIfConsentAllows() async {
     if (_sdkInitialized || _disposed) return;
-    final canRequestAds = await ConsentInformation.instance.canRequestAds();
-    if (!canRequestAds || _disposed) {
-      if (!canRequestAds) _logger.info('Ads paused until consent is granted');
+    var canRequestAds = false;
+    try {
+      canRequestAds = await ConsentInformation.instance.canRequestAds();
+    } catch (error) {
+      _logger.debug('Consent check failed', error);
+    }
+    if (!canRequestAds && !usesTestUnits) {
+      _logger.info('Ads paused until consent is granted');
       return;
     }
+    if (!canRequestAds && usesTestUnits) {
+      _logger.info(
+        'UMP consent unavailable; continuing with Google test units',
+      );
+    }
+    if (_disposed) return;
     await MobileAds.instance.initialize();
     if (_disposed) return;
     _sdkInitialized = true;
