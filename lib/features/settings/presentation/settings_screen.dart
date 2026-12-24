@@ -5,11 +5,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_info.dart';
 import '../../../core/di/providers.dart';
+import '../../../core/logging/app_log.dart';
+import '../../../core/logging/app_logger.dart';
+import '../../../core/theme/app_animator.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_layout.dart';
 import '../../../core/widgets/focusable_card.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/theme_palette_picker.dart';
+import '../../ads/application/ad_providers.dart';
 import '../../catalog/domain/entities/catalog.dart';
 import '../../settings/domain/app_settings.dart';
 import 'widgets/settings_widgets.dart';
@@ -18,12 +24,26 @@ import '../../../core/routes/app_routes.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  static const _logger = AppLogger('settings');
+
   Future<void> _refreshCatalog(BuildContext context, WidgetRef ref) async {
-    await ref.read(catalogProvider.notifier).refresh();
+    _logger.info('Manual channel library refresh requested');
+    final refreshed = await ref.read(catalogProvider.notifier).refresh();
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Channel library refreshed')));
+    _logger.info(
+      refreshed
+          ? 'Channel library refresh completed'
+          : 'Channel library refresh failed',
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          refreshed
+              ? 'Channel library refreshed'
+              : 'Could not refresh the channel library',
+        ),
+      ),
+    );
   }
 
   Future<void> _disconnect(BuildContext context, WidgetRef ref) async {
@@ -35,6 +55,7 @@ class SettingsScreen extends ConsumerWidget {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
+    _logger.info('Disconnecting the active provider');
     await ref.read(credentialsProvider.notifier).disconnect();
     if (!context.mounted) return;
     context.openConnect();
@@ -52,6 +73,7 @@ class SettingsScreen extends ConsumerWidget {
     final package = ref.watch(packageInfoProvider).value;
     final providerSite = ref.watch(providerSiteProvider);
     final profile = ref.watch(deviceProfileProvider);
+    final adsSupported = ref.watch(adsSupportedProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -71,7 +93,7 @@ class SettingsScreen extends ConsumerWidget {
                   title: 'Settings',
                   subtitle: 'Provider, playback and device preferences.',
                   padding: EdgeInsets.only(bottom: Space.xl),
-                ),
+                ).appFadeIn(),
                 _ProviderCard(
                   session: session,
                   host: credentials?.displayHost ?? '',
@@ -82,7 +104,7 @@ class SettingsScreen extends ConsumerWidget {
                   onChange: () => context.openConnect(),
                   onUseDemo: null,
                   onDisconnect: isDemo ? null : () => _disconnect(context, ref),
-                ),
+                ).appFadeSlide(delay: const Duration(milliseconds: 40)),
                 const SizedBox(height: Space.xxl),
                 SettingsSection(
                   title: 'Playback',
@@ -120,6 +142,17 @@ class SettingsScreen extends ConsumerWidget {
                 SettingsSection(
                   title: 'Experience',
                   children: [
+                    SettingsStackedTile(
+                      title: 'Accent theme',
+                      subtitle: 'Choose the highlight color used across Aurenda (${settings.palette.label}).',
+                      icon: Icons.palette_outlined,
+                      child: ThemePalettePicker(
+                        selected: settings.palette,
+                        onSelected: ref
+                            .read(settingsProvider.notifier)
+                            .setPalette,
+                      ),
+                    ),
                     SettingsToggle(
                       title: 'Reduce motion',
                       subtitle: 'Stops the featured carousel and parallax animations.',
@@ -155,6 +188,7 @@ class SettingsScreen extends ConsumerWidget {
                       icon: Icons.history_rounded,
                       onTap: () async {
                         ref.read(historyProvider.notifier).clear();
+                        _logger.info('Watch history cleared');
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Watch history cleared'),
@@ -176,6 +210,7 @@ class SettingsScreen extends ConsumerWidget {
                         );
                         if (!confirmed || !context.mounted) return;
                         ref.read(favoritesProvider.notifier).clear();
+                        _logger.info('Favourites cleared');
                       },
                     ),
                     SettingsTile(
@@ -199,6 +234,7 @@ class SettingsScreen extends ConsumerWidget {
                       icon: Icons.search_off_rounded,
                       onTap: () {
                         ref.read(searchHistoryProvider.notifier).clear();
+                        _logger.info('Recent searches cleared');
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Recent searches cleared'),
@@ -213,8 +249,65 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () {
                         PaintingBinding.instance.imageCache.clear();
                         PaintingBinding.instance.imageCache.clearLiveImages();
+                        _logger.info('Image cache cleared');
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Image cache cleared')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                if (adsSupported) ...[
+                  SettingsSection(
+                    title: 'Ads',
+                    children: [
+                      SettingsTile(
+                        title: 'Ad privacy options',
+                        subtitle:
+                            'Review your consent choices for Google AdMob ads.',
+                        icon: Icons.privacy_tip_outlined,
+                        onTap: () async {
+                          final shown = await ref
+                              .read(adServiceProvider)
+                              .showPrivacyOptionsForm();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                shown ? 'Ad privacy choices updated' : 'No ad privacy options are required in your region.',
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+                SettingsSection(
+                  title: 'Support',
+                  children: [
+                    ListenableBuilder(
+                      listenable: AppLog.instance,
+                      builder: (context, _) {
+                        final log = AppLog.instance;
+                        final count = log.count;
+                        final errors = log.countOf(AppLogLevel.error);
+                        return SettingsTile(
+                          title: 'Diagnostics log',
+                          subtitle: count == 0
+                              ? 'App events and errors, useful when reporting a problem.'
+                              : '$count recent ${count == 1 ? 'event' : 'events'}'
+                                    '${errors > 0 ? '  •  $errors ${errors == 1 ? 'error' : 'errors'}' : ''}'
+                                    '  •  Tap to review or copy',
+                          icon: Icons.receipt_long_outlined,
+                          tint: errors > 0 ? AppColors.danger : null,
+                          trailing: count == 0
+                              ? null
+                              : _LogCountBadge(
+                                  count: count,
+                                  hasErrors: errors > 0,
+                                ),
+                          onTap: () => context.openLogs(),
                         );
                       },
                     ),
@@ -259,7 +352,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     SettingsTile(
                       title: 'Privacy',
-                      subtitle: 'Credentials are stored in the Android keystore and never leave this device.',
+                      subtitle: 'Credentials stay in the Android keystore. Ads are served by Google AdMob under your consent choices.',
                       icon: Icons.lock_outline_rounded,
                     ),
                   ],
@@ -275,6 +368,58 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LogCountBadge extends StatelessWidget {
+  const _LogCountBadge({required this.count, required this.hasErrors});
+
+  final int count;
+  final bool hasErrors;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = hasErrors
+        ? AppColors.danger
+        : AppPaletteTheme.of(context).primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.5),
+                  blurRadius: 7,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$count',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -315,9 +460,20 @@ class _ProviderCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.xl),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.border),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1B1F27), Color(0xFF101318)],
+        ),
+        borderRadius: BorderRadius.circular(Radii.xl),
+        border: Border.all(color: AppColors.borderStrong),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x4D000000),
+            blurRadius: 28,
+            offset: Offset(0, 14),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,8 +484,9 @@ class _ProviderCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceHigh,
+                  gradient: AppColors.chipIdle,
                   borderRadius: BorderRadius.circular(Radii.md),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Icon(
                   isDemo ? Icons.science_outlined : Icons.dns_outlined,
@@ -363,7 +520,7 @@ class _ProviderCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: AppColors.surfaceHigh,
                               borderRadius: BorderRadius.circular(Radii.sm),
-                              border: Border.all(color: AppColors.border),
+                              border: null,
                             ),
                             child: Text(
                               'Demo',
@@ -396,9 +553,12 @@ class _ProviderCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceHigh,
-                    borderRadius: BorderRadius.circular(Radii.sm),
-                    border: Border.all(color: AppColors.border),
+                    color: AppColors.surfaceHigh.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                    border: Border.all(
+                      color: (active ? AppColors.success : AppColors.danger)
+                          .withValues(alpha: 0.22),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -408,6 +568,17 @@ class _ProviderCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: active ? AppColors.success : AppColors.danger,
                           shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color:
+                                  (active
+                                          ? AppColors.success
+                                          : AppColors.danger)
+                                      .withValues(alpha: 0.65),
+                              blurRadius: 9,
+                              spreadRadius: 1,
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 6),

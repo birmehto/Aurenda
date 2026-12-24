@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/public_playlists.dart';
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/focusable_card.dart';
 
-/// Bottom sheet used to pick a public directory region or category. It carries
-/// its own search field, because the iptv-org lists are long enough that
-/// scanning a chip row is worse than typing three letters.
+/// Centered searchable picker dialog used to select a public directory region
+/// or category without pulling up a bottom sheet.
 Future<PublicPlaylistOption?> showPlaylistOptionSheet(
   BuildContext context, {
   required String title,
@@ -15,26 +16,49 @@ Future<PublicPlaylistOption?> showPlaylistOptionSheet(
   required List<PublicPlaylistOption> options,
   required String selectedCode,
 }) {
-  return showModalBottomSheet<PublicPlaylistOption>(
+  return showGeneralDialog<PublicPlaylistOption>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppColors.surfaceElevated,
-    barrierColor: Colors.black.withValues(alpha: 0.62),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl)),
+    barrierDismissible: true,
+    barrierLabel: title,
+    barrierColor: Colors.black.withValues(alpha: 0.68),
+    transitionDuration: AppAnimator.duration(context, AppAnimator.overlay),
+    pageBuilder: (context, animation, secondary) => SafeArea(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            Space.lg,
+            Space.lg,
+            Space.lg,
+            Space.lg + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Material(
+            color: AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(Radii.xl),
+            clipBehavior: Clip.antiAlias,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Radii.xl),
+                border: Border.all(color: AppColors.borderStrong),
+                boxShadow: Elevation.sheet,
+              ),
+              child: _OptionPickerDialog(
+                title: title,
+                searchHint: searchHint,
+                options: options,
+                selectedCode: selectedCode,
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
-    builder: (context) => _OptionSheet(
-      title: title,
-      searchHint: searchHint,
-      options: options,
-      selectedCode: selectedCode,
-    ),
+    transitionBuilder: (context, animation, secondary, child) =>
+        AppAnimator.hudTransition(child, animation, beginScale: 0.95),
   );
 }
 
-class _OptionSheet extends StatefulWidget {
-  const _OptionSheet({
+class _OptionPickerDialog extends StatefulWidget {
+  const _OptionPickerDialog({
     required this.title,
     required this.searchHint,
     required this.options,
@@ -47,10 +71,10 @@ class _OptionSheet extends StatefulWidget {
   final String selectedCode;
 
   @override
-  State<_OptionSheet> createState() => _OptionSheetState();
+  State<_OptionPickerDialog> createState() => _OptionPickerDialogState();
 }
 
-class _OptionSheetState extends State<_OptionSheet> {
+class _OptionPickerDialogState extends State<_OptionPickerDialog> {
   final _search = TextEditingController();
   String _query = '';
 
@@ -72,123 +96,122 @@ class _OptionSheetState extends State<_OptionSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final visible = _visible;
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.72;
+    final maxHeight = (MediaQuery.sizeOf(context).height * 0.68).clamp(
+      280.0,
+      540.0,
+    );
 
     return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: Space.md),
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.borderStrong,
-                borderRadius: BorderRadius.circular(Radii.pill),
-              ),
+      constraints: BoxConstraints(maxWidth: 460, maxHeight: maxHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.xl,
+              Space.lg,
+              Space.md,
+              Space.sm,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.xl,
-                Space.lg,
-                Space.xl,
-                Space.sm,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        widget.title,
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                    ),
-                  ),
-                  FocusIconButton(
-                    icon: Icons.close_rounded,
-                    tooltip: 'Close',
-                    size: 38,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.xl,
-                0,
-                Space.xl,
-                Space.md,
-              ),
-              child: TextField(
-                controller: _search,
-                onChanged: (value) => setState(() => _query = value),
-                textInputAction: TextInputAction.search,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textPrimary,
-                ),
-                decoration: InputDecoration(
-                  hintText: widget.searchHint,
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    size: 18,
-                    color: AppColors.textMuted,
-                  ),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Clear search',
-                          icon: const Icon(Icons.close_rounded, size: 16),
-                          color: AppColors.textMuted,
-                          onPressed: () {
-                            _search.clear();
-                            setState(() => _query = '');
-                          },
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          widget.title,
+                          style: theme.textTheme.headlineSmall,
                         ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${visible.length} ${visible.length == 1 ? 'option' : 'options'}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: AppColors.textMuted,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                FocusIconButton(
+                  icon: Icons.close_rounded,
+                  tooltip: 'Close',
+                  size: 38,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, Space.md),
+            child: TextField(
+              controller: _search,
+              autofocus: true,
+              onChanged: (value) => setState(() => _query = value),
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.textPrimary,
+              ),
+              decoration: InputDecoration(
+                hintText: widget.searchHint,
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  size: 18,
+                  color: AppColors.textMuted,
+                ),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        icon: const Icon(Icons.close_rounded, size: 16),
+                        color: AppColors.textMuted,
+                        onPressed: () {
+                          _search.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
               ),
             ),
-            const Divider(height: 1),
-            Flexible(
-              child: visible.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(Space.xxl),
-                      child: Text(
-                        'No matches for “${_query.trim()}”',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: Space.sm,
-                        horizontal: Space.lg,
-                      ),
-                      itemCount: visible.length,
-                      itemBuilder: (context, index) {
-                        final option = visible[index];
-                        final selected = option.code == widget.selectedCode;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 2),
-                          child: _OptionTile(
-                            label: option.name,
-                            selected: selected,
-                            onSelect: () => Navigator.of(context).pop(option),
-                          ),
-                        );
-                      },
+          ),
+          const Divider(height: 1),
+          Flexible(
+            child: visible.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(Space.xxl),
+                    child: Text(
+                      'No matches for “${_query.trim()}”',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall,
                     ),
-            ),
-          ],
-        ),
+                  )
+                : ListView.builder(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: Space.sm,
+                      horizontal: Space.md,
+                    ),
+                    itemCount: visible.length,
+                    itemBuilder: (context, index) {
+                      final option = visible[index];
+                      final selected = option.code == widget.selectedCode;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: _OptionTile(
+                          label: option.name,
+                          selected: selected,
+                          onSelect: () => Navigator.of(context).pop(option),
+                        ).appStagger(index, beginY: 0.04),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -208,6 +231,7 @@ class _OptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = AppPaletteTheme.of(context);
     return FocusableCard(
       onSelect: onSelect,
       borderRadius: Radii.sm,
@@ -216,12 +240,17 @@ class _OptionTile extends StatelessWidget {
       showIdleBorder: false,
       child: AnimatedContainer(
         duration: Motion.fast,
-        padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: 12),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.primary.withValues(alpha: 0.09)
+              ? palette.primary.withValues(alpha: 0.14)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(Radii.sm),
+          border: Border.all(
+            color: selected
+                ? palette.primary.withValues(alpha: 0.32)
+                : Colors.transparent,
+          ),
         ),
         child: Row(
           children: [
@@ -237,10 +266,10 @@ class _OptionTile extends StatelessWidget {
               ),
             ),
             if (selected)
-              const Icon(
+              Icon(
                 Icons.check_rounded,
                 size: 18,
-                color: AppColors.primaryBright,
+                color: palette.primaryBright,
               ),
           ],
         ),

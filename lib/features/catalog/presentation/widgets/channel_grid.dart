@@ -45,7 +45,12 @@ class ChannelGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (channels.isEmpty && emptyState != null) return emptyState!;
     final layout = AppLayout.of(context);
-    final settings = ref.watch(settingsProvider);
+    final gridDensity = ref.watch(
+      settingsProvider.select((settings) => settings.gridDensity),
+    );
+    final showNumbers = ref.watch(
+      settingsProvider.select((settings) => settings.showChannelNumbers),
+    );
     final resolvedPadding =
         padding ??
         EdgeInsets.only(
@@ -57,18 +62,17 @@ class ChannelGrid extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxWidth - resolvedPadding.horizontal;
-        final densityOffset = settings.gridDensity == GridDensity.compact
-            ? 14.0
-            : 0.0;
+        final densityOffset = gridDensity == GridDensity.compact ? 14.0 : 0.0;
         final minTile = minTileFor(available) - densityOffset;
         final columns = layout.gridColumnsFor(available, minTile);
         return GridView.builder(
           padding: resolvedPadding,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(640),
           physics: const AlwaysScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            mainAxisSpacing: Space.md,
-            crossAxisSpacing: Space.md,
+            mainAxisSpacing: Space.sm,
+            crossAxisSpacing: Space.sm,
             childAspectRatio: 4 / 3,
           ),
           itemCount: channels.length,
@@ -79,7 +83,7 @@ class ChannelGrid extends ConsumerWidget {
                 channel: channel,
                 categoryName: catalog.categoryName(channel.categoryId),
                 autofocus: autofocusFirst && index == 0,
-                showNumber: settings.showChannelNumbers,
+                showNumber: showNumbers,
                 onSelect: () => onSelectChannel != null
                     ? onSelectChannel!(channel)
                     : openChannel(

@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_typography.dart';
 
-/// Flat broadcast mark: a play glyph on a warm paper tile, with the wordmark
-/// set in Sora. No gradient, glow or sparkle.
+/// Flat broadcast mark: a play glyph on the active palette tile, with the
+/// wordmark set in Sora.
 class BrandMark extends StatelessWidget {
   const BrandMark({
     super.key,
@@ -19,6 +20,7 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -27,12 +29,12 @@ class BrandMark extends StatelessWidget {
           height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: AppColors.paper,
+            gradient: palette.buttonGradient,
             borderRadius: BorderRadius.circular(size * 0.24),
           ),
           child: Icon(
             Icons.play_arrow_rounded,
-            color: AppColors.onPaper,
+            color: palette.onButton,
             size: size * 0.64,
           ),
         ),

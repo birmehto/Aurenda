@@ -11,7 +11,8 @@
 
 ## Player limitations
 
-- **Embedded subtitle tracks** cannot be enumerated or selected through Flutter's Android `video_player` plugin. Burn-in captions still render. Audio track selection *is* supported via ExoPlayer. Adding embedded subtitle selection would require a custom ExoPlayer plugin or an mpv-based backend.
+- **Embedded subtitle tracks** are not exposed in the player UI yet. Burn-in captions still render, and the engine (libmpv) can already read embedded subtitle tracks, so this is a UI gap rather than an engine limit. Audio track selection is supported.
+- **Linux desktop playback** uses the system libmpv (install `libmpv2`; `libmpv-dev` to build). On an Android emulator, mpv needs a working GL context: boot the AVD with `-gpu swiftshader_indirect`, otherwise the picture stays black while audio plays.
 - **No seeking** in live playback (the timeline is intentionally hidden). Catch-up/VOD will need a seek bar.
 - **No picture-in-picture or background audio** by design.
 - Codec support follows the device's hardware decoder: H.264/HLS is universal; HEVC and AC-3 depend on the TV/phone.

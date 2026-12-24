@@ -130,6 +130,8 @@ class _FocusableCardState extends State<FocusableCard> {
   Widget build(BuildContext context) {
     final interactive = widget.enabled && widget.onSelect != null;
     final highlighted = _focused;
+    final primaryColor =
+        widget.focusBorderColor ?? Theme.of(context).colorScheme.primary;
     return Semantics(
       button: interactive,
       label: widget.semanticLabel,
@@ -153,40 +155,99 @@ class _FocusableCardState extends State<FocusableCard> {
             onTapCancel: () => setState(() => _pressed = false),
             onTap: _activate,
             child: AnimatedScale(
-              scale: _pressed
-                  ? 0.97
-                  : (highlighted ? widget.scale : (_hovered ? 1.004 : 1)),
-              duration: _pressed
-                  ? const Duration(milliseconds: 90)
-                  : Motion.fast,
+              scale: _pressed ? 0.985 : (highlighted ? widget.scale : 1),
+              duration: _pressed ? Motion.instant : Motion.fast,
               curve: Motion.emphasized,
-              child: Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(widget.borderRadius),
-                    child: widget.child,
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedContainer(
-                        duration: Motion.base,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                            widget.borderRadius,
+              child: AnimatedContainer(
+                duration: Motion.fast,
+                curve: Motion.emphasized,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(widget.borderRadius),
+                  boxShadow: highlighted
+                      ? [
+                          BoxShadow(
+                            color: primaryColor.withValues(alpha: 0.24),
+                            blurRadius: 18,
+                            offset: const Offset(0, 4),
                           ),
-                          border: Border.all(
-                            color: highlighted
-                                ? (widget.focusBorderColor ?? AppColors.primary)
-                                : (widget.showIdleBorder
-                                      ? AppColors.border
-                                      : Colors.transparent),
-                            width: highlighted ? 2 : 1,
+                        ]
+                      : const [],
+                ),
+                child: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(widget.borderRadius),
+                      child: widget.child,
+                    ),
+                    // Crisp, flat tonal hover tint (no blurry glow halo).
+                    if (interactive)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: AnimatedContainer(
+                            duration: Motion.instant,
+                            curve: Motion.curve,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                widget.borderRadius,
+                              ),
+                              color: _hovered && !highlighted
+                                  ? Colors.white.withValues(alpha: 0.055)
+                                  : Colors.transparent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    // Soft directional wash only for keyboard / D-pad focus.
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          duration: Motion.base,
+                          curve: Motion.emphasized,
+                          opacity: highlighted ? 1 : 0,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                widget.borderRadius,
+                              ),
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  primaryColor.withValues(alpha: 0.14),
+                                  Colors.transparent,
+                                  primaryColor.withValues(alpha: 0.06),
+                                ],
+                                stops: const [0, 0.55, 1],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedContainer(
+                          duration: Motion.fast,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              widget.borderRadius,
+                            ),
+                            border: Border.all(
+                              color: highlighted
+                                  ? primaryColor
+                                  : (_hovered && interactive
+                                        ? Colors.white.withValues(alpha: 0.12)
+                                        : (widget.showIdleBorder
+                                              ? AppColors.border
+                                              : Colors.transparent)),
+                              width: highlighted ? 1.8 : 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

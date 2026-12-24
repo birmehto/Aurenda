@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_factory.dart';
 import '../../../../core/utils/url_utils.dart';
@@ -19,34 +20,43 @@ import 'iptv_source.dart';
 ///  GET {server}/player_api.php?action=get_live_categories        categories
 ///  GET {server}/player_api.php?action=get_live_streams           channels
 /// Streams are mounted at {server}/live/{user}/{pass}/{id}.{ext}.
-class XtreamSource implements IptvSource {
+class XtreamSource implements IptvSource, RefreshableSource {
   XtreamSource({required this.credentials, Dio? dio})
     : _dio = dio ?? DioFactory.create(),
       _base = normalizeServerUrl(credentials.serverUrl);
+
+  static const _logger = AppLogger('xtream');
 
   @override
   final IptvCredentials credentials;
   final Dio _dio;
   final String _base;
 
-  List<String> _allowedFormats = const ['m3u8', 'ts'];
+  static const List<String> _defaultFormats = ['m3u8', 'ts'];
+  List<String> _allowedFormats = _defaultFormats;
   ProviderSession? _session;
 
   @override
   ProviderKind get kind => ProviderKind.xtream;
 
   @override
+  void invalidateCache() {
+    _session = null;
+    _allowedFormats = _defaultFormats;
+  }
+
+  @override
   Future<ProviderSession> authenticate() async {
+    _logger.debug('Authenticating Xtream account', credentials.displayHost);
     final data = await _requestJson(null);
     final session = _parseAuth(data);
     _session = session;
-    final formats = (data['user_info'] is Map)
-        ? (data['user_info']['allowed_output_formats'] as List?)
-              ?.map((f) => f.toString().toLowerCase())
-              .where((f) => f.isNotEmpty)
-              .toList()
-        : null;
-    if (formats != null && formats.isNotEmpty) _allowedFormats = formats;
+    final userInfo = data['user_info'];
+    final formats = parseAllowedOutputFormats(
+      userInfo is Map ? userInfo['allowed_output_formats'] : null,
+    );
+    if (formats.isNotEmpty) _allowedFormats = formats;
+    _logger.debug('Xtream formats available', _allowedFormats.join(', '));
     return session;
   }
 
@@ -54,22 +64,26 @@ class XtreamSource implements IptvSource {
   Future<List<Category>> fetchCategories() async {
     final data = await _requestJson('get_live_categories');
     if (data is! List) return const [];
-    return data
+    final categories = data
         .whereType<Map>()
         .map((raw) => mapXtreamCategory(Map<String, dynamic>.from(raw)))
         .where((category) => category.name.isNotEmpty)
         .toList(growable: false);
+    _logger.debug('Xtream categories fetched', '${categories.length} found');
+    return categories;
   }
 
   @override
   Future<List<Channel>> fetchChannels() async {
     final data = await _requestJson('get_live_streams');
     if (data is! List) return const [];
-    return data
+    final channels = data
         .whereType<Map>()
         .map((raw) => mapXtreamChannel(Map<String, dynamic>.from(raw)))
         .where((channel) => channel.name.isNotEmpty)
         .toList(growable: false);
+    _logger.debug('Xtream channels fetched', '${channels.length} found');
+    return channels;
   }
 
   @override
@@ -113,10 +127,15 @@ class XtreamSource implements IptvSource {
         final body = response.data ?? '';
         final decoded = jsonDecode(body);
         if (decoded is Map && decoded['user_info'] is Map) {
-          final auth = decoded['user_info']['auth'];
+          final userInfo = decoded['user_info'] as Map;
+          final auth = userInfo['auth'];
           final authValue = auth is num ? auth.toInt() : int.tryParse('$auth');
-          if (action == null && authValue == 0) {
-            final message = decoded['user_info']['message']?.toString();
+          if (authValue == 0) {
+            final message = userInfo['message']?.toString();
+            _logger.warn(
+              'Xtream authentication rejected',
+              error: message?.isNotEmpty == true ? message : null,
+            );
             throw ApiException(
               ApiErrorKind.auth,
               message?.isNotEmpty == true
@@ -133,10 +152,22 @@ class XtreamSource implements IptvSource {
         final transient =
             error.type == DioExceptionType.connectionTimeout ||
             error.type == DioExceptionType.receiveTimeout ||
-            error.type == DioExceptionType.connectionError;
-        if (attempt == 0 && transient) continue;
+            error.type == DioExceptionType.sendTimeout ||
+            error.type == DioExceptionType.connectionError ||
+            (error.type == DioExceptionType.badResponse &&
+                (error.response?.statusCode ?? 0) >= 500);
+        if (attempt == 0 && transient) {
+          _logger.debug('Retrying a transient Xtream request', error.type.name);
+          continue;
+        }
+        _logger.warn(
+          'Xtream request failed',
+          error:
+              '${error.type.name} · status ${error.response?.statusCode ?? 'none'}',
+        );
         throw ApiException.fromDio(error);
       } on FormatException catch (error) {
+        _logger.warn('Xtream returned an unreadable response', error: error);
         throw ApiException(
           ApiErrorKind.parse,
           'The provider returned an unreadable response.',
@@ -144,12 +175,33 @@ class XtreamSource implements IptvSource {
         );
       }
     }
+    _logger.warn('Xtream provider could not be reached', error: lastError);
     throw ApiException(
       ApiErrorKind.network,
       'The provider could not be reached.',
       cause: lastError,
     );
   }
+}
+
+/// Normalises `allowed_output_formats` from Xtream panels, which send either
+/// a list of strings or a comma-separated string. Unknown shapes fall back to
+/// the default candidate formats instead of throwing.
+List<String> parseAllowedOutputFormats(Object? raw) {
+  final Iterable<Object?> values;
+  if (raw is List) {
+    values = raw;
+  } else if (raw is String) {
+    values = raw.split(',');
+  } else {
+    return const [];
+  }
+  final formats = <String>{};
+  for (final value in values) {
+    final format = value?.toString().trim().toLowerCase() ?? '';
+    if (format.isNotEmpty) formats.add(format);
+  }
+  return formats.toList(growable: false);
 }
 
 Category mapXtreamCategory(Map<String, dynamic> raw) {

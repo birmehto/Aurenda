@@ -21,6 +21,7 @@ import '../../features/favorites/favorites_controller.dart';
 import '../../features/history/history_controller.dart';
 import '../../features/settings/application/settings_controller.dart';
 import '../../features/settings/domain/app_settings.dart';
+import '../logging/app_logger.dart';
 import '../storage/app_preferences.dart';
 import '../storage/secure_credential_store.dart';
 
@@ -40,6 +41,20 @@ final secureStoreProvider = Provider<SecureCredentialStore>(
 );
 
 final catalogCacheProvider = Provider<CatalogCache>((ref) => CatalogCache());
+
+/// Bumped when the user connects or disconnects a provider. The catalogue
+/// watches it so a re-connect reloads even when the stored credentials end up
+/// equal to the previous ones.
+final providerEpochProvider = NotifierProvider<ProviderEpochController, int>(
+  ProviderEpochController.new,
+);
+
+class ProviderEpochController extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state = state + 1;
+}
 
 final settingsProvider = NotifierProvider<SettingsController, AppSettings>(
   SettingsController.new,
@@ -61,12 +76,21 @@ final credentialsProvider =
     );
 
 class CredentialsController extends AsyncNotifier<IptvCredentials?> {
+  static const _logger = AppLogger('provider');
+
   @override
   Future<IptvCredentials?> build() async {
     if (AppEnv.forceDemo) return IptvCredentials.demo();
     final stored = await ref.read(secureStoreProvider).read();
-    if (stored != null) return stored;
+    if (stored != null) {
+      _logger.info(
+        'Restored saved provider',
+        detail: '${stored.kind.name} · ${stored.displayHost}',
+      );
+      return stored;
+    }
     if (AppEnv.hasXtreamCredentials) {
+      _logger.info('Using build-time Xtream credentials');
       return IptvCredentials(
         kind: ProviderKind.xtream,
         serverUrl: AppEnv.baseUrl,
@@ -75,17 +99,23 @@ class CredentialsController extends AsyncNotifier<IptvCredentials?> {
       );
     }
     if (AppEnv.hasM3uPlaylist) {
+      _logger.info('Using build-time M3U playlist');
       return IptvCredentials(kind: ProviderKind.m3u, m3uUrl: AppEnv.m3uUrl);
     }
+    _logger.info('No provider configured yet');
     return null;
   }
 
   Future<void> connect(IptvCredentials credentials) async {
+    _logger.info(
+      'Saving provider credentials',
+      detail: '${credentials.kind.name} · ${credentials.displayHost}',
+    );
     await ref.read(secureStoreProvider).save(credentials);
     await ref.read(catalogCacheProvider).clear();
     if (!ref.mounted) return;
     state = AsyncData(credentials);
-    ref.invalidate(catalogProvider);
+    ref.read(providerEpochProvider.notifier).bump();
     ref.invalidate(favoritesProvider);
     ref.invalidate(historyProvider);
   }
@@ -93,10 +123,12 @@ class CredentialsController extends AsyncNotifier<IptvCredentials?> {
   Future<void> useDemo() => connect(IptvCredentials.demo());
 
   Future<void> disconnect() async {
+    _logger.info('Provider credentials removed');
     await ref.read(secureStoreProvider).clear();
     await ref.read(catalogCacheProvider).clear();
     if (!ref.mounted) return;
     state = const AsyncData(null);
+    ref.read(providerEpochProvider.notifier).bump();
   }
 }
 
@@ -124,8 +156,11 @@ final catalogProvider = AsyncNotifierProvider<CatalogController, Catalog>(
 );
 
 class CatalogController extends AsyncNotifier<Catalog> {
+  static const _logger = AppLogger('catalog');
+
   @override
   Future<Catalog> build() async {
+    ref.watch(providerEpochProvider);
     final credentials = await ref.watch(credentialsProvider.future);
     if (credentials == null) {
       throw StateError('No IPTV provider is configured.');
@@ -139,10 +174,15 @@ class CatalogController extends AsyncNotifier<Catalog> {
 
   /// Reloads the provider. The in-flight flag lives in
   /// [catalogRefreshingProvider] so refresh chips can spin without swapping
-  /// the whole catalogue back to a skeleton.
-  Future<void> refresh() async {
+  /// the whole catalogue back to a skeleton. Returns true on success so
+  /// callers can show the right confirmation.
+  Future<bool> refresh() async {
     final repository = ref.read(catalogRepositoryProvider);
-    if (repository == null) return;
+    if (repository == null) {
+      _logger.warn('Refresh requested without a provider');
+      return false;
+    }
+    _logger.info('Channel library refresh started');
     final refreshing = ref.read(catalogRefreshingProvider.notifier);
     refreshing.start();
     try {
@@ -150,6 +190,17 @@ class CatalogController extends AsyncNotifier<Catalog> {
         () => repository.load(forceRefresh: true),
       );
       if (ref.mounted) state = result;
+      result.when(
+        data: (catalog) => _logger.info(
+          'Channel library refreshed',
+          detail:
+              '${catalog.channels.length} channels · ${catalog.categories.length} categories',
+        ),
+        error: (error, _) =>
+            _logger.warn('Channel library refresh failed', error: error),
+        loading: () {},
+      );
+      return !result.hasError;
     } finally {
       refreshing.stop();
     }

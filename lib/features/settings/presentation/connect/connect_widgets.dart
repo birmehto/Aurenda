@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/focusable_card.dart';
@@ -76,6 +78,7 @@ class SourceMethodTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     return FocusableCard(
       onSelect: onSelect,
       autofocus: autofocus,
@@ -83,14 +86,15 @@ class SourceMethodTab extends StatelessWidget {
       scale: 1.02,
       semanticLabel: '$label provider',
       child: AnimatedContainer(
-        duration: Motion.fast,
+        duration: Motion.base,
+        curve: Motion.emphasized,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          color: selected ? AppColors.surfaceHigh : AppColors.surfaceElevated,
+          color: selected ? palette.primaryDeep : AppColors.surfaceElevated,
           borderRadius: BorderRadius.circular(Radii.sm),
           border: Border.all(
             color: selected
-                ? AppColors.primary.withValues(alpha: 0.55)
+                ? palette.primary.withValues(alpha: 0.7)
                 : AppColors.border,
           ),
         ),
@@ -100,7 +104,7 @@ class SourceMethodTab extends StatelessWidget {
             Icon(
               icon,
               size: 16,
-              color: selected ? AppColors.primaryBright : AppColors.textMuted,
+              color: selected ? palette.primaryBright : AppColors.textMuted,
             ),
             const SizedBox(width: 7),
             Text(
@@ -231,8 +235,80 @@ class ConnectPitch extends StatelessWidget {
           'Aurenda browses your provider and plays the channel you choose. Nothing else.',
           style: theme.textTheme.bodyMedium,
         ),
+        const SizedBox(height: Space.xl),
+        Container(
+          padding: const EdgeInsets.all(Space.md),
+          decoration: BoxDecoration(
+            gradient: AppColors.surfaceLift,
+            borderRadius: BorderRadius.circular(Radii.lg),
+            border: Border.all(color: AppColors.border),
+            boxShadow: Elevation.card,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  gradient: AppPaletteTheme.of(context).signalGradient,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                child: Icon(
+                  Icons.live_tv_rounded,
+                  color: AppPaletteTheme.of(context).onButton,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Live television', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Public channels on the air now',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.live.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                  border: Border.all(
+                    color: AppColors.live.withValues(alpha: 0.28),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: const BoxDecoration(
+                        color: AppColors.live,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'LIVE',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.textPrimary,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: Space.xxl),
-        for (final point in points) ...[
+        for (var i = 0; i < points.length; i++) ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -243,21 +319,25 @@ class ConnectPitch extends StatelessWidget {
                   color: AppColors.surfaceHigh,
                   borderRadius: BorderRadius.circular(Radii.sm),
                 ),
-                child: Icon(point.$1, size: 16, color: AppColors.textSecondary),
+                child: Icon(
+                  points[i].$1,
+                  size: 16,
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(width: Space.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(point.$2, style: theme.textTheme.titleMedium),
+                    Text(points[i].$2, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
-                    Text(point.$3, style: theme.textTheme.bodySmall),
+                    Text(points[i].$3, style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
             ],
-          ),
+          ).appStagger(i + 2),
           const SizedBox(height: Space.lg),
         ],
       ],

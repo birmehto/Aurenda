@@ -18,10 +18,16 @@ ParsedPlaylist parseM3uPlaylist(String content) {
   final seenIds = <String>{};
 
   _PlaylistEntry? pending;
+  // `#EXTGRP` belongs to the entry immediately around it (it appears either
+  // before or after `#EXTINF`), so it is cleared once a channel consumes it
+  // instead of leaking into every later ungrouped channel.
   String? pendingGroup;
   var lineNumber = 0;
 
-  for (final rawLine in content.split(RegExp(r'\r?\n'))) {
+  final cleanedContent = content.startsWith('\uFEFF')
+      ? content.substring(1)
+      : content;
+  for (final rawLine in cleanedContent.split(RegExp(r'\r?\n'))) {
     final line = rawLine.trim();
     if (line.isEmpty) continue;
     lineNumber++;
@@ -44,6 +50,7 @@ ParsedPlaylist parseM3uPlaylist(String content) {
     final url = line;
     if (!_isPlayableUrl(url)) {
       pending = null;
+      pendingGroup = null;
       continue;
     }
 
@@ -89,6 +96,7 @@ ParsedPlaylist parseM3uPlaylist(String content) {
       ),
     );
     pending = null;
+    pendingGroup = null;
   }
 
   return ParsedPlaylist(channels: channels, categories: categories);
@@ -113,7 +121,7 @@ class _PlaylistEntry {
 final RegExp _attributePattern = RegExp(r'([A-Za-z0-9_-]+)=("[^"]*"|[^\s]+)');
 
 _PlaylistEntry _parseExtInf(String line, int lineNumber) {
-  var rest = line.substring('#EXTINF:'.length);
+  var rest = line.substring('#EXTINF:'.length).trimLeft();
   // Drop the duration token, e.g. "-1" or "10.5".
   final durationMatch = RegExp(r'^-?\d+(?:\.\d+)?\s*').firstMatch(rest);
   if (durationMatch != null) rest = rest.substring(durationMatch.end);

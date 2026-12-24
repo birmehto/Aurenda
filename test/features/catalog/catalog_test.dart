@@ -5,6 +5,7 @@ import 'package:aurenda/features/catalog/domain/entities/catalog.dart';
 import 'package:aurenda/features/catalog/domain/entities/category.dart';
 import 'package:aurenda/features/catalog/domain/entities/channel.dart';
 import 'package:aurenda/features/catalog/domain/usecases/search_channels.dart';
+import 'package:aurenda/core/network/api_exception.dart';
 import 'package:aurenda/core/utils/url_utils.dart';
 
 void main() {
@@ -132,6 +133,23 @@ void main() {
       expect(
         normalizeServerUrl('https://tv.example.com///'),
         'https://tv.example.com',
+      );
+      expect(
+        normalizeServerUrl('HTTP://TV.Example.com/'),
+        'http://TV.Example.com',
+      );
+      expect(normalizeServerUrl('  '), '');
+    });
+
+    test('rejects unsupported schemes and malformed hosts', () {
+      expect(
+        () => normalizeServerUrl('ftp://tv.example.com'),
+        throwsA(isA<ApiException>()),
+      );
+      expect(() => normalizeServerUrl('http://'), throwsA(isA<ApiException>()));
+      expect(
+        () => normalizeServerUrl('http://bad host'),
+        throwsA(isA<ApiException>()),
       );
     });
 

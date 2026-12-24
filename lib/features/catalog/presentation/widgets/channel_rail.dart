@@ -81,19 +81,21 @@ class ChannelRail extends StatelessWidget {
           height: tileWidth * 3 / 4 + 12,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(480),
             padding: const EdgeInsets.symmetric(vertical: 4),
             itemCount: channels.length,
             separatorBuilder: (_, _) => const SizedBox(width: Space.md),
             itemBuilder: (context, index) {
               final channel = channels[index];
-              return ChannelTile(
-                channel: channel,
-                categoryName: catalog.categoryName(channel.categoryId),
-                onSelect: () => onSelect(channel),
-                autofocus: autofocusFirst && index == 0,
-                width: tileWidth,
-                showNumber: showNumbers,
+              return RepaintBoundary(
+                child: ChannelTile(
+                  channel: channel,
+                  categoryName: catalog.categoryName(channel.categoryId),
+                  onSelect: () => onSelect(channel),
+                  autofocus: autofocusFirst && index == 0,
+                  width: tileWidth,
+                  showNumber: showNumbers,
+                ),
               );
             },
           ),

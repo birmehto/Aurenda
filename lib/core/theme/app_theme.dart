@@ -1,32 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'app_palette.dart';
 import 'app_tokens.dart';
 import 'app_typography.dart';
 
 abstract final class AppTheme {
-  static ThemeData dark() {
-    const scheme = ColorScheme.dark(
-      primary: AppColors.primary,
-      onPrimary: AppColors.onPaper,
-      primaryContainer: AppColors.primaryDeep,
-      onPrimaryContainer: AppColors.primaryBright,
-      secondary: AppColors.paper,
-      onSecondary: AppColors.onPaper,
+  static ThemeData dark({AppPalette palette = AppPalette.azure}) {
+    final scheme = ColorScheme.dark(
+      primary: palette.primary,
+      onPrimary: palette.onButton,
+      primaryContainer: palette.primaryDeep,
+      onPrimaryContainer: palette.primaryBright,
+      secondary: palette.button,
+      onSecondary: palette.onButton,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       surfaceContainerHighest: AppColors.surfaceHigh,
       onSurfaceVariant: AppColors.textSecondary,
       outline: AppColors.borderStrong,
       error: AppColors.danger,
-      onError: AppColors.onPaper,
+      onError: palette.onButton,
     );
 
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.background,
+      extensions: [AppPaletteTheme(palette)],
+      // The animated backdrop paints the canvas; screens stay transparent so
+      // the light can travel under every surface.
+      scaffoldBackgroundColor: Colors.transparent,
       canvasColor: AppColors.background,
       fontFamily: AppTypography.bodyFamily,
       splashFactory: NoSplash.splashFactory,
@@ -38,6 +42,26 @@ abstract final class AppTheme {
       textTheme: AppTypography.textTheme,
       primaryTextTheme: AppTypography.textTheme,
       iconTheme: const IconThemeData(color: AppColors.textSecondary, size: 20),
+      cardTheme: CardThemeData(
+        color: AppColors.surfaceElevated,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          side: const BorderSide(color: AppColors.border),
+        ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: const WidgetStatePropertyAll(Color(0x33FFFFFF)),
+        radius: const Radius.circular(Radii.pill),
+        thickness: const WidgetStatePropertyAll(4),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: palette.primary,
+        selectionColor: palette.primary.withValues(alpha: 0.28),
+        selectionHandleColor: palette.primary,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -49,33 +73,33 @@ abstract final class AppTheme {
         thickness: 1,
         space: 1,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.primaryBright,
-        linearTrackColor: Color(0x1FFFFFFF),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: palette.primaryBright,
+        linearTrackColor: const Color(0x1FFFFFFF),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceElevated,
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+        fillColor: AppColors.surfaceHigh,
+        hintStyle: const TextStyle(color: AppColors.textFaint, fontSize: 14),
         labelStyle: const TextStyle(
           color: AppColors.textSecondary,
           fontSize: 13,
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Space.lg,
-          vertical: Space.lg,
+          vertical: 16,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: palette.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
@@ -84,8 +108,8 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.paper,
-          foregroundColor: AppColors.onPaper,
+          backgroundColor: palette.button,
+          foregroundColor: palette.onButton,
           disabledBackgroundColor: AppColors.surfaceHigh,
           disabledForegroundColor: AppColors.textMuted,
           padding: const EdgeInsets.symmetric(
@@ -118,7 +142,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primaryBright,
+          foregroundColor: palette.primaryBright,
           textStyle: AppTypography.textTheme.labelLarge,
           padding: const EdgeInsets.symmetric(
             horizontal: Space.md,
@@ -132,28 +156,28 @@ abstract final class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.paper
+              ? palette.onButton
               : AppColors.textMuted,
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.primary
+              ? palette.primary
               : AppColors.surfaceHigh,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
-      sliderTheme: const SliderThemeData(
-        activeTrackColor: AppColors.primary,
+      sliderTheme: SliderThemeData(
+        activeTrackColor: palette.primary,
         inactiveTrackColor: AppColors.surfaceHigh,
-        thumbColor: AppColors.paper,
-        overlayColor: Color(0x22E7A94A),
+        thumbColor: palette.onButton,
+        overlayColor: palette.primary.withValues(alpha: 0.16),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surfaceElevated,
         surfaceTintColor: Colors.transparent,
+        elevation: 24,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.xl),
-          side: const BorderSide(color: AppColors.border),
         ),
         titleTextStyle: AppTypography.textTheme.headlineSmall,
         contentTextStyle: AppTypography.textTheme.bodyMedium,

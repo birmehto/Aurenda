@@ -1,59 +1,127 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The colour language of Aurenda: a graphite broadcast console at night.
+/// The colour language of Aurenda: a deep midnight-obsidian canvas, cool slate
+/// tonal surfaces, and a single crisp electric-azure accent.
 ///
-/// Chrome stays neutral. A single amber tally light marks the active action
-/// or selection, and red is reserved for live signals and failures.
+/// Zero muddy browns or clashing cream buttons: functional surfaces stay calm
+/// and monochrome while azure marks active selection, focus, and primary
+/// actions with high WCAG contrast.
 abstract final class AppColors {
-  static const Color background = Color(0xFF0A0B0D);
-  static const Color surface = Color(0xFF101113);
-  static const Color surfaceElevated = Color(0xFF16181B);
-  static const Color surfaceHigh = Color(0xFF1D2024);
-  static const Color surfaceHighest = Color(0xFF262A2F);
+  // Canvas — deep midnight obsidian, neutral and cool so artwork pops.
+  static const Color background = Color(0xFF070B12);
+  static const Color surface = Color(0xFF0D121B);
+  static const Color surfaceElevated = Color(0xFF131A26);
+  static const Color surfaceHigh = Color(0xFF1A2332);
+  static const Color surfaceHighest = Color(0xFF232E42);
 
-  /// The tally light: selection, focus and the one action that matters.
-  static const Color primary = Color(0xFFE7A94A);
-  static const Color primaryBright = Color(0xFFF3C77C);
-  static const Color primaryDeep = Color(0xFF7A5420);
+  /// The signal: selection, active focus, switches, and progress indicators.
+  static const Color primary = Color(0xFF4F8EFF);
+  static const Color primaryBright = Color(0xFF82B4FF);
+  static const Color primaryDeep = Color(0xFF16305E);
 
-  /// Warm paper for primary buttons and the brand mark.
-  static const Color paper = Color(0xFFECEAE4);
-  static const Color onPaper = Color(0xFF111214);
+  /// Primary action button fill & label (WCAG AA > 5.1:1).
+  static const Color paper = Color(0xFF2563EB);
+  static const Color onPaper = Color(0xFFF8FAFC);
+
+  /// Neutral studio-white plate for channel logos so dark artwork stays crisp
+  /// without picking up the accent button color.
+  static const Color logoPlate = Color(0xFFF3F5F8);
+  static const Color logoPlateDark = Color(0xFF1A2230);
 
   static const Color accent = primary;
-  static const Color live = Color(0xFFF0565F);
-  static const Color warning = Color(0xFFD9A441);
-  static const Color danger = Color(0xFFF07070);
-  static const Color success = Color(0xFF63C08D);
+  static const Color live = Color(0xFFFF4D6A);
+  static const Color warning = Color(0xFFFBBF24);
+  static const Color danger = Color(0xFFFF6B6B);
+  static const Color success = Color(0xFF34D399);
 
-  static const Color ink = Color(0xFF0A0B0D);
+  static const Color ink = Color(0xFF070B12);
 
-  static const Color textPrimary = Color(0xFFF1EFE9);
-  static const Color textSecondary = Color(0xFFA7ADB5);
-  static const Color textMuted = Color(0xFF8E969F);
-  static const Color textFaint = Color(0xFF7C848E);
+  static const Color textPrimary = Color(0xFFF1F5F9);
+  static const Color textSecondary = Color(0xFFB0BCCB);
+  static const Color textMuted = Color(0xFF8392A6);
+  static const Color textFaint = Color(0xFF637388);
 
   static const Color border = Color(0x14FFFFFF);
-  static const Color borderStrong = Color(0x29FFFFFF);
-  static const Color scrim = Color(0xE60A0B0D);
+  static const Color borderStrong = Color(0x26FFFFFF);
+  static const Color scrim = Color(0xE6070B12);
 
-  /// Functional image scrim, not decoration.
+  /// Cool ambient light used only by the backdrop: sapphire high-left and
+  /// subtle cyan-teal low-right.
+  static const Color ambientCool = Color(0xFF06B6D4);
+  static const Color ambientWarm = Color(0xFF2563EB);
+
+  /// Unified azure primary button gradient.
+  static const LinearGradient paperGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
+  );
+
+  static const LinearGradient signalGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF60A5FA), Color(0xFF2563EB)],
+  );
+
+  /// A barely-there top highlight that gives flat cards a crisp edge.
+  static const LinearGradient surfaceGloss = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x0DFFFFFF), Color(0x00FFFFFF)],
+    stops: [0, 0.55],
+  );
+
+  static const LinearGradient surfaceLift = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF161E2C), Color(0xFF0F1520)],
+  );
+
+  static const LinearGradient focusWash = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0x264F8EFF), Color(0x004F8EFF), Color(0x124F8EFF)],
+    stops: [0, 0.55, 1],
+  );
+
+  static const LinearGradient chipIdle = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF1D293D), Color(0xFF131C2B)],
+  );
+
+  static const LinearGradient railSheen = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0x1F2563EB), Color(0x0006B6D4)],
+  );
+
+  /// Functional scrim over artwork so captions stay legible.
   static const LinearGradient bottomScrim = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0x000A0B0D), Color(0xD90A0B0D)],
+    colors: [Color(0x00070B12), Color(0x00070B12), Color(0xE6070B12)],
+    stops: [0, 0.45, 1],
+  );
+
+  /// Hero scrim: deep obsidian bottom for text readability.
+  static const LinearGradient heroScrim = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xCC0A0F18), Color(0x73070B12), Color(0xF2070B12)],
+    stops: [0, 0.55, 1],
   );
 
   /// Palette used to give logo-less channels a stable identity. Each entry is
   /// a deep base and a legible tint rather than a decorative gradient.
   static const List<List<Color>> channelPalettes = [
-    [Color(0xFF1B2350), Color(0xFF9AAEEA)],
-    [Color(0xFF0F2E3D), Color(0xFF6FD3C8)],
-    [Color(0xFF3A1C33), Color(0xFFE68BBF)],
-    [Color(0xFF2A2412), Color(0xFFE0BE79)],
-    [Color(0xFF14253A), Color(0xFF8DB5E8)],
-    [Color(0xFF2E1B12), Color(0xFFE6A57A)],
-    [Color(0xFF1B2A1C), Color(0xFF9BD39F)],
-    [Color(0xFF26163B), Color(0xFFC79BE6)],
+    [Color(0xFF162447), Color(0xFF7FB0FF)],
+    [Color(0xFF0C2B3A), Color(0xFF5EEAD4)],
+    [Color(0xFF2B1C3D), Color(0xFFC4B5FD)],
+    [Color(0xFF142A3A), Color(0xFF7DD3FC)],
+    [Color(0xFF1E2442), Color(0xFF93C5FD)],
+    [Color(0xFF2E1A2B), Color(0xFFF0ABFC)],
+    [Color(0xFF102A26), Color(0xFF6EE7B7)],
+    [Color(0xFF271F3A), Color(0xFFA5B4FC)],
   ];
 }

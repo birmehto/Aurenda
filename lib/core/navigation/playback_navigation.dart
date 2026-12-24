@@ -3,23 +3,32 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/di/providers.dart';
+import '../../features/ads/application/ad_providers.dart';
 import '../../features/catalog/domain/entities/channel.dart';
 import '../../features/player/domain/playback_request.dart';
 
 /// Opens the player with a queue so channel zapping keeps the order the
 /// viewer was browsing.
-void openChannel(
+Future<void> openChannel(
   BuildContext context,
   WidgetRef ref,
   Channel channel,
   List<Channel> queue, {
   String label = '',
-}) {
+}) async {
   final resolvedQueue = queue.isEmpty ? <Channel>[channel] : queue;
   var index = resolvedQueue.indexWhere((item) => item.id == channel.id);
   if (index < 0) {
     index = 0;
   }
+  if (ref.read(adsSupportedProvider)) {
+    try {
+      await ref.read(adServiceProvider).maybeShowInterstitial();
+    } catch (_) {
+      // An ad failure must never block tuning in.
+    }
+  }
+  if (!context.mounted) return;
   ref.read(historyProvider.notifier).record(channel.id);
   context.push(
     '/player',

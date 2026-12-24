@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/focusable_card.dart';
 
@@ -27,6 +28,15 @@ class SettingsSection extends StatelessWidget {
             padding: const EdgeInsets.only(left: 2, bottom: Space.sm),
             child: Row(
               children: [
+                Container(
+                  width: 14,
+                  height: 3,
+                  margin: const EdgeInsets.only(right: 8),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.signalGradient,
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                  ),
+                ),
                 Text(
                   title,
                   style: Theme.of(context).textTheme.labelMedium
@@ -39,10 +49,18 @@ class SettingsSection extends StatelessWidget {
           ),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              gradient: AppColors.surfaceLift,
               borderRadius: BorderRadius.circular(Radii.lg),
               border: Border.all(color: AppColors.border),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 20,
+                  offset: Offset(0, 10),
+                ),
+              ],
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 for (var index = 0; index < children.length; index++) ...[
@@ -95,8 +113,9 @@ class SettingsTile extends StatelessWidget {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
+                gradient: AppColors.chipIdle,
                 borderRadius: BorderRadius.circular(Radii.sm),
+                border: Border.all(color: AppColors.border),
               ),
               child: Icon(
                 icon,
@@ -165,8 +184,9 @@ class SettingsStackedTile extends StatelessWidget {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceHigh,
+                    gradient: AppColors.chipIdle,
                     borderRadius: BorderRadius.circular(Radii.sm),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: Icon(icon, size: 16, color: AppColors.textSecondary),
                 ),
@@ -246,6 +266,7 @@ class SettingsChipGroup<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     return Wrap(
       spacing: Space.sm,
       children: [
@@ -263,7 +284,7 @@ class SettingsChipGroup<T> extends StatelessWidget {
                 borderRadius: BorderRadius.circular(Radii.sm),
                 border: Border.all(
                   color: value == selected
-                      ? AppColors.primary.withValues(alpha: 0.55)
+                      ? palette.primary.withValues(alpha: 0.65)
                       : AppColors.border,
                 ),
               ),
@@ -274,7 +295,7 @@ class SettingsChipGroup<T> extends StatelessWidget {
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: value == selected
-                      ? AppColors.primaryBright
+                      ? palette.primaryBright
                       : AppColors.textSecondary,
                 ),
               ),
@@ -292,6 +313,7 @@ Future<bool> confirmAction(
   String confirmLabel = 'Confirm',
   bool destructive = false,
 }) async {
+  final palette = AppPaletteTheme.of(context);
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -310,7 +332,7 @@ Future<bool> confirmAction(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             decoration: BoxDecoration(
-              color: destructive ? AppColors.danger : AppColors.paper,
+              color: destructive ? AppColors.danger : palette.button,
               borderRadius: BorderRadius.circular(Radii.sm),
             ),
             child: Text(
@@ -319,7 +341,7 @@ Future<bool> confirmAction(
                 fontFamily: 'Inter',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: destructive ? AppColors.onPaper : AppColors.onPaper,
+                color: destructive ? Colors.white : palette.onButton,
               ),
             ),
           ),

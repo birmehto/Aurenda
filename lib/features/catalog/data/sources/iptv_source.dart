@@ -17,6 +17,12 @@ abstract interface class IptvSource {
   Future<PlaybackSource> playbackSource(Channel channel);
 }
 
+/// Optional capability for adapters that cache fetched/parsed provider data
+/// in memory and need to drop it when the viewer requests a forced refresh.
+abstract interface class RefreshableSource {
+  void invalidateCache();
+}
+
 /// Shared helpers for adapters.
 abstract final class SourceUtils {
   static void ensurePlayable(PlaybackSource source) {

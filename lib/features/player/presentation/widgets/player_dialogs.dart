@@ -2,11 +2,14 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../application/playback_controller.dart';
+import '../../domain/track_selection.dart';
 
 Future<void> showChannelGuide(
   BuildContext context,
@@ -16,10 +19,10 @@ Future<void> showChannelGuide(
   final currentIndex = controller.index;
   return showGeneralDialog(
     context: context,
-    barrierDismissible: false,
+    barrierDismissible: true,
     barrierLabel: 'Channel guide',
-    barrierColor: Colors.black.withValues(alpha: 0.6),
-    transitionDuration: const Duration(milliseconds: 240),
+    barrierColor: Colors.black.withValues(alpha: 0.62),
+    transitionDuration: AppAnimator.duration(context, AppAnimator.overlay),
     pageBuilder: (context, animation, secondary) {
       final width = math.min(420.0, MediaQuery.sizeOf(context).width * 0.9);
       return Align(
@@ -118,7 +121,7 @@ Future<void> showChannelGuide(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
                                           color: selected
-                                              ? AppColors.primaryBright
+                                              ? AppPaletteTheme.of(context).primaryBright
                                               : AppColors.textPrimary,
                                         ),
                                       ),
@@ -170,7 +173,8 @@ Future<void> showChannelGuide(
     transitionBuilder: (context, animation, secondary, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: AppAnimator.emphasized,
+        reverseCurve: AppAnimator.exit,
       );
       return SlideTransition(
         position: Tween(
@@ -180,6 +184,56 @@ Future<void> showChannelGuide(
         child: FadeTransition(opacity: curved, child: child),
       );
     },
+  );
+}
+
+Future<void> showSpeedSelection(
+  BuildContext context,
+  PlaybackController controller,
+) {
+  return showDialog<void>(
+    context: context,
+    builder: (context) => Dialog(
+      insetPadding: const EdgeInsets.all(Space.xl),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Playback speed',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  FocusIconButton(
+                    icon: Icons.close_rounded,
+                    tooltip: 'Close',
+                    size: 38,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.md),
+              for (final rate in PlaybackController.supportedRates)
+                _TrackRow(
+                  label: rate == 1.0 ? '1×  (Normal)' : '$rate×',
+                  selected: (controller.playbackRate - rate).abs() < 0.01,
+                  onSelect: () {
+                    controller.setPlaybackRate(rate);
+                    Navigator.of(context).pop();
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -217,47 +271,81 @@ Future<void> showTrackSelection(
               ),
               const SizedBox(height: Space.md),
               Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _SectionLabel('Audio'),
-                      if (controller.audioTracks.length <= 1)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: Space.sm,
-                          ),
-                          child: Text(
-                            'This stream exposes a single audio track.',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        )
-                      else
-                        for (final track in controller.audioTracks)
+                // Rebuild while the dialog is open so tracks that enumerate
+                // just after playback starts appear without reopening it.
+                child: ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) {
+                    final audioTracks = selectableAudioTracks(
+                      controller.audioTracks,
+                    );
+                    final subtitleTracks = selectableSubtitleTracks(
+                      controller.subtitleTracks,
+                    );
+                    return SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _SectionLabel('Audio'),
+                          if (audioTracks.isEmpty)
+                            const _TrackNote(
+                              'This stream does not expose selectable audio tracks.',
+                            )
+                          else
+                            for (var i = 0; i < audioTracks.length; i++)
+                              _TrackRow(
+                                label: trackLabel(
+                                  language: audioTracks[i].language,
+                                  title: audioTracks[i].title,
+                                  codec: audioTracks[i].codec,
+                                  fallback: 'Audio track ${i + 1}',
+                                ),
+                                selected:
+                                    controller.selectedAudio?.id ==
+                                    audioTracks[i].id,
+                                onSelect: () {
+                                  controller.selectAudio(audioTracks[i]);
+                                  Navigator.of(context).pop();
+                                },
+                              ),
+                          const SizedBox(height: Space.lg),
+                          const _SectionLabel('Subtitles'),
                           _TrackRow(
-                            label: _trackLabel(
-                              track.language,
-                              track.label,
-                              track.codec,
+                            label: 'Off',
+                            selected: subtitlesAreOff(
+                              controller.selectedSubtitle,
                             ),
-                            selected: controller.selectedAudio?.id == track.id,
                             onSelect: () {
-                              controller.selectAudio(track);
+                              controller.disableSubtitles();
                               Navigator.of(context).pop();
                             },
                           ),
-                      const SizedBox(height: Space.lg),
-                      _SectionLabel('Subtitles'),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: Space.sm),
-                        child: Text(
-                          'Embedded subtitle tracks are not exposed by the Android player. '
-                          'Streams that carry burn-in captions will still show them.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                          if (subtitleTracks.isEmpty)
+                            const _TrackNote(
+                              'No embedded subtitle tracks in this stream. '
+                              'Burn-in captions still show.',
+                            )
+                          else
+                            for (var i = 0; i < subtitleTracks.length; i++)
+                              _TrackRow(
+                                label: trackLabel(
+                                  language: subtitleTracks[i].language,
+                                  title: subtitleTracks[i].title,
+                                  codec: subtitleTracks[i].codec,
+                                  fallback: 'Subtitle track ${i + 1}',
+                                ),
+                                selected:
+                                    controller.selectedSubtitle?.id ==
+                                    subtitleTracks[i].id,
+                                onSelect: () {
+                                  controller.selectSubtitle(subtitleTracks[i]);
+                                  Navigator.of(context).pop();
+                                },
+                              ),
+                        ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -268,14 +356,18 @@ Future<void> showTrackSelection(
   );
 }
 
-String _trackLabel(String? language, String? title, String? codec) {
-  final parts = <String>[
-    if (language != null && language.isNotEmpty && language != 'und')
-      language.toUpperCase(),
-    if (title != null && title.isNotEmpty) title,
-    if (codec != null && codec.isNotEmpty) codec.toUpperCase(),
-  ];
-  return parts.isEmpty ? 'Default track' : parts.join('  •  ');
+class _TrackNote extends StatelessWidget {
+  const _TrackNote(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.sm),
+      child: Text(message, style: Theme.of(context).textTheme.bodySmall),
+    );
+  }
 }
 
 class _SectionLabel extends StatelessWidget {
@@ -316,7 +408,9 @@ class _TrackRow extends StatelessWidget {
             color: selected ? AppColors.surfaceHigh : Colors.transparent,
             borderRadius: BorderRadius.circular(Radii.sm),
             border: Border.all(
-              color: selected ? AppColors.primary : Colors.transparent,
+              color: selected
+                  ? AppPaletteTheme.of(context).primary
+                  : Colors.transparent,
             ),
           ),
           child: Row(
@@ -329,16 +423,16 @@ class _TrackRow extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: selected
-                        ? AppColors.primaryBright
+                        ? AppPaletteTheme.of(context).primaryBright
                         : AppColors.textPrimary,
                   ),
                 ),
               ),
               if (selected)
-                const Icon(
+                Icon(
                   Icons.check_rounded,
                   size: 17,
-                  color: AppColors.primaryBright,
+                  color: AppPaletteTheme.of(context).primaryBright,
                 ),
             ],
           ),

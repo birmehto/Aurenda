@@ -2,13 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/providers.dart';
+import '../../../../core/logging/app_logger.dart';
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
+import '../../../../core/utils/channel_identity.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../../../core/widgets/page_header.dart';
+import '../../../ads/presentation/ad_banner.dart';
 import '../../data/catalog_builder.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/entities/channel.dart';
@@ -39,6 +43,8 @@ final searchFieldProvider = Provider.autoDispose<SearchField>((ref) {
 class SearchScreen extends ConsumerWidget {
   const SearchScreen({super.key});
 
+  static const _logger = AppLogger('search');
+
   void _update(WidgetRef ref, String value) {
     ref.read(searchQueryProvider.notifier).update(value);
   }
@@ -50,6 +56,69 @@ class SearchScreen extends ConsumerWidget {
     );
     _update(ref, value);
     field.focusNode.requestFocus();
+  }
+
+  String _mode(Catalog? catalog, String query, List<Channel> results) {
+    if (catalog == null) return 'loading';
+    if (query.trim().isEmpty) return 'landing';
+    if (results.isEmpty) return 'empty';
+    return 'results';
+  }
+
+  Widget _searchBody(
+    BuildContext context,
+    WidgetRef ref, {
+    required AppLayout layout,
+    required SearchField field,
+    required Catalog? catalog,
+    required String query,
+    required List<Channel> results,
+    required ThemeData theme,
+  }) {
+    final mode = _mode(catalog, query, results);
+    return switch (mode) {
+      'loading' => const EmptyState(
+        icon: Icons.search_rounded,
+        title: 'Search is warming up',
+        message:
+            'Your channel library is still loading. Try again in a moment.',
+      ),
+      'landing' => _SearchLanding(
+        catalog: catalog!,
+        onApplyQuery: (value) => _applyQuery(ref, field, value),
+      ),
+      'empty' => EmptyState(
+        icon: Icons.search_off_rounded,
+        title: 'No channels match “$query”',
+        message: 'Try a shorter name, a channel number, or browse a category instead.',
+        actionLabel: 'Clear search',
+        onAction: () {
+          field.controller.clear();
+          _update(ref, '');
+        },
+      ),
+      _ => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: layout.gutter),
+            child: Text(
+              '${results.length} ${results.length == 1 ? 'result' : 'results'} for “$query”',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          Expanded(
+            child: ChannelGrid(
+              channels: results,
+              catalog: catalog!,
+              label: 'Search',
+              autofocusFirst: layout.isTelevisionFriendly,
+            ),
+          ),
+        ],
+      ),
+    };
   }
 
   @override
@@ -111,6 +180,11 @@ class SearchScreen extends ConsumerWidget {
                           ref
                               .read(searchHistoryProvider.notifier)
                               .remember(value);
+                          _logger.info(
+                            'Search submitted',
+                            detail:
+                                '${ref.read(searchResultsProvider).length} results',
+                          );
                         },
                         style: const TextStyle(
                           fontSize: 15,
@@ -136,58 +210,41 @@ class SearchScreen extends ConsumerWidget {
                                   },
                                 ),
                         ),
-                      ),
+                      ).appFadeSlide(beginY: 0.04),
                     ),
                   ),
                 ),
                 Expanded(
-                  child: catalog == null
-                      ? const EmptyState(
-                          icon: Icons.search_rounded,
-                          title: 'Search is warming up',
-                          message: 'Your channel library is still loading. Try again in a moment.',
-                        )
-                      : query.trim().isEmpty
-                      ? _SearchLanding(
-                          catalog: catalog,
-                          onApplyQuery: (value) =>
-                              _applyQuery(ref, field, value),
-                        )
-                      : results.isEmpty
-                      ? EmptyState(
-                          icon: Icons.search_off_rounded,
-                          title: 'No channels match “$query”',
-                          message: 'Try a shorter name, a channel number, or browse a category instead.',
-                          actionLabel: 'Clear search',
-                          onAction: () {
-                            field.controller.clear();
-                            _update(ref, '');
-                          },
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: layout.gutter,
-                              ),
-                              child: Text(
-                                '${results.length} ${results.length == 1 ? 'result' : 'results'} for “$query”',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ),
-                            const SizedBox(height: Space.sm),
-                            Expanded(
-                              child: ChannelGrid(
-                                channels: results,
-                                catalog: catalog,
-                                label: 'Search',
-                                autofocusFirst: layout.isTelevisionFriendly,
-                              ),
-                            ),
-                          ],
+                  child: AnimatedSwitcher(
+                    duration: AppAnimator.duration(context, AppAnimator.slow),
+                    switchInCurve: AppAnimator.emphasized,
+                    switchOutCurve: AppAnimator.exit,
+                    transitionBuilder: (child, animation) =>
+                        AppAnimator.fadeSlideTransition(
+                          child,
+                          animation,
+                          offset: const Offset(0, 0.02),
                         ),
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.topLeft,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(_mode(catalog, query, results)),
+                      child: _searchBody(
+                        context,
+                        ref,
+                        layout: layout,
+                        field: field,
+                        catalog: catalog,
+                        query: query,
+                        results: results,
+                        theme: theme,
+                      ),
+                    ),
+                  ),
                 ),
+                const AdBanner(placement: 'search'),
               ],
             ),
           ),
@@ -254,8 +311,8 @@ class _SearchLanding extends ConsumerWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(Radii.sm),
+                      gradient: AppColors.chipIdle,
+                      borderRadius: BorderRadius.circular(Radii.pill),
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Row(
@@ -355,13 +412,30 @@ class _SearchLanding extends ConsumerWidget {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceElevated,
+                    gradient: AppColors.surfaceLift,
                     borderRadius: BorderRadius.circular(Radii.sm),
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: ChannelIdentity.palette(category.name)[1],
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: ChannelIdentity.palette(
+                                category.name,
+                              )[1].withValues(alpha: 0.4),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Text(
                         category.name,
                         style: Theme.of(context).textTheme.titleSmall

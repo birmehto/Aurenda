@@ -11,20 +11,20 @@ void main() {
       expect(layout.isCompact, isTrue);
       expect(layout.isWide, isFalse);
       expect(layout.isTelevisionFriendly, isFalse);
-      expect(layout.gutter, 20);
+      expect(layout.gutter, 16);
     });
 
     test('tablets keep the compact grid but a wider gutter', () {
       const layout = AppLayout(Size(834, 1112));
       expect(layout.isCompact, isFalse);
       expect(layout.isWide, isFalse);
-      expect(layout.gutter, 36);
+      expect(layout.gutter, 32);
     });
 
     test('landscape tablets and desktops get the ten-foot layout', () {
       expect(const AppLayout(Size(1024, 768)).isTelevisionFriendly, isTrue);
       expect(const AppLayout(Size(1280, 800)).isWide, isTrue);
-      expect(const AppLayout(Size(1600, 900)).gutter, 56);
+      expect(const AppLayout(Size(1600, 900)).gutter, 48);
     });
 
     test('a tall portrait tablet is not treated as a ten-foot layout', () {
@@ -42,13 +42,16 @@ void main() {
     });
 
     test('heroHeight follows the form factor', () {
-      expect(const AppLayout(Size(390, 844)).heroHeight, 176);
+      expect(const AppLayout(Size(390, 844)).heroHeight, 164);
       expect(
         const AppLayout(Size(1920, 1080), isTelevision: true).heroHeight,
-        460,
+        380,
       );
-      // Landscape tablet keeps the ten-foot hero rather than a short one.
-      expect(const AppLayout(Size(1024, 600)).heroHeight, 460);
+      // Landscape tablet keeps the ten-foot hero but never taller than the
+      // short window can afford.
+      expect(const AppLayout(Size(1024, 600)).heroHeight, 300);
+      // A short desktop window gets the mid-size hero, not the ten-foot one.
+      expect(const AppLayout(Size(900, 620)).heroHeight, 279);
     });
 
     test('gridColumnsFor finds the most columns that still fit', () {

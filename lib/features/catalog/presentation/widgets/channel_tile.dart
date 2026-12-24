@@ -1,15 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../domain/entities/channel.dart';
 
-/// The channel card used across home rails, grids and search results.
+/// Clean broadcast monitor card used across home rails, grids, and search.
 ///
-/// It reads as a small broadcast monitor: dark screen, quiet on-air dot, and
-/// a caption strip carrying the channel name and category.
+/// The channel logo stays centered on a neutral studio plate, live status and
+/// channel number sit quietly in the top corners, and the title remains legible
+/// in every state (never hidden on focus).
 class ChannelTile extends StatefulWidget {
   const ChannelTile({
     super.key,
@@ -42,122 +44,136 @@ class _ChannelTileState extends State<ChannelTile> {
   @override
   Widget build(BuildContext context) {
     final channel = widget.channel;
+    final palette = AppPaletteTheme.of(context);
+
     final tile = LayoutBuilder(
       builder: (context, constraints) {
         final tileWidth = constraints.maxWidth;
-        final logoSize = (tileWidth * 0.3).clamp(28.0, 56.0);
-        final playSize = (tileWidth * 0.24).clamp(28.0, 40.0);
+        final logoRatio = tileWidth >= 240
+            ? 0.42
+            : (tileWidth >= 190 ? 0.40 : 0.38);
+        final logoSize = (tileWidth * logoRatio).clamp(32.0, 96.0);
+        final showMeta = tileWidth >= 132;
+
         return AspectRatio(
           aspectRatio: 4 / 3,
-          child: ColoredBox(
-            color: AppColors.surfaceElevated,
+          child: AnimatedContainer(
+            duration: Motion.fast,
+            curve: Motion.emphasized,
+            decoration: BoxDecoration(
+              color: _focused
+                  ? AppColors.surfaceHigh
+                  : AppColors.surfaceElevated,
+              borderRadius: BorderRadius.circular(Radii.lg),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Top artwork stage with quiet corner metadata.
                 Expanded(
                   child: Stack(
-                    fit: StackFit.expand,
                     children: [
-                      const ColoredBox(color: AppColors.ink),
+                      // Subtle centered logo on neutral plate.
                       Center(
-                        child: AnimatedOpacity(
-                          duration: Motion.fast,
-                          opacity: _focused ? 0.32 : 1,
-                          child: ChannelLogo(
-                            name: channel.name,
-                            logoUrl: channel.logoUrl,
-                            size: logoSize,
-                            showPlate: channel.hasLogo,
-                            lightPlate: true,
-                          ),
-                        ),
-                      ),
-                      Center(
-                        child: AnimatedScale(
-                          duration: Motion.fast,
-                          curve: Motion.emphasized,
-                          scale: _focused ? 1 : 0.8,
-                          child: AnimatedOpacity(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: AnimatedScale(
+                            scale: _focused ? 1.05 : 1,
                             duration: Motion.fast,
-                            opacity: _focused ? 1 : 0,
-                            child: Container(
-                              width: playSize,
-                              height: playSize,
-                              decoration: const BoxDecoration(
-                                color: AppColors.paper,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.play_arrow_rounded,
-                                size: playSize * 0.62,
-                                color: AppColors.onPaper,
-                              ),
+                            curve: Motion.emphasized,
+                            child: ChannelLogo(
+                              name: channel.name,
+                              logoUrl: channel.logoUrl,
+                              size: logoSize,
+                              showPlate: channel.hasLogo,
+                              lightPlate: true,
                             ),
                           ),
                         ),
                       ),
-                      const Positioned(top: 9, left: 10, child: LiveDot()),
+                      const Positioned(
+                        top: 10,
+                        left: 11,
+                        child: LiveDot(size: 6),
+                      ),
                       if (widget.showNumber && channel.number != null)
                         Positioned(
-                          top: 7,
-                          right: 10,
+                          top: 8,
+                          right: 11,
                           child: Text(
                             tileWidth >= 150
                                 ? 'CH ${channel.number}'
                                 : '${channel.number}',
                             style: const TextStyle(
                               fontFamily: 'Inter',
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w500,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
                               letterSpacing: 0.2,
                               fontFeatures: [FontFeature.tabularFigures()],
-                              color: AppColors.textSecondary,
+                              color: AppColors.textMuted,
                             ),
                           ),
                         ),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(10, 5, 10, 6),
-                  decoration: const BoxDecoration(
-                    color: AppColors.surfaceElevated,
-                    border: Border(top: BorderSide(color: AppColors.border)),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                // Always-visible caption footer.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 2, 10, 10),
+                  child: Row(
                     children: [
-                      Text(
-                        channel.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0,
-                          color: AppColors.textPrimary,
-                          height: 1.2,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              channel.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                                height: 1.25,
+                              ),
+                            ),
+                            if (showMeta &&
+                                widget.categoryName != null &&
+                                widget.categoryName!.isNotEmpty) ...[
+                              const SizedBox(height: 1),
+                              Text(
+                                widget.categoryName!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w400,
+                                  color: AppColors.textMuted,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      if (widget.categoryName != null &&
-                          widget.categoryName!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.categoryName!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w400,
-                            letterSpacing: 0,
-                            color: AppColors.textMuted,
-                            height: 1.2,
+                      if (_focused)
+                        Container(
+                          width: 26,
+                          height: 26,
+                          margin: const EdgeInsets.only(left: 6),
+                          decoration: BoxDecoration(
+                            gradient: palette.buttonGradient,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.play_arrow_rounded,
+                            size: 16,
+                            color: palette.onButton,
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
@@ -174,7 +190,8 @@ class _ChannelTileState extends State<ChannelTile> {
         onSelect: widget.onSelect,
         autofocus: widget.autofocus,
         focusNode: widget.focusNode,
-        borderRadius: Radii.md,
+        borderRadius: Radii.lg,
+        scale: 1.02,
         semanticLabel:
             '${widget.channel.name}${widget.categoryName == null ? '' : ', ${widget.categoryName}'}',
         onFocusChange: (focused) {
@@ -201,10 +218,10 @@ class ChannelTileSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tile = AspectRatio(
       aspectRatio: 4 / 3,
-      child: Container(
+      child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(Radii.md),
+          borderRadius: BorderRadius.circular(Radii.lg),
           border: Border.all(color: AppColors.border),
         ),
       ),

@@ -11,6 +11,7 @@ import '../features/player/domain/playback_request.dart';
 import '../features/player/presentation/player_screen.dart';
 import '../core/routes/app_routes.dart';
 import '../features/settings/presentation/connect/connect_screen.dart';
+import '../features/settings/presentation/logs/log_viewer_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'app_shell.dart';
 
@@ -37,8 +38,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final hasProvider = credentials.value != null;
       final location = state.matchedLocation;
       final onConnect = location == '/connect';
+      final onLogs = location == AppRoutes.logs;
       if (!hasProvider) {
-        return onConnect ? null : '/connect';
+        return onConnect || onLogs ? null : AppRoutes.connect;
       }
       return null;
     },
@@ -97,6 +99,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.connect,
         builder: (context, state) => const ConnectScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.logs,
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          child: const LogViewerScreen(),
+          transitionDuration: const Duration(milliseconds: 220),
+          reverseTransitionDuration: const Duration(milliseconds: 180),
+          transitionsBuilder: (context, animation, secondary, child) {
+            return FadeTransition(
+              opacity: CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOut,
+              ),
+              child: child,
+            );
+          },
+        ),
       ),
       GoRoute(
         path: AppRoutes.player,
