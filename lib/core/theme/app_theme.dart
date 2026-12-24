@@ -6,6 +6,27 @@ import 'app_tokens.dart';
 import 'app_typography.dart';
 
 abstract final class AppTheme {
+  /// Shared interaction overlay that keeps keyboard focus visible on Material
+  /// controls (text buttons, icon buttons, switches) under traditional focus
+  /// highlighting.
+  static WidgetStateProperty<Color?> _overlay({
+    required Color accent,
+    Color? pressed,
+    Color? hovered,
+  }) => WidgetStateProperty.resolveWith((states) {
+    if (states.contains(WidgetState.disabled)) return null;
+    if (states.contains(WidgetState.focused)) {
+      return accent.withValues(alpha: 0.2);
+    }
+    if (states.contains(WidgetState.pressed)) {
+      return pressed ?? accent.withValues(alpha: 0.16);
+    }
+    if (states.contains(WidgetState.hovered)) {
+      return hovered ?? accent.withValues(alpha: 0.08);
+    }
+    return null;
+  });
+
   static ThemeData dark({AppPalette palette = AppPalette.azure}) {
     final scheme = ColorScheme.dark(
       primary: palette.primary,
@@ -107,53 +128,85 @@ abstract final class AppTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: palette.button,
-          foregroundColor: palette.onButton,
-          disabledBackgroundColor: AppColors.surfaceHigh,
-          disabledForegroundColor: AppColors.textMuted,
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.xl,
-            vertical: 14,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.md),
-          ),
-          textStyle: AppTypography.textTheme.labelLarge?.copyWith(
-            fontSize: 13.5,
-          ),
-        ),
+        style:
+            FilledButton.styleFrom(
+              backgroundColor: palette.button,
+              foregroundColor: palette.onButton,
+              disabledBackgroundColor: AppColors.surfaceHigh,
+              disabledForegroundColor: AppColors.textMuted,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.xl,
+                vertical: 14,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Radii.md),
+              ),
+              textStyle: AppTypography.textTheme.labelLarge?.copyWith(
+                fontSize: 13.5,
+              ),
+            ).copyWith(
+              overlayColor: _overlay(
+                accent: Colors.white,
+                pressed: Colors.white.withValues(alpha: 0.12),
+                hovered: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.borderStrong),
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.xl,
-            vertical: 14,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.md),
-          ),
-          textStyle: AppTypography.textTheme.labelLarge?.copyWith(
-            fontSize: 13.5,
-          ),
-        ),
+        style:
+            OutlinedButton.styleFrom(
+              foregroundColor: AppColors.textPrimary,
+              side: const BorderSide(color: AppColors.borderStrong),
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.xl,
+                vertical: 14,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Radii.md),
+              ),
+              textStyle: AppTypography.textTheme.labelLarge?.copyWith(
+                fontSize: 13.5,
+              ),
+            ).copyWith(
+              overlayColor: _overlay(
+                accent: palette.primary,
+                hovered: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: palette.primaryBright,
-          textStyle: AppTypography.textTheme.labelLarge,
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.md,
-            vertical: Space.sm,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.sm),
+        style:
+            TextButton.styleFrom(
+              foregroundColor: palette.primaryBright,
+              textStyle: AppTypography.textTheme.labelLarge,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.md,
+                vertical: Space.sm,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Radii.sm),
+              ),
+            ).copyWith(
+              overlayColor: _overlay(
+                accent: palette.primary,
+                hovered: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          overlayColor: _overlay(
+            accent: palette.primary,
+            hovered: Colors.white.withValues(alpha: 0.06),
           ),
         ),
       ),
       switchTheme: SwitchThemeData(
+        overlayColor: _overlay(
+          accent: palette.primary,
+          pressed: palette.primary.withValues(alpha: 0.16),
+          hovered: Colors.white.withValues(alpha: 0.05),
+        ),
         thumbColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? palette.onButton
@@ -223,8 +276,8 @@ abstract final class AppTheme {
         },
       ),
       splashColor: Colors.transparent,
-      hoverColor: Colors.transparent,
-      focusColor: Colors.transparent,
+      hoverColor: Colors.white.withValues(alpha: 0.05),
+      focusColor: palette.primary.withValues(alpha: 0.2),
     );
   }
 }

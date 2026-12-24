@@ -30,8 +30,7 @@ class AppSettings {
     gridDensity:
         GridDensity.values.asNameMap()[json['gridDensity']] ??
         GridDensity.comfortable,
-    palette:
-        AppPalette.values.asNameMap()[json['palette']] ?? AppPalette.azure,
+    palette: AppPalette.values.asNameMap()[json['palette']] ?? AppPalette.azure,
   );
 
   Map<String, dynamic> toJson() => {

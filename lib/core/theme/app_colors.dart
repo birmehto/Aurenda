@@ -8,11 +8,11 @@ import 'package:material_ui/material_ui.dart';
 /// actions with high WCAG contrast.
 abstract final class AppColors {
   // Canvas — deep midnight obsidian, neutral and cool so artwork pops.
-  static const Color background = Color(0xFF070B12);
-  static const Color surface = Color(0xFF0D121B);
-  static const Color surfaceElevated = Color(0xFF131A26);
-  static const Color surfaceHigh = Color(0xFF1A2332);
-  static const Color surfaceHighest = Color(0xFF232E42);
+  static const Color background = Color(0xFF060A11);
+  static const Color surface = Color(0xFF0C121C);
+  static const Color surfaceElevated = Color(0xFF111A27);
+  static const Color surfaceHigh = Color(0xFF1B2738);
+  static const Color surfaceHighest = Color(0xFF27364C);
 
   /// The signal: selection, active focus, switches, and progress indicators.
   static const Color primary = Color(0xFF4F8EFF);
@@ -36,13 +36,13 @@ abstract final class AppColors {
 
   static const Color ink = Color(0xFF070B12);
 
-  static const Color textPrimary = Color(0xFFF1F5F9);
-  static const Color textSecondary = Color(0xFFB0BCCB);
-  static const Color textMuted = Color(0xFF8392A6);
-  static const Color textFaint = Color(0xFF637388);
+  static const Color textPrimary = Color(0xFFF3F6FB);
+  static const Color textSecondary = Color(0xFFB9C5D6);
+  static const Color textMuted = Color(0xFF8D9BB0);
+  static const Color textFaint = Color(0xFF6F7E93);
 
-  static const Color border = Color(0x14FFFFFF);
-  static const Color borderStrong = Color(0x26FFFFFF);
+  static const Color border = Color(0x1CFFFFFF);
+  static const Color borderStrong = Color(0x36FFFFFF);
   static const Color scrim = Color(0xE6070B12);
 
   /// Cool ambient light used only by the backdrop: sapphire high-left and
@@ -74,7 +74,22 @@ abstract final class AppColors {
   static const LinearGradient surfaceLift = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF161E2C), Color(0xFF0F1520)],
+    colors: [Color(0xFF182333), Color(0xFF0E1520)],
+  );
+
+  /// Primary panel fill: slightly more luminous than the canvas so cards read
+  /// as distinct surfaces without needing heavy borders.
+  static const LinearGradient panelGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF162131), Color(0xFF0C131E)],
+  );
+
+  /// Raised panel fill for hero and provider cards.
+  static const LinearGradient panelGradientRaised = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF1A2739), Color(0xFF0C121C)],
   );
 
   static const LinearGradient focusWash = LinearGradient(

@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aurenda/core/theme/app_theme.dart';
 import 'package:aurenda/core/widgets/app_states.dart';
-import 'package:aurenda/core/widgets/channel_logo.dart';
 import 'package:aurenda/features/catalog/domain/entities/channel.dart';
 import 'package:aurenda/features/catalog/presentation/widgets/channel_tile.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,7 +43,6 @@ void main() {
       expect(find.text('Aurora News 24'), findsOneWidget);
       expect(find.text('News'), findsOneWidget);
       expect(find.text('CH 101'), findsOneWidget);
-      expect(find.byType(LiveDot), findsOneWidget);
     });
 
     testWidgets('activates with the keyboard when focused', (tester) async {

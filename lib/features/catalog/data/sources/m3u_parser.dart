@@ -22,6 +22,7 @@ ParsedPlaylist parseM3uPlaylist(String content) {
   // before or after `#EXTINF`), so it is cleared once a channel consumes it
   // instead of leaking into every later ungrouped channel.
   String? pendingGroup;
+  final pendingHeaders = <String, String>{};
   var lineNumber = 0;
 
   final cleanedContent = content.startsWith('\uFEFF')
@@ -34,6 +35,22 @@ ParsedPlaylist parseM3uPlaylist(String content) {
 
     if (line.startsWith('#EXTINF:')) {
       pending = _parseExtInf(line, lineNumber);
+      continue;
+    }
+    if (line.startsWith('#EXTVLCOPT:')) {
+      final option = line.substring('#EXTVLCOPT:'.length).trim();
+      final sep = option.indexOf('=');
+      if (sep > 0) {
+        final key = option.substring(0, sep).trim().toLowerCase();
+        final value = option.substring(sep + 1).trim();
+        if (value.isNotEmpty) {
+          if (key == 'http-user-agent') {
+            pendingHeaders['User-Agent'] = value;
+          } else if (key == 'http-referrer' || key == 'http-referer') {
+            pendingHeaders['Referer'] = value;
+          }
+        }
+      }
       continue;
     }
     if (line.startsWith('#EXTGRP:')) {
@@ -51,6 +68,7 @@ ParsedPlaylist parseM3uPlaylist(String content) {
     if (!_isPlayableUrl(url)) {
       pending = null;
       pendingGroup = null;
+      pendingHeaders.clear();
       continue;
     }
 
@@ -93,10 +111,14 @@ ParsedPlaylist parseM3uPlaylist(String content) {
         logoUrl: (logo == null || logo.isEmpty) ? null : logo,
         epgChannelId: pending.attributes['tvg-id'],
         directStreamUrl: url,
+        streamHeaders: pendingHeaders.isEmpty
+            ? const {}
+            : Map<String, String>.unmodifiable(pendingHeaders),
       ),
     );
     pending = null;
     pendingGroup = null;
+    pendingHeaders.clear();
   }
 
   return ParsedPlaylist(channels: channels, categories: categories);
@@ -162,5 +184,8 @@ PlaybackSource m3uPlaybackSource(Channel channel) {
   if (url == null || url.isEmpty) {
     return const PlaybackSource(candidates: []);
   }
-  return PlaybackSource(candidates: [url]);
+  return PlaybackSource(
+    candidates: [url],
+    headers: channel.streamHeaders ?? const {},
+  );
 }

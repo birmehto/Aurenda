@@ -11,6 +11,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/device_profile.dart';
 import '../features/ads/application/ad_providers.dart';
+import '../features/settings/application/settings_controller.dart';
 import 'router.dart';
 
 class AurendaApp extends ConsumerStatefulWidget {

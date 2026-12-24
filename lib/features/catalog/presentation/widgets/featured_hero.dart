@@ -49,13 +49,18 @@ class _FeaturedHeroState extends State<FeaturedHero> {
   @override
   void didUpdateWidget(FeaturedHero oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.channels.length != widget.channels.length) {
-      _index = _index.clamp(0, widget.channels.length - 1);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_pageController.hasClients) return;
-        _pageController.jumpToPage(_index);
-      });
+    if (oldWidget.channels.length == widget.channels.length) return;
+    if (widget.channels.isEmpty) {
+      _index = 0;
+      return;
     }
+    _index = _index.clamp(0, widget.channels.length - 1);
+    final target = _index;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_pageController.hasClients) return;
+      if (_pageController.page?.round() == target) return;
+      _pageController.jumpToPage(target);
+    });
   }
 
   @override
@@ -86,19 +91,26 @@ class _FeaturedHeroState extends State<FeaturedHero> {
       MediaQuery.sizeOf(context).width,
       layout.maxContentWidth,
     );
-    final textWidth = math.max(1.0, width - Space.lg * 2);
+    final gutter = layout.gutter;
+    // Account for the slide's horizontal page gutter, the 1px hero border and
+    // its inner padding. The identity tile occupies the top-right corner.
+    const inset = Space.lg;
+    const logoReserve = 90.0;
+    final innerWidth = math.max(1.0, width - gutter * 2 - 2 - inset * 2);
+    final textWidth = math.max(1.0, innerWidth - logoReserve);
     final titleStyle = theme.textTheme.displayLarge!.copyWith(
-      fontSize: 27,
-      height: 1.03,
+      fontSize: 25,
+      height: 1.05,
+      letterSpacing: -0.9,
     );
-    final metaStyle = theme.textTheme.bodyMedium!;
     final statusStyle = theme.textTheme.labelMedium!;
     final statusHeight = math.max(
-      scaler.scale(statusStyle.fontSize!) * (statusStyle.height ?? 1.2),
-      scaler.scale(9),
+      22.0,
+      scaler.scale(statusStyle.fontSize!) * (statusStyle.height ?? 1.2) + 10,
     );
+    final metaStyle = theme.textTheme.labelMedium!;
     final metaHeight =
-        scaler.scale(metaStyle.fontSize!) * (metaStyle.height ?? 1.5);
+        scaler.scale(metaStyle.fontSize!) * (metaStyle.height ?? 1.2);
     var titleHeight = 0.0;
     for (final channel in widget.channels) {
       final title = TextPainter(
@@ -109,15 +121,34 @@ class _FeaturedHeroState extends State<FeaturedHero> {
       )..layout(maxWidth: textWidth);
       titleHeight = math.max(titleHeight, title.height);
     }
-    return (Space.lg +
+    // The compact action row can wrap at narrow widths or large text scales.
+    final actionLabel = TextPainter(
+      text: TextSpan(
+        text: 'Watch live',
+        style: theme.textTheme.labelLarge!.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final watchWidth = Space.lg * 2 + 18 + 8 + actionLabel.width + 2;
+    final buttonHeight = math.max(18.0, actionLabel.height) + 30;
+    final singleRowHeight = math.max(buttonHeight, 46.0);
+    final actionsHeight = watchWidth + 10 + 46 <= innerWidth
+        ? singleRowHeight
+        : buttonHeight + 10 + 46;
+    return (inset +
             statusHeight +
-            8 +
+            12 +
             titleHeight +
-            6 +
+            8 +
             metaHeight +
-            Space.md +
-            46 +
-            Space.lg +
+            14 +
+            actionsHeight +
+            inset +
             // A few pixels of breathing room absorb font-metric rounding in
             // the measured title so the slide never trips a flex overflow.
             10)
@@ -130,7 +161,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
     final layout = AppLayout.of(context);
     final height = layout.isCompact
         ? _heightFor(context, layout)
-        : math.min(layout.heroHeight, 290.0);
+        : math.min(layout.heroHeight, 340.0);
     final gutter = layout.gutter;
     return SizedBox(
       height: height,
@@ -171,14 +202,12 @@ class _FeaturedHeroState extends State<FeaturedHero> {
               ),
               if (widget.channels.length > 1)
                 Positioned(
-                  left: gutter,
-                  right: gutter,
-                  bottom: 0,
+                  left: gutter + Radii.xl,
+                  right: gutter + Radii.xl,
+                  bottom: 10,
                   child: IgnorePointer(
                     child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(Radii.xl),
-                      ),
+                      borderRadius: BorderRadius.circular(Radii.pill),
                       child: _HeroProgress(
                         index: _index,
                         count: widget.channels.length,
@@ -186,17 +215,15 @@ class _FeaturedHeroState extends State<FeaturedHero> {
                     ),
                   ),
                 ),
-              if (widget.channels.length > 1 &&
-                  !layout.isCompact &&
-                  layout.heroHeight >= 340)
+              if (widget.channels.length > 1 && !layout.isCompact)
                 Positioned(
                   top: 14,
                   right: gutter + 14,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AppColors.background.withValues(alpha: 0.72),
-                      borderRadius: BorderRadius.circular(Radii.md),
-                      border: Border.all(color: AppColors.border),
+                      color: AppColors.background.withValues(alpha: 0.66),
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      border: Border.all(color: AppColors.borderStrong),
                       boxShadow: Elevation.card,
                     ),
                     child: Padding(
@@ -254,7 +281,7 @@ class _HeroProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 2,
+      height: 3,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final segment = constraints.maxWidth / count;
@@ -320,77 +347,123 @@ class _HeroSlide extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Radii.xl),
         border: Border.all(color: AppColors.borderStrong),
-        boxShadow: Elevation.card,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x80000000),
+            blurRadius: 42,
+            offset: Offset(0, 20),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(Radii.xl),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Atmospheric backdrop tinted softly by the channel & theme accent.
+            // Atmospheric backdrop tinted by the channel identity and the
+            // active theme accent.
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment(-0.9 + parallax * 0.14, -1),
                   end: Alignment(1, 0.9),
                   colors: [
-                    Color.lerp(AppColors.surfaceElevated, palette[0], 0.35)!,
-                    Color.lerp(AppColors.surface, palette[0], 0.55)!,
-                    Color.lerp(appPalette.primaryDeep, palette[0], 0.4)!,
+                    Color.lerp(AppColors.surfaceElevated, palette[0], 0.42)!,
+                    Color.lerp(AppColors.surface, palette[0], 0.48)!,
+                    Color.lerp(appPalette.primaryDeep, palette[0], 0.30)!,
                   ],
                 ),
               ),
             ),
-            // Soft directional glow behind the channel logo on the right.
+            // Soft channel-tinted glow behind the broadcast monitor.
             Positioned(
-              right: -40,
-              top: -40,
-              bottom: -40,
-              width: 380,
+              right: compact ? -110 : -60,
+              top: compact ? -120 : -100,
+              bottom: compact ? null : -100,
+              width: compact ? 300 : 480,
+              height: compact ? 300 : null,
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
+                    shape: BoxShape.circle,
                     gradient: RadialGradient(
-                      center: const Alignment(0.2, 0),
-                      radius: 0.9,
                       colors: [
                         palette[1].withValues(alpha: 0.22),
+                        palette[1].withValues(alpha: 0.05),
                         Colors.transparent,
                       ],
+                      stops: const [0, 0.45, 1],
                     ),
                   ),
                 ),
               ),
             ),
+            // Darkening veil keeps the left-hand copy crisp over the gradient.
+            if (!compact)
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Color(0x8C060A11),
+                          Color(0x52060A11),
+                          Colors.transparent,
+                        ],
+                        stops: [0, 0.45, 0.85],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             // Subtle top specular highlight.
             const Positioned(
               top: 0,
               left: 0,
               right: 0,
               height: 1,
-              child: ColoredBox(color: Color(0x1FFFFFFF)),
+              child: ColoredBox(color: Color(0x24FFFFFF)),
             ),
-            // Vertically centered neutral logo showcase on wide screens.
-            Positioned(
-              top: compact ? 16 : 0,
-              bottom: compact ? null : 0,
-              right: compact ? 16 : 48,
-              child: Center(
+            // Broadcast monitor / channel identity.
+            if (compact)
+              Positioned(
+                top: 16,
+                right: 14,
                 child: Transform.translate(
-                  offset: Offset(-parallax * 24, 0),
+                  offset: Offset(-parallax * 12, 0),
                   child: Transform.scale(
                     scale: 1 + settle * 0.02,
                     child: ChannelLogo(
                       name: channel.name,
                       logoUrl: channel.logoUrl,
-                      size: compact ? 76 : (large ? 148 : 124),
+                      size: 70,
                       showPlate: channel.hasLogo,
                       lightPlate: true,
                     ),
                   ),
                 ),
+              )
+            else
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: large ? 72 : 56,
+                child: Center(
+                  child: Transform.translate(
+                    offset: Offset(-parallax * 24, 0),
+                    child: Transform.scale(
+                      scale: 1 + settle * 0.02,
+                      child: _HeroMonitor(
+                        channel: channel,
+                        palette: palette,
+                        accent: appPalette.primaryBright,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
             Padding(
               padding: EdgeInsets.fromLTRB(
                 compact ? Space.lg : Space.xxl,
@@ -398,97 +471,294 @@ class _HeroSlide extends StatelessWidget {
                 compact ? Space.lg : Space.xxl,
                 compact ? Space.lg : Space.xl,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        isResume ? 'Continue watching' : 'On now',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: isResume
-                              ? appPalette.primaryBright
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const LiveBadge(compact: true),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: Text(
-                      channel.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.displayLarge?.copyWith(
-                        fontSize: compact ? 27 : (large ? 44 : 36),
-                        height: 1.05,
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: compact ? 1.4 : 1.25,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(right: compact ? 90 : 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _HeroStatusPill(resume: isResume),
+                          const SizedBox(height: 12),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 620),
+                            child: Text(
+                              channel.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.displayLarge?.copyWith(
+                                fontSize: compact ? 25 : (large ? 44 : 40),
+                                height: compact ? 1.05 : 1.04,
+                                letterSpacing: compact ? -0.9 : -1.4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (compact)
+                            Text(
+                              [
+                                category,
+                                if (channel.number != null)
+                                  'Channel ${channel.number}',
+                              ].join('  ·  '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontSize: 11,
+                                letterSpacing: 0.45,
+                                color: AppColors.textSecondary,
+                              ),
+                            )
+                          else
+                            Wrap(
+                              spacing: Space.sm,
+                              runSpacing: Space.sm,
+                              children: [
+                                _HeroMetaChip(
+                                  icon: Icons.category_outlined,
+                                  label: category,
+                                ),
+                                if (channel.number != null)
+                                  _HeroMetaChip(
+                                    icon: Icons.tag_rounded,
+                                    label: 'Channel ${channel.number}',
+                                  ),
+                              ],
+                            ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    [
-                      category,
-                      if (channel.number != null) 'Channel ${channel.number}',
-                    ].join('  ·  '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  SizedBox(height: compact ? Space.md : Space.lg),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      AppButton(
-                        label: 'Watch live',
-                        icon: Icons.play_arrow_rounded,
-                        onPressed: onWatch,
-                      ),
-                      if (!compact)
+                    SizedBox(height: compact ? 14 : 18),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
                         AppButton(
-                          label: 'More channels',
-                          primary: false,
-                          onPressed: onBrowseCategory,
+                          label: 'Watch live',
+                          icon: Icons.play_arrow_rounded,
+                          onPressed: onWatch,
                         ),
-                      FocusableCard(
-                        onSelect: onToggleFavorite,
-                        borderRadius: Radii.pill,
-                        scale: 1.04,
-                        semanticLabel: isFavorite
-                            ? 'Remove from favourites'
-                            : 'Add to favourites',
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: AppColors.ink.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(Radii.pill),
-                            border: Border.all(color: AppColors.border),
+                        if (!compact)
+                          AppButton(
+                            label: 'More channels',
+                            icon: Icons.grid_view_rounded,
+                            primary: false,
+                            onPressed: onBrowseCategory,
                           ),
-                          child: Icon(
-                            isFavorite
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            size: 19,
-                            color: isFavorite
-                                ? appPalette.primaryBright
-                                : AppColors.textPrimary,
+                        Tooltip(
+                          message: isFavorite
+                              ? 'Remove from favourites'
+                              : 'Add to favourites',
+                          child: FocusableCard(
+                            onSelect: onToggleFavorite,
+                            borderRadius: Radii.pill,
+                            scale: 1.05,
+                            semanticLabel: isFavorite
+                                ? 'Remove from favourites'
+                                : 'Add to favourites',
+                            child: Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: AppColors.ink.withValues(alpha: 0.42),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isFavorite
+                                      ? appPalette.primaryBright.withValues(
+                                          alpha: 0.55,
+                                        )
+                                      : AppColors.borderStrong,
+                                ),
+                              ),
+                              child: Icon(
+                                isFavorite
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                size: 19,
+                                color: isFavorite
+                                    ? appPalette.primaryBright
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HeroStatusPill extends StatelessWidget {
+  const _HeroStatusPill({required this.resume});
+
+  final bool resume;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.ink.withValues(alpha: 0.38),
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const LiveBadge(compact: true),
+          const SizedBox(width: 7),
+          Container(
+            width: 1,
+            height: 10,
+            color: Colors.white.withValues(alpha: 0.18),
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              resume ? 'Continue watching' : 'On now',
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.2,
+                height: 1.1,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroMetaChip extends StatelessWidget {
+  const _HeroMetaChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.ink.withValues(alpha: 0.28),
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.textMuted),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.15,
+              height: 1.15,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A glass broadcast monitor framed by signal rings for the hero artwork.
+class _HeroMonitor extends StatelessWidget {
+  const _HeroMonitor({
+    required this.channel,
+    required this.palette,
+    required this.accent,
+  });
+
+  final Channel channel;
+  final List<Color> palette;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 150.0;
+    final framed = size * 1.72;
+    return SizedBox(
+      width: framed,
+      height: framed,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final ring in const [1.72, 1.38, 1.08])
+            Container(
+              width: size * ring,
+              height: size * ring,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(
+                    alpha: ring == 1.08 ? 0.11 : 0.055,
+                  ),
+                ),
+              ),
+            ),
+          Container(
+            width: size,
+            height: size,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppColors.surfaceHighest.withValues(alpha: 0.88),
+                  AppColors.ink.withValues(alpha: 0.88),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(36),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.48),
+                  blurRadius: 34,
+                  offset: const Offset(0, 16),
+                ),
+                BoxShadow(
+                  color: palette[1].withValues(alpha: 0.18),
+                  blurRadius: 42,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: Center(
+              child: ChannelLogo(
+                name: channel.name,
+                logoUrl: channel.logoUrl,
+                size: 100,
+                showPlate: channel.hasLogo,
+                lightPlate: true,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

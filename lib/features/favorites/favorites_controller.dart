@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/di/providers.dart';
 import '../../core/logging/app_logger.dart';
 
+final favoritesProvider = NotifierProvider<FavoritesController, Set<String>>(
+  FavoritesController.new,
+);
+
 /// Favourite channel ids, persisted locally.
 class FavoritesController extends Notifier<Set<String>> {
   static const _logger = AppLogger('favorites');
 
   @override
   Set<String> build() {
-    return ref.read(appPreferencesProvider).readFavorites().toSet();
+    return ref.watch(appPreferencesProvider).readFavorites().toSet();
   }
 
   bool isFavorite(String channelId) => state.contains(channelId);
@@ -32,3 +36,17 @@ class FavoritesController extends Notifier<Set<String>> {
     _logger.info('All favourites cleared');
   }
 }
+
+/// Whether the favourites grid is in "tap to remove" mode.
+class FavoritesEditMode extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+
+  void exit() => state = false;
+}
+
+final favoritesEditModeProvider = NotifierProvider<FavoritesEditMode, bool>(
+  FavoritesEditMode.new,
+);

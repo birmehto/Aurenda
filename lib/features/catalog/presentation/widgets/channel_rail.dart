@@ -79,25 +79,34 @@ class ChannelRail extends StatelessWidget {
         const SizedBox(height: Space.md),
         SizedBox(
           height: tileWidth * 3 / 4 + 12,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            scrollCacheExtent: const ScrollCacheExtent.pixels(480),
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            itemCount: channels.length,
-            separatorBuilder: (_, _) => const SizedBox(width: Space.md),
-            itemBuilder: (context, index) {
-              final channel = channels[index];
-              return RepaintBoundary(
-                child: ChannelTile(
-                  channel: channel,
-                  categoryName: catalog.categoryName(channel.categoryId),
-                  onSelect: () => onSelect(channel),
-                  autofocus: autofocusFirst && index == 0,
-                  width: tileWidth,
-                  showNumber: showNumbers,
-                ),
-              );
-            },
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Colors.white, Colors.white, Colors.transparent],
+              stops: [0, 0.96, 1],
+            ).createShader(bounds),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(480),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              itemCount: channels.length,
+              separatorBuilder: (_, _) => const SizedBox(width: Space.md),
+              itemBuilder: (context, index) {
+                final channel = channels[index];
+                return RepaintBoundary(
+                  child: ChannelTile(
+                    channel: channel,
+                    categoryName: catalog.categoryName(channel.categoryId),
+                    onSelect: () => onSelect(channel),
+                    autofocus: autofocusFirst && index == 0,
+                    width: tileWidth,
+                    showNumber: showNumbers,
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ],

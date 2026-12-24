@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/di/providers.dart';
+import '../../catalog/application/catalog_providers.dart';
+import '../favorites_controller.dart';
 import '../../../core/theme/app_animator.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_layout.dart';
@@ -14,40 +15,24 @@ import '../../catalog/domain/entities/channel.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../ads/presentation/ad_banner.dart';
 
-/// Whether the favourites grid is in "tap to remove" mode.
-final favoritesEditModeProvider = NotifierProvider<FavoritesEditMode, bool>(
-  FavoritesEditMode.new,
-);
-
-class FavoritesEditMode extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void toggle() => state = !state;
-
-  void exit() => state = false;
-}
-
 class FavoritesScreen extends ConsumerWidget {
   const FavoritesScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final editing = ref.watch(favoritesEditModeProvider);
     final layout = AppLayout.of(context);
-    final catalog = ref.watch(catalogProvider).value;
+    final catalog = ref.watch(catalogProvider.select((state) => state.value));
     final favorites = ref.watch(favoritesProvider);
     final channels = catalog == null
         ? const <Channel>[]
         : catalog.channels
               .where((channel) => favorites.contains(channel.id))
               .toList();
+    final editing = ref.watch(favoritesEditModeProvider) && channels.isNotEmpty;
 
-    if (editing && catalog != null && channels.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(favoritesEditModeProvider.notifier).exit();
-      });
-    }
+    ref.listen<Set<String>>(favoritesProvider, (_, next) {
+      if (next.isEmpty) ref.read(favoritesEditModeProvider.notifier).exit();
+    });
 
     return Scaffold(
       body: SafeArea(

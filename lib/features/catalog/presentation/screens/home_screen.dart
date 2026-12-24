@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/di/providers.dart';
+import '../../../favorites/favorites_controller.dart';
+import '../../../history/history_controller.dart';
+import '../../../settings/application/settings_controller.dart';
+import '../../application/catalog_providers.dart';
 import '../../../../core/navigation/playback_navigation.dart';
 import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -56,7 +59,11 @@ class _HomeContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
+    final (reduceMotion, showChannelNumbers) = ref.watch(
+      settingsProvider.select(
+        (settings) => (settings.reduceMotion, settings.showChannelNumbers),
+      ),
+    );
     final favorites = ref.watch(favoritesProvider);
     final historyIds = ref.watch(historyProvider);
 
@@ -121,7 +128,7 @@ class _HomeContent extends ConsumerWidget {
                     FeaturedHero(
                       channels: featured,
                       catalog: catalog,
-                      reduceMotion: settings.reduceMotion,
+                      reduceMotion: reduceMotion,
                       isFavorite: (channel) => favorites.contains(channel.id),
                       onToggleFavorite: (channel) => ref
                           .read(favoritesProvider.notifier)
@@ -159,7 +166,7 @@ class _HomeContent extends ConsumerWidget {
                             _openLive(context, ref, categoryId: id),
                       ),
                     ),
-                    const SizedBox(height: Space.xxl),
+                    const SizedBox(height: Space.xl),
                     if (historyChannels.isNotEmpty)
                       Appear(
                         delay: const Duration(milliseconds: 110),
@@ -170,7 +177,7 @@ class _HomeContent extends ConsumerWidget {
                             channels: historyChannels,
                             catalog: catalog,
                             tileWidth: railWidth,
-                            showNumbers: settings.showChannelNumbers,
+                            showNumbers: showChannelNumbers,
                             onSelect: (channel) => openChannel(
                               context,
                               ref,
@@ -183,33 +190,31 @@ class _HomeContent extends ConsumerWidget {
                       ),
                     if (historyChannels.isNotEmpty)
                       const SizedBox(height: Space.xxl),
-                    Appear(
-                      delay: const Duration(milliseconds: 140),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: gutter),
-                        child: favoriteChannels.isEmpty
-                            ? _FavoritesPrompt(
-                                onBrowse: () => _openLive(context, ref),
-                              )
-                            : ChannelRail(
-                                title: 'Your favourites',
-                                subtitle: '${favoriteChannels.length} saved',
-                                channels: favoriteChannels,
-                                catalog: catalog,
-                                tileWidth: railWidth,
-                                showNumbers: settings.showChannelNumbers,
-                                onSelect: (channel) => openChannel(
-                                  context,
-                                  ref,
-                                  channel,
-                                  favoriteChannels,
-                                  label: 'Favourites',
-                                ),
-                                onSeeAll: () => context.goFavorites(),
-                              ),
+                    if (favoriteChannels.isNotEmpty) ...[
+                      Appear(
+                        delay: const Duration(milliseconds: 140),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: gutter),
+                          child: ChannelRail(
+                            title: 'Your favourites',
+                            subtitle: '${favoriteChannels.length} saved',
+                            channels: favoriteChannels,
+                            catalog: catalog,
+                            tileWidth: railWidth,
+                            showNumbers: showChannelNumbers,
+                            onSelect: (channel) => openChannel(
+                              context,
+                              ref,
+                              channel,
+                              favoriteChannels,
+                              label: 'Favourites',
+                            ),
+                            onSeeAll: () => context.goFavorites(),
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: Space.xxl),
+                      const SizedBox(height: Space.xxl),
+                    ],
                     for (final category in categoryRows) ...[
                       Appear(
                         delay: const Duration(milliseconds: 180),
@@ -223,7 +228,7 @@ class _HomeContent extends ConsumerWidget {
                                 catalog.byCategory[category.id] ?? const [],
                             catalog: catalog,
                             tileWidth: railWidth,
-                            showNumbers: settings.showChannelNumbers,
+                            showNumbers: showChannelNumbers,
                             onSelect: (channel) => openChannel(
                               context,
                               ref,
@@ -241,6 +246,18 @@ class _HomeContent extends ConsumerWidget {
                       ),
                       SizedBox(height: layout.isCompact ? Space.xl : Space.xxl),
                     ],
+                    if (favoriteChannels.isEmpty)
+                      Appear(
+                        delay: const Duration(milliseconds: 200),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: gutter),
+                          child: _FavoritesPrompt(
+                            onBrowse: () => _openLive(context, ref),
+                          ),
+                        ),
+                      ),
+                    if (favoriteChannels.isEmpty)
+                      SizedBox(height: layout.isCompact ? Space.xl : Space.xxl),
                     Appear(
                       delay: const Duration(milliseconds: 220),
                       child: Padding(
@@ -249,14 +266,6 @@ class _HomeContent extends ConsumerWidget {
                           catalog: catalog,
                           onBrowse: () => _openLive(context, ref),
                         ),
-                      ),
-                    ),
-                    SizedBox(height: layout.isCompact ? Space.lg : Space.xxl),
-                    Center(
-                      child: Text(
-                        '${catalog.channels.length} channels  ·  ${catalog.populatedCategories.length} categories',
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: AppColors.textFaint),
                       ),
                     ),
                   ],
@@ -286,30 +295,45 @@ class _HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const BrandMark(),
-        if (catalog.session.isDemo) ...[
-          const SizedBox(width: 12),
-          FocusableCard(
-            onSelect: () => context.goSettings(),
-            borderRadius: Radii.sm,
-            scale: 1.03,
-            semanticLabel: 'Demo library, open settings',
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceHigh,
-                borderRadius: BorderRadius.circular(Radii.sm),
-                border: Border.all(color: AppColors.border),
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: const BrandMark(),
+                ),
               ),
-              child: Text(
-                'Demo',
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: AppColors.textSecondary),
-              ),
-            ),
+              if (catalog.session.isDemo) ...[
+                const SizedBox(width: 12),
+                FocusableCard(
+                  onSelect: () => context.goSettings(),
+                  borderRadius: Radii.sm,
+                  scale: 1.03,
+                  semanticLabel: 'Demo library, open settings',
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceHigh,
+                      borderRadius: BorderRadius.circular(Radii.sm),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Text(
+                      'Demo',
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
-        const Spacer(),
+        ),
         if (!layout.isCompact) ...[
           const _LiveClock(),
           const SizedBox(width: Space.lg),
@@ -381,17 +405,26 @@ class _FavoritesPrompt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = AppPaletteTheme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 640;
+        final compact = constraints.maxWidth < 560;
         final copy = Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
+            Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: palette.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(Radii.md),
+                border: Border.all(
+                  color: palette.primary.withValues(alpha: 0.26),
+                ),
+              ),
               child: Icon(
                 Icons.favorite_border_rounded,
-                color: AppPaletteTheme.of(context).primaryBright,
+                color: palette.primaryBright,
                 size: 19,
               ),
             ),
@@ -399,14 +432,12 @@ class _FavoritesPrompt extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  Text('No favourites yet', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 2),
                   Text(
-                    'Save channels as you browse',
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Your favourites stay on this device and stay one tap away.',
+                    'Tap the heart on any channel to keep it one tap away.',
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
@@ -415,29 +446,27 @@ class _FavoritesPrompt extends StatelessWidget {
           ],
         );
 
-        final action = TextButton(
+        final action = AppButton(
+          label: 'Browse live TV',
+          icon: Icons.live_tv_rounded,
+          primary: false,
           onPressed: onBrowse,
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Browse live TV'),
-              SizedBox(width: 2),
-              Icon(Icons.chevron_right_rounded, size: 17),
-            ],
-          ),
         );
 
         return Container(
-          padding: const EdgeInsets.symmetric(vertical: Space.md),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.border)),
+          padding: EdgeInsets.all(compact ? Space.md : Space.lg),
+          decoration: BoxDecoration(
+            gradient: AppColors.panelGradient,
+            borderRadius: BorderRadius.circular(Radii.lg),
+            border: Border.all(color: AppColors.border),
+            boxShadow: Elevation.card,
           ),
           child: compact
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     copy,
-                    const SizedBox(height: Space.sm),
+                    const SizedBox(height: Space.md),
                     action,
                   ],
                 )
@@ -462,60 +491,90 @@ class _BrowseAllBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(Space.xl),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1A1D24), Color(0xFF0D0F13)],
-        ),
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: AppColors.borderStrong),
-        boxShadow: Elevation.card,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    final palette = AppPaletteTheme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stack = constraints.maxWidth < 480;
+        final copy = Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: palette.buttonGradient,
+                borderRadius: BorderRadius.circular(Radii.md),
+                boxShadow: [
+                  BoxShadow(
+                    color: palette.button.withValues(alpha: 0.30),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.live_tv_rounded,
+                size: 20,
+                color: palette.onButton,
+              ),
+            ),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Browse all channels',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${catalog.channels.length} channels across ${catalog.populatedCategories.length} categories.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+        final action = AppButton(
+          label: 'Open Live TV',
+          icon: Icons.play_arrow_rounded,
+          onPressed: onBrowse,
+        );
+        return Container(
+          padding: EdgeInsets.all(stack ? Space.lg : Space.xl),
+          decoration: BoxDecoration(
+            gradient: AppColors.panelGradientRaised,
+            borderRadius: BorderRadius.circular(Radii.lg),
+            border: Border.all(color: AppColors.borderStrong),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x4D000000),
+                blurRadius: 26,
+                offset: Offset(0, 12),
+              ),
+            ],
+          ),
+          child: stack
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 16,
-                      height: 3,
-                      margin: const EdgeInsets.only(right: 9),
-                      decoration: BoxDecoration(
-                        gradient: AppColors.signalGradient,
-                        borderRadius: BorderRadius.circular(Radii.pill),
-                      ),
-                    ),
-                    Flexible(
-                      child: Text(
-                        'All channels',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                    ),
+                    copy,
+                    const SizedBox(height: Space.lg),
+                    action,
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: copy),
+                    const SizedBox(width: Space.lg),
+                    action,
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${catalog.channels.length} channels across ${catalog.populatedCategories.length} categories.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: Space.lg),
-          AppButton(
-            label: 'Open Live TV',
-            icon: Icons.live_tv_rounded,
-            primary: false,
-            onPressed: onBrowse,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

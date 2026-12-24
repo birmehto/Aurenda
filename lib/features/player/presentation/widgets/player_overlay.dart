@@ -122,7 +122,9 @@ class PlayerTopBar extends StatelessWidget {
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
               tooltip: isFavorite ? 'Remove favourite' : 'Add favourite',
-              iconColor: isFavorite ? AppPaletteTheme.of(context).primaryBright : null,
+              iconColor: isFavorite
+                  ? AppPaletteTheme.of(context).primaryBright
+                  : null,
               onPressed: onToggleFavorite,
             ),
           ],
@@ -234,7 +236,8 @@ class PlayerBottomBar extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: AppPaletteTheme.of(context).primary.withValues(alpha: 0.16),
+                color: AppPaletteTheme.of(context).primary
+                    .withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(Radii.pill),
                 border: Border.all(
                   color: AppColors.primary.withValues(alpha: 0.35),
@@ -288,7 +291,9 @@ class PlayerBottomBar extends StatelessWidget {
       FocusIconButton(
         icon: Icons.speed_rounded,
         tooltip: 'Playback speed',
-        iconColor: hasCustomSpeed ? AppPaletteTheme.of(context).primaryBright : null,
+        iconColor: hasCustomSpeed
+            ? AppPaletteTheme.of(context).primaryBright
+            : null,
         onPressed: onSpeed,
       ),
       const SizedBox(width: Space.sm),
@@ -361,8 +366,7 @@ class PlayerBottomBar extends StatelessWidget {
               if (!compact) ...[
                 const SizedBox(height: Space.sm),
                 Text(
-                  hintLabel ??
-                      'Double-tap sides or press ◀ ▶ to switch channels  ·  Swipe right edge for volume',
+                  hintLabel ?? 'Double-tap sides or press ◀ ▶ to switch channels  ·  Swipe right edge for volume',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: AppColors.textFaint,
                     letterSpacing: 0.2,
@@ -408,10 +412,8 @@ class _PillButton extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              fontSize: 12,
-              color: AppColors.textPrimary,
-            ),
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(fontSize: 12, color: AppColors.textPrimary),
           ),
         ),
       ),
@@ -443,7 +445,8 @@ class LockedControlsPill extends StatelessWidget {
                 color: AppColors.surfaceElevated.withValues(alpha: 0.92),
                 borderRadius: BorderRadius.circular(Radii.pill),
                 border: Border.all(
-                  color: AppPaletteTheme.of(context).primary.withValues(alpha: 0.45),
+                  color: AppPaletteTheme.of(context).primary
+                      .withValues(alpha: 0.45),
                 ),
                 boxShadow: Elevation.card,
               ),
@@ -515,10 +518,14 @@ class PlayerVolumeHud extends StatelessWidget {
                       child: Stack(
                         alignment: Alignment.bottomCenter,
                         children: [
-                          Container(color: Colors.white.withValues(alpha: 0.16)),
+                          Container(
+                            color: Colors.white.withValues(alpha: 0.16),
+                          ),
                           FractionallySizedBox(
                             heightFactor: normalized,
-                            child: Container(color: AppPaletteTheme.of(context).primaryBright),
+                            child: Container(
+                              color: AppPaletteTheme.of(context).primaryBright,
+                            ),
                           ),
                         ],
                       ),
@@ -637,9 +644,7 @@ class _TransportButton extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          gradient: primary
-              ? AppPaletteTheme.of(context).buttonGradient
-              : null,
+          gradient: primary ? AppPaletteTheme.of(context).buttonGradient : null,
           color: primary ? null : Colors.black.withValues(alpha: 0.45),
           shape: BoxShape.circle,
           border: Border.all(
@@ -648,9 +653,8 @@ class _TransportButton extends StatelessWidget {
           boxShadow: primary
               ? [
                   BoxShadow(
-                    color: AppPaletteTheme.of(
-                      context,
-                    ).primary.withValues(alpha: 0.32),
+                    color: AppPaletteTheme.of(context).primary
+                        .withValues(alpha: 0.32),
                     blurRadius: 22,
                     spreadRadius: 1,
                   ),
@@ -953,7 +957,8 @@ class ZapToast extends StatelessWidget {
               color: AppColors.surfaceHigh.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(Radii.lg),
               border: Border.all(
-                color: AppPaletteTheme.of(context).primary.withValues(alpha: 0.3),
+                color: AppPaletteTheme.of(context).primary
+                    .withValues(alpha: 0.3),
               ),
               boxShadow: [
                 BoxShadow(

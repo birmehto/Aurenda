@@ -16,9 +16,10 @@ import 'iptv_source.dart';
 /// Xtream Codes / XUI.one compatible adapter.
 ///
 /// Endpoints used:
-///  GET {server}/player_api.php?username=&password=               account + server info
-///  GET {server}/player_api.php?action=get_live_categories        categories
-///  GET {server}/player_api.php?action=get_live_streams           channels
+///  GET {server}/player_api.php?username=&password=                       account + server info
+///  GET {server}/player_api.php?action=get_live_categories                categories
+///  GET {server}/player_api.php?action=get_live_streams                   channels
+///  GET {server}/player_api.php?action=get_short_epg&stream_id=&limit=    current/upcoming EPG
 /// Streams are mounted at {server}/live/{user}/{pass}/{id}.{ext}.
 class XtreamSource implements IptvSource, RefreshableSource {
   XtreamSource({required this.credentials, Dio? dio})
@@ -86,6 +87,29 @@ class XtreamSource implements IptvSource, RefreshableSource {
     return channels;
   }
 
+  /// Fetches short EPG listings (now playing & upcoming) for one live stream.
+  Future<List<XtreamEpgEntry>> fetchShortEpg(
+    String streamId, {
+    int limit = 4,
+  }) async {
+    if (streamId.trim().isEmpty) return const [];
+    try {
+      final data = await _requestJson(
+        'get_short_epg',
+        extraQuery: {'stream_id': streamId, 'limit': '$limit'},
+      );
+      if (data is! Map || data['epg_listings'] is! List) return const [];
+      return (data['epg_listings'] as List)
+          .whereType<Map>()
+          .map((raw) => XtreamEpgEntry.fromJson(Map<String, dynamic>.from(raw)))
+          .where((entry) => entry.title.isNotEmpty)
+          .toList(growable: false);
+    } catch (error) {
+      _logger.debug('Short EPG unavailable', error);
+      return const [];
+    }
+  }
+
   @override
   Future<PlaybackSource> playbackSource(Channel channel) async {
     final user = Uri.encodeComponent(credentials.username);
@@ -111,11 +135,15 @@ class XtreamSource implements IptvSource, RefreshableSource {
 
   ProviderSession? get session => _session;
 
-  Future<dynamic> _requestJson(String? action) async {
+  Future<dynamic> _requestJson(
+    String? action, {
+    Map<String, String> extraQuery = const {},
+  }) async {
     final query = <String, String>{
       'username': credentials.username,
       'password': credentials.password,
       'action': ?action,
+      ...extraQuery,
     };
     Object? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
@@ -224,6 +252,47 @@ Channel mapXtreamChannel(Map<String, dynamic> raw) {
     epgChannelId: (raw['epg_channel_id'] ?? '')?.toString(),
     hasArchive: archive == 1 || archive == '1' || archive == true,
   );
+}
+
+/// Decoded Xtream `get_short_epg` entry. Panels frequently base64-encode
+/// `title` and `description`.
+class XtreamEpgEntry {
+  const XtreamEpgEntry({
+    required this.title,
+    this.description = '',
+    this.start,
+    this.end,
+  });
+
+  final String title;
+  final String description;
+  final DateTime? start;
+  final DateTime? end;
+
+  factory XtreamEpgEntry.fromJson(Map<String, dynamic> json) {
+    final startTs = int.tryParse('${json['start_timestamp'] ?? ''}');
+    final endTs = int.tryParse('${json['stop_timestamp'] ?? ''}');
+    return XtreamEpgEntry(
+      title: _maybeDecodeBase64('${json['title'] ?? ''}').trim(),
+      description: _maybeDecodeBase64('${json['description'] ?? ''}').trim(),
+      start: startTs != null && startTs > 0
+          ? DateTime.fromMillisecondsSinceEpoch(startTs * 1000)
+          : null,
+      end: endTs != null && endTs > 0
+          ? DateTime.fromMillisecondsSinceEpoch(endTs * 1000)
+          : null,
+    );
+  }
+
+  static String _maybeDecodeBase64(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return '';
+    try {
+      return utf8.decode(base64Decode(trimmed));
+    } catch (_) {
+      return trimmed;
+    }
+  }
 }
 
 ProviderSession _parseAuth(dynamic data) {

@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/public_playlists.dart';
-import '../../../../core/di/providers.dart';
+import '../../../catalog/application/catalog_providers.dart';
+import '../../application/settings_controller.dart';
 import '../../../../core/logging/app_logger.dart';
 import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -61,6 +62,7 @@ class ConnectScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: Space.md),
             child: TextButton.icon(
+              autofocus: hasExisting,
               onPressed: () => context.goSettings(),
               icon: const Icon(Icons.arrow_back_rounded, size: 17),
               label: const Text('Back to settings'),
@@ -169,31 +171,35 @@ class ConnectScreen extends ConsumerWidget {
         const SizedBox(height: Space.lg),
         _FootNote(isPublic: form.isPublic),
         const SizedBox(height: Space.sm),
-        Row(
-          children: [
-            TextButton.icon(
-              onPressed: () => context.openLogs(),
-              icon: const Icon(Icons.receipt_long_outlined, size: 15),
-              label: const Text('Diagnostics log'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.textFaint,
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                textStyle: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            children: [
+              TextButton.icon(
+                onPressed: () => context.openLogs(),
+                icon: const Icon(Icons.receipt_long_outlined, size: 15),
+                label: const Text('Diagnostics log'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textFaint,
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  textStyle: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-            ),
-            const Spacer(),
-            ThemePalettePicker(
-              selected: ref.watch(
-                settingsProvider.select((s) => s.palette),
+              ThemePalettePicker(
+                selected: ref.watch(settingsProvider.select((s) => s.palette)),
+                compact: true,
+                onSelected: ref.read(settingsProvider.notifier).setPalette,
               ),
-              compact: true,
-              onSelected: ref.read(settingsProvider.notifier).setPalette,
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

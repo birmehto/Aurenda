@@ -13,6 +13,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.primary = true,
+    this.destructive = false,
     this.autofocus = false,
     this.expanded = false,
     this.focusNode,
@@ -22,6 +23,7 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool primary;
+  final bool destructive;
   final bool autofocus;
   final bool expanded;
   final FocusNode? focusNode;
@@ -32,10 +34,25 @@ class AppButton extends StatelessWidget {
     final enabled = onPressed != null;
     final foreground = !enabled
         ? AppColors.textMuted
+        : destructive
+        ? AppColors.danger
         : primary
         ? palette.onButton
         : AppColors.textPrimary;
 
+    final labelText = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      softWrap: false,
+      style: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+        color: foreground,
+      ),
+    );
     final content = Row(
       mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -44,16 +61,7 @@ class AppButton extends StatelessWidget {
           Icon(icon, size: 18, color: foreground),
           const SizedBox(width: 8),
         ],
-        Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0,
-            color: foreground,
-          ),
-        ),
+        if (expanded) Flexible(child: labelText) else labelText,
       ],
     );
 
@@ -65,27 +73,39 @@ class AppButton extends StatelessWidget {
       scale: 1.03,
       semanticLabel: label,
       enabled: enabled,
-      focusBorderColor: primary && enabled ? palette.primaryBright : null,
+      focusBorderColor: destructive
+          ? AppColors.danger
+          : primary && enabled
+          ? palette.primaryBright
+          : null,
       child: AnimatedContainer(
         duration: Motion.base,
         curve: Motion.emphasized,
-        padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: 14),
         decoration: BoxDecoration(
-          gradient: !enabled
+          gradient: !enabled || destructive
               ? null
               : primary
               ? palette.buttonGradient
               : AppColors.surfaceLift,
-          color: !enabled ? AppColors.surfaceHigh : null,
+          color: !enabled
+              ? AppColors.surfaceHigh
+              : destructive
+              ? AppColors.danger.withValues(alpha: 0.10)
+              : null,
           borderRadius: BorderRadius.circular(Radii.md),
           border: Border.all(
-            color: primary && enabled ? Colors.transparent : AppColors.border,
+            color: destructive
+                ? AppColors.danger.withValues(alpha: 0.40)
+                : primary && enabled
+                ? Colors.white.withValues(alpha: 0.14)
+                : AppColors.borderStrong,
           ),
-          boxShadow: primary && enabled
+          boxShadow: primary && enabled && !destructive
               ? [
                   BoxShadow(
-                    color: palette.button.withValues(alpha: 0.18),
-                    blurRadius: 20,
+                    color: palette.button.withValues(alpha: 0.32),
+                    blurRadius: 22,
                     offset: const Offset(0, 8),
                   ),
                 ]

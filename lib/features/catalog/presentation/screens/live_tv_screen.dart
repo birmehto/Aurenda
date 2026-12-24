@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/di/providers.dart';
+import '../../application/catalog_providers.dart';
 import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';
@@ -61,14 +61,16 @@ class _LiveContent extends ConsumerWidget {
     final layout = AppLayout.of(context);
     final selected = ref.watch(liveCategoryFilterProvider);
     final categories = categoriesFor(catalog);
-    final channels = catalog.channelsIn(selected);
-    final category = selected == null ? null : catalog.categoryById(selected);
-
-    if (selected != null && !categories.any((c) => c.id == selected)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(liveCategoryFilterProvider.notifier).select(null);
-      });
-    }
+    // A refresh can remove the selected category; fall back to All without a
+    // build-time state mutation.
+    final validSelected =
+        selected != null && categories.any((c) => c.id == selected)
+        ? selected
+        : null;
+    final channels = catalog.channelsIn(validSelected);
+    final category = validSelected == null
+        ? null
+        : catalog.categoryById(validSelected);
 
     final grid = ChannelGrid(
       channels: channels,
@@ -124,7 +126,8 @@ class _LiveContent extends ConsumerWidget {
                       child: _CategoryRail(
                         catalog: catalog,
                         categories: categories,
-                        selected: selected,
+                        selected: validSelected,
+                        autofocusSelected: channels.isEmpty,
                         onSelect: (id) => ref
                             .read(liveCategoryFilterProvider.notifier)
                             .select(id),
@@ -150,7 +153,7 @@ class _LiveContent extends ConsumerWidget {
                             count: catalog.byCategory[category.id]?.length ?? 0,
                           ),
                       ],
-                      selectedId: selected,
+                      selectedId: validSelected,
                       onSelect: (id) => ref
                           .read(liveCategoryFilterProvider.notifier)
                           .select(id),
@@ -172,12 +175,14 @@ class _CategoryRail extends StatelessWidget {
     required this.categories,
     required this.selected,
     required this.onSelect,
+    this.autofocusSelected = false,
   });
 
   final Catalog catalog;
   final List<Category> categories;
   final String? selected;
   final ValueChanged<String?> onSelect;
+  final bool autofocusSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -196,12 +201,13 @@ class _CategoryRail extends StatelessWidget {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: Space.huge, right: 4),
+              padding: const EdgeInsets.only(bottom: Space.md, right: 4),
               children: [
                 _CategoryRow(
                   label: 'All channels',
                   count: catalog.channels.length,
                   selected: selected == null,
+                  autofocus: autofocusSelected && selected == null,
                   onSelect: () => onSelect(null),
                 ),
                 for (final category in categories)
@@ -209,9 +215,18 @@ class _CategoryRail extends StatelessWidget {
                     label: category.name,
                     count: catalog.byCategory[category.id]?.length ?? 0,
                     selected: selected == category.id,
+                    autofocus: autofocusSelected && selected == category.id,
                     onSelect: () => onSelect(category.id),
                   ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, Space.sm, 4, Space.lg),
+            child: Text(
+              '${catalog.channels.length} channels  ·  ${categories.length} categories',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.textFaint),
             ),
           ),
         ],
@@ -226,12 +241,14 @@ class _CategoryRow extends StatelessWidget {
     required this.count,
     required this.selected,
     required this.onSelect,
+    this.autofocus = false,
   });
 
   final String label;
   final int count;
   final bool selected;
   final VoidCallback onSelect;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -240,6 +257,7 @@ class _CategoryRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 2),
       child: FocusableCard(
         onSelect: onSelect,
+        autofocus: autofocus,
         borderRadius: Radii.sm,
         scale: 1.01,
         semanticLabel: '$label, $count channels',
@@ -289,9 +307,7 @@ class _CategoryRow extends StatelessWidget {
                   fontSize: 10.5,
                   fontWeight: FontWeight.w500,
                   fontFeatures: const [FontFeature.tabularFigures()],
-                  color: selected
-                      ? palette.primaryBright
-                      : AppColors.textFaint,
+                  color: selected ? palette.primaryBright : AppColors.textFaint,
                 ),
               ),
             ],

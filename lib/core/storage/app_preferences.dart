@@ -12,6 +12,30 @@ class AppPreferences {
   static const _historyKey = 'aura.history.v1';
   static const _settingsKey = 'aura.settings.v1';
   static const _searchesKey = 'aura.searches.v1';
+  static const _publicProviderUrlKey = 'aura.provider.public_url.v1';
+  static const _connectCountryKey = 'aura.connect.country.v1';
+  static const _connectCategoryKey = 'aura.connect.category.v1';
+
+  /// Stores a non-secret public M3U playlist URL so users are not sent back to
+  /// the Connect screen on platforms where the OS keyring is unavailable.
+  String? readPublicProviderUrl() => _prefs.getString(_publicProviderUrlKey);
+
+  Future<void> writePublicProviderUrl(String url) =>
+      _prefs.setString(_publicProviderUrlKey, url);
+
+  Future<void> clearPublicProviderUrl() => _prefs.remove(_publicProviderUrlKey);
+
+  String readConnectCountry() => _prefs.getString(_connectCountryKey) ?? 'in';
+
+  Future<void> writeConnectCountry(String country) =>
+      _prefs.setString(_connectCountryKey, country);
+
+  String? readConnectCategory() => _prefs.getString(_connectCategoryKey);
+
+  Future<void> writeConnectCategory(String? category) =>
+      category == null || category.isEmpty
+      ? _prefs.remove(_connectCategoryKey)
+      : _prefs.setString(_connectCategoryKey, category);
 
   List<String> readFavorites() =>
       _prefs.getStringList(_favoritesKey) ?? const [];

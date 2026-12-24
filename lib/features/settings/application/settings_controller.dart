@@ -5,13 +5,17 @@ import '../../../core/logging/app_logger.dart';
 import '../../../core/theme/app_palette.dart';
 import '../domain/app_settings.dart';
 
+final settingsProvider = NotifierProvider<SettingsController, AppSettings>(
+  SettingsController.new,
+);
+
 class SettingsController extends Notifier<AppSettings> {
   static const _logger = AppLogger('settings');
 
   @override
   AppSettings build() {
     return AppSettings.fromJson(
-      ref.read(appPreferencesProvider).readSettings(),
+      ref.watch(appPreferencesProvider).readSettings(),
     );
   }
 

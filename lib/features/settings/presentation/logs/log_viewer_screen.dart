@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/app_info.dart';
-import '../../../../core/di/providers.dart';
+import '../../application/settings_controller.dart';
 import '../../../../core/logging/app_log.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';

@@ -101,6 +101,22 @@ void main() {
     });
   });
 
+  test('buffered digits are dropped when the player closes', () {
+    fakeAsync((async) {
+      final container = ProviderContainer();
+      final sub = container.listen(playerOverlayProvider, (_, _) {});
+      final controller = container.read(playerOverlayProvider.notifier);
+      final typed = <int>[];
+
+      controller.addDigit('1', onComplete: typed.add);
+      sub.close();
+      container.dispose();
+      async.elapse(const Duration(milliseconds: 2000));
+
+      expect(typed, isEmpty);
+    });
+  });
+
   test('digit entry is capped at four characters', () {
     fakeAsync((async) {
       final container = ProviderContainer();

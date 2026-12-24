@@ -75,7 +75,9 @@ Future<void> main() async {
             ? 'television'
             : deviceProfile.isTablet
             ? 'tablet'
-            : 'phone'} layout',
+            : deviceProfile.isMobile
+            ? 'phone'
+            : 'desktop'} layout',
   );
 
   runApp(

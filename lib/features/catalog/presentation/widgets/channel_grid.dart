@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/di/providers.dart';
+import '../../../settings/application/settings_controller.dart';
 import '../../../../core/navigation/playback_navigation.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
@@ -67,6 +67,7 @@ class ChannelGrid extends ConsumerWidget {
         final columns = layout.gridColumnsFor(available, minTile);
         return GridView.builder(
           padding: resolvedPadding,
+          clipBehavior: Clip.none,
           scrollCacheExtent: const ScrollCacheExtent.pixels(640),
           physics: const AlwaysScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

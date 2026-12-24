@@ -22,9 +22,11 @@ class FocusableCard extends StatefulWidget {
     this.scale = 1.012,
     this.focusNode,
     this.semanticLabel,
+    this.semanticToggled,
     this.enabled = true,
     this.focusBorderColor,
     this.showIdleBorder = true,
+    this.showFocusRing = true,
   });
 
   final Widget child;
@@ -35,14 +37,19 @@ class FocusableCard extends StatefulWidget {
   final double scale;
   final FocusNode? focusNode;
   final String? semanticLabel;
+  final bool? semanticToggled;
   final bool enabled;
 
-  /// Border colour when focused. Defaults to the amber tally accent.
+  /// Border colour when focused. Defaults to the active palette primary.
   final Color? focusBorderColor;
 
   /// Whether a faint hairline is drawn while unfocused. Disable for items
   /// inside a navigation bar where the bar itself provides the surface.
   final bool showIdleBorder;
+
+  /// Whether to paint the outer focus border & glow on keyboard/D-pad focus.
+  /// Disable for controls that already render their own selected state.
+  final bool showFocusRing;
 
   @override
   State<FocusableCard> createState() => _FocusableCardState();
@@ -55,12 +62,23 @@ class _FocusableCardState extends State<FocusableCard> {
   bool _focused = false;
   bool _hovered = false;
   bool _pressed = false;
+  bool _pointerFocus = false;
 
   @override
   void initState() {
     super.initState();
     _ownsNode = widget.focusNode == null;
     _node.addListener(_handleFocus);
+    FocusManager.instance.addHighlightModeListener(_handleHighlightMode);
+  }
+
+  void _handleHighlightMode(FocusHighlightMode mode) {
+    if (!mounted) return;
+    if (mode == FocusHighlightMode.traditional) {
+      if (_pointerFocus) setState(() => _pointerFocus = false);
+    } else if (_focused) {
+      setState(() {});
+    }
   }
 
   @override
@@ -79,9 +97,12 @@ class _FocusableCardState extends State<FocusableCard> {
     if (!mounted) return;
     final focused = _node.hasFocus;
     if (focused == _focused) return;
-    setState(() => _focused = focused);
+    setState(() {
+      _focused = focused;
+      if (!focused) _pointerFocus = false;
+    });
     widget.onFocusChange?.call(focused);
-    if (focused) {
+    if (focused && !_pointerFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_node.hasFocus) return;
         final position = context.findRenderObject();
@@ -121,6 +142,7 @@ class _FocusableCardState extends State<FocusableCard> {
 
   @override
   void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_handleHighlightMode);
     _node.removeListener(_handleFocus);
     if (_ownsNode) _node.dispose();
     super.dispose();
@@ -129,11 +151,15 @@ class _FocusableCardState extends State<FocusableCard> {
   @override
   Widget build(BuildContext context) {
     final interactive = widget.enabled && widget.onSelect != null;
-    final highlighted = _focused;
+    final traditionalFocus =
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final highlighted =
+        widget.showFocusRing && _focused && !_pointerFocus && traditionalFocus;
     final primaryColor =
         widget.focusBorderColor ?? Theme.of(context).colorScheme.primary;
     return Semantics(
       button: interactive,
+      toggled: widget.semanticToggled,
       label: widget.semanticLabel,
       child: Focus(
         focusNode: _node,
@@ -149,7 +175,14 @@ class _FocusableCardState extends State<FocusableCard> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (_) {
-              if (interactive) setState(() => _pressed = true);
+              if (!interactive) return;
+              setState(() {
+                _pressed = true;
+                _pointerFocus = true;
+              });
+              // Keep keyboard/D-pad focus in sync with the last touched card
+              // so a hybrid pointer + keyboard session continues from here.
+              if (!_node.hasFocus) _node.requestFocus();
             },
             onTapUp: (_) => setState(() => _pressed = false),
             onTapCancel: () => setState(() => _pressed = false),
@@ -166,9 +199,9 @@ class _FocusableCardState extends State<FocusableCard> {
                   boxShadow: highlighted
                       ? [
                           BoxShadow(
-                            color: primaryColor.withValues(alpha: 0.24),
-                            blurRadius: 18,
-                            offset: const Offset(0, 4),
+                            color: primaryColor.withValues(alpha: 0.14),
+                            blurRadius: 10,
+                            offset: const Offset(0, 2),
                           ),
                         ]
                       : const [],
@@ -236,11 +269,12 @@ class _FocusableCardState extends State<FocusableCard> {
                               color: highlighted
                                   ? primaryColor
                                   : (_hovered && interactive
-                                        ? Colors.white.withValues(alpha: 0.12)
+                                        ? Colors.white.withValues(alpha: 0.18)
                                         : (widget.showIdleBorder
                                               ? AppColors.border
                                               : Colors.transparent)),
-                              width: highlighted ? 1.8 : 1,
+                              width: highlighted ? 2 : 1,
+                              strokeAlign: BorderSide.strokeAlignInside,
                             ),
                           ),
                         ),
