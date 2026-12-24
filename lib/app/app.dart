@@ -55,11 +55,14 @@ class _AurendaAppState extends ConsumerState<AurendaApp>
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final profile = ref.watch(deviceProfileProvider);
+    final palette = ref.watch(
+      settingsProvider.select((settings) => settings.palette),
+    );
     return MaterialApp.router(
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
       color: AppColors.background,
-      theme: AppTheme.dark(),
+      theme: AppTheme.dark(palette: palette),
       routerConfig: router,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('en'), Locale('hi'), Locale('es')],

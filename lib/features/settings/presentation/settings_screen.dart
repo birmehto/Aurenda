@@ -7,11 +7,14 @@ import '../../../core/config/app_info.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/theme/app_animator.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_layout.dart';
 import '../../../core/widgets/focusable_card.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/theme_palette_picker.dart';
 import '../../ads/application/ad_providers.dart';
 import '../../catalog/domain/entities/catalog.dart';
 import '../../settings/domain/app_settings.dart';
@@ -90,7 +93,7 @@ class SettingsScreen extends ConsumerWidget {
                   title: 'Settings',
                   subtitle: 'Provider, playback and device preferences.',
                   padding: EdgeInsets.only(bottom: Space.xl),
-                ),
+                ).appFadeIn(),
                 _ProviderCard(
                   session: session,
                   host: credentials?.displayHost ?? '',
@@ -101,7 +104,7 @@ class SettingsScreen extends ConsumerWidget {
                   onChange: () => context.openConnect(),
                   onUseDemo: null,
                   onDisconnect: isDemo ? null : () => _disconnect(context, ref),
-                ),
+                ).appFadeSlide(delay: const Duration(milliseconds: 40)),
                 const SizedBox(height: Space.xxl),
                 SettingsSection(
                   title: 'Playback',
@@ -139,6 +142,17 @@ class SettingsScreen extends ConsumerWidget {
                 SettingsSection(
                   title: 'Experience',
                   children: [
+                    SettingsStackedTile(
+                      title: 'Accent theme',
+                      subtitle: 'Choose the highlight color used across Aurenda (${settings.palette.label}).',
+                      icon: Icons.palette_outlined,
+                      child: ThemePalettePicker(
+                        selected: settings.palette,
+                        onSelected: ref
+                            .read(settingsProvider.notifier)
+                            .setPalette,
+                      ),
+                    ),
                     SettingsToggle(
                       title: 'Reduce motion',
                       subtitle: 'Stops the featured carousel and parallax animations.',
@@ -367,7 +381,9 @@ class _LogCountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = hasErrors ? AppColors.danger : AppColors.primary;
+    final color = hasErrors
+        ? AppColors.danger
+        : AppPaletteTheme.of(context).primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(

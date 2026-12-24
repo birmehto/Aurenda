@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/config/public_playlists.dart';
 import '../../../../core/di/providers.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/ambient_backdrop.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/brand_mark.dart';
+import '../../../../core/widgets/theme_palette_picker.dart';
 import '../../application/connect_form_controller.dart';
 import 'connect_widgets.dart';
 import 'option_sheet.dart';
@@ -166,82 +169,100 @@ class ConnectScreen extends ConsumerWidget {
         const SizedBox(height: Space.lg),
         _FootNote(isPublic: form.isPublic),
         const SizedBox(height: Space.sm),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => context.openLogs(),
-            icon: const Icon(Icons.receipt_long_outlined, size: 15),
-            label: const Text('Diagnostics log'),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.textFaint,
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              textStyle: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+        Row(
+          children: [
+            TextButton.icon(
+              onPressed: () => context.openLogs(),
+              icon: const Icon(Icons.receipt_long_outlined, size: 15),
+              label: const Text('Diagnostics log'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textFaint,
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                textStyle: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-          ),
+            const Spacer(),
+            ThemePalettePicker(
+              selected: ref.watch(
+                settingsProvider.select((s) => s.palette),
+              ),
+              compact: true,
+              onSelected: ref.read(settingsProvider.notifier).setPalette,
+            ),
+          ],
         ),
       ],
     );
 
     return AmbientBackdrop(
-      intensity: 1.35,
+      intensity: 1.0,
       animate: !ref.watch(
         settingsProvider.select((settings) => settings.reduceMotion),
       ),
       child: Scaffold(
         body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(layout.gutter),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: splitLayout ? 1020 : 520),
-                child: Container(
-                  padding: splitLayout ? null : const EdgeInsets.all(Space.xl),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF12151A), Color(0xFF0A0C10)],
+          child: splitLayout
+              ? Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Container(
+                        height: double.infinity,
+                        decoration: BoxDecoration(
+                          gradient: AppPaletteTheme.of(context).railSheen,
+                          border: const Border(
+                            right: BorderSide(color: AppColors.border),
+                          ),
+                        ),
+                        child: Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Space.huge,
+                              vertical: Space.xxl,
+                            ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 440),
+                              child: const ConnectPitch().appHeroReveal(),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(Radii.xxl),
-                    border: Border.all(color: AppColors.borderStrong),
-                    boxShadow: Elevation.floating,
+                    Expanded(
+                      flex: 6,
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Space.huge,
+                            vertical: Space.xxl,
+                          ),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 460),
+                            child: body.appFadeSlide(
+                              delay: const Duration(milliseconds: 90),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: layout.gutter,
+                      vertical: Space.xl,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: body.appFadeSlide(),
+                    ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: splitLayout
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 5,
-                              child: Container(
-                                padding: const EdgeInsets.all(Space.xxxl),
-                                decoration: const BoxDecoration(
-                                  gradient: AppColors.railSheen,
-                                  border: Border(
-                                    right: BorderSide(color: AppColors.border),
-                                  ),
-                                ),
-                                child: const ConnectPitch(),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 6,
-                              child: Padding(
-                                padding: const EdgeInsets.all(Space.xxxl),
-                                child: body,
-                              ),
-                            ),
-                          ],
-                        )
-                      : body,
                 ),
-              ),
-            ),
-          ),
         ),
       ),
     );

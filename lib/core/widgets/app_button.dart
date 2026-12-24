@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 import 'focusable_card.dart';
 
@@ -27,11 +28,12 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     final enabled = onPressed != null;
     final foreground = !enabled
         ? AppColors.textMuted
         : primary
-        ? AppColors.onPaper
+        ? palette.onButton
         : AppColors.textPrimary;
 
     final content = Row(
@@ -63,7 +65,7 @@ class AppButton extends StatelessWidget {
       scale: 1.03,
       semanticLabel: label,
       enabled: enabled,
-      focusBorderColor: primary && enabled ? AppColors.onPaper : null,
+      focusBorderColor: primary && enabled ? palette.primaryBright : null,
       child: AnimatedContainer(
         duration: Motion.base,
         curve: Motion.emphasized,
@@ -72,7 +74,7 @@ class AppButton extends StatelessWidget {
           gradient: !enabled
               ? null
               : primary
-              ? AppColors.paperGradient
+              ? palette.buttonGradient
               : AppColors.surfaceLift,
           color: !enabled ? AppColors.surfaceHigh : null,
           borderRadius: BorderRadius.circular(Radii.md),
@@ -82,9 +84,9 @@ class AppButton extends StatelessWidget {
           boxShadow: primary && enabled
               ? [
                   BoxShadow(
-                    color: AppColors.paper.withValues(alpha: 0.14),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
+                    color: palette.button.withValues(alpha: 0.18),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
                   ),
                 ]
               : null,

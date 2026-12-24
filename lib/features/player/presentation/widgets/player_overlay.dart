@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
-import '../../../../core/widgets/app_states.dart';
 import '../../../catalog/domain/entities/channel.dart';
 
 class PlayerTopBar extends StatelessWidget {
@@ -16,35 +18,36 @@ class PlayerTopBar extends StatelessWidget {
     required this.channel,
     required this.categoryName,
     required this.isFavorite,
-    required this.aspectLabel,
-    required this.resolution,
+    required this.queueIndex,
+    required this.queueLength,
     required this.onBack,
     required this.onToggleFavorite,
-    required this.onTracks,
-    required this.onCycleAspect,
-    this.showGuide,
+    required this.onToggleLock,
     this.compact = false,
   });
 
   final Channel channel;
   final String categoryName;
   final bool isFavorite;
-  final String aspectLabel;
-  final String? resolution;
+  final int queueIndex;
+  final int queueLength;
   final VoidCallback onBack;
   final VoidCallback onToggleFavorite;
-  final VoidCallback onTracks;
-  final VoidCallback onCycleAspect;
-  final VoidCallback? showGuide;
+  final VoidCallback onToggleLock;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final subtitle = [
+      categoryName,
+      if (queueLength > 1) '${queueIndex + 1} / $queueLength',
+    ].join('  ·  ');
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        Space.lg,
+      padding: EdgeInsets.fromLTRB(
+        compact ? Space.md : Space.xl,
         Space.md,
-        Space.lg,
+        compact ? Space.md : Space.xl,
         Space.xxl,
       ),
       decoration: BoxDecoration(
@@ -67,16 +70,17 @@ class PlayerTopBar extends StatelessWidget {
             ChannelLogo(
               name: channel.name,
               logoUrl: channel.logoUrl,
-              size: 42,
+              size: 40,
               showPlate: channel.hasLogo,
             ),
             const SizedBox(width: Space.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
+                    duration: AppAnimator.duration(context, AppAnimator.normal),
                     child: Text(
                       channel.name,
                       key: ValueKey(channel.id),
@@ -92,7 +96,7 @@ class PlayerTopBar extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          categoryName,
+                          subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall,
@@ -103,11 +107,22 @@ class PlayerTopBar extends StatelessWidget {
                 ],
               ),
             ),
+            if (!compact) ...[
+              const _PlayerClock(),
+              const SizedBox(width: Space.md),
+            ],
+            FocusIconButton(
+              icon: Icons.lock_outline_rounded,
+              tooltip: 'Lock controls',
+              onPressed: onToggleLock,
+            ),
+            const SizedBox(width: Space.sm),
             FocusIconButton(
               icon: isFavorite
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
               tooltip: isFavorite ? 'Remove favourite' : 'Add favourite',
+              iconColor: isFavorite ? AppPaletteTheme.of(context).primaryBright : null,
               onPressed: onToggleFavorite,
             ),
           ],
@@ -124,17 +139,21 @@ class PlayerBottomBar extends StatelessWidget {
     required this.categoryName,
     required this.isPlaying,
     required this.isBuffering,
+    required this.isMuted,
     required this.aspectLabel,
+    required this.playbackRate,
     required this.resolution,
+    required this.canTryBackup,
     required this.playFocusNode,
     required this.onTogglePlay,
     required this.onPrevious,
     required this.onNext,
+    required this.onToggleMute,
     required this.onGuide,
     required this.onTracks,
-    required this.isFavorite,
-    required this.onToggleFavorite,
+    required this.onSpeed,
     required this.onCycleAspect,
+    required this.onTryBackup,
     required this.compact,
     this.hintLabel,
   });
@@ -143,17 +162,21 @@ class PlayerBottomBar extends StatelessWidget {
   final String categoryName;
   final bool isPlaying;
   final bool isBuffering;
+  final bool isMuted;
   final String aspectLabel;
+  final double playbackRate;
   final String? resolution;
+  final bool canTryBackup;
   final FocusNode playFocusNode;
   final VoidCallback onTogglePlay;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+  final VoidCallback onToggleMute;
   final VoidCallback onGuide;
   final VoidCallback onTracks;
-  final bool isFavorite;
-  final VoidCallback onToggleFavorite;
+  final VoidCallback onSpeed;
   final VoidCallback onCycleAspect;
+  final VoidCallback onTryBackup;
   final bool compact;
   final String? hintLabel;
 
@@ -162,6 +185,8 @@ class PlayerBottomBar extends StatelessWidget {
     final theme = Theme.of(context);
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
+    final hasCustomSpeed = (playbackRate - 1.0).abs() > 0.01;
+
     final transport = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -188,26 +213,66 @@ class PlayerBottomBar extends StatelessWidget {
       ],
     );
 
-    final info = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final info = Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Row(
-          children: [
-            MetaChip(label: categoryName, icon: Icons.live_tv_rounded),
-            if (channel.number != null) ...[
-              const SizedBox(width: 6),
-              MetaChip(label: 'CH ${channel.number}', icon: Icons.tag_rounded),
-            ],
-            if (resolution != null) ...[
-              const SizedBox(width: 6),
-              MetaChip(label: resolution!, icon: Icons.hd_outlined),
-            ],
-          ],
-        ),
+        MetaChip(label: categoryName, icon: Icons.live_tv_rounded),
+        if (channel.number != null)
+          MetaChip(label: 'CH ${channel.number}', icon: Icons.tag_rounded),
+        if (resolution != null)
+          MetaChip(label: resolution!, icon: Icons.hd_outlined),
+        if (hasCustomSpeed)
+          MetaChip(label: '$playbackRate×', icon: Icons.speed_rounded),
+        if (canTryBackup)
+          FocusableCard(
+            onSelect: onTryBackup,
+            borderRadius: Radii.pill,
+            scale: 1.03,
+            semanticLabel: 'Switch to backup stream',
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppPaletteTheme.of(context).primary.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(Radii.pill),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.35),
+                ),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.swap_horiz_rounded,
+                    size: 13,
+                    color: AppColors.primaryBright,
+                  ),
+                  SizedBox(width: 4),
+                  Text(
+                    'Backup stream',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryBright,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
 
     final tools = <Widget>[
+      FocusIconButton(
+        icon: isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+        tooltip: isMuted ? 'Unmute' : 'Mute',
+        iconColor: isMuted ? AppPaletteTheme.of(context).primaryBright : null,
+        onPressed: onToggleMute,
+      ),
+      const SizedBox(width: Space.sm),
       FocusIconButton(
         icon: Icons.list_rounded,
         tooltip: 'Channel guide',
@@ -220,32 +285,25 @@ class PlayerBottomBar extends StatelessWidget {
         onPressed: onTracks,
       ),
       const SizedBox(width: Space.sm),
-      FocusableCard(
-        onSelect: onCycleAspect,
-        borderRadius: Radii.pill,
-        scale: 1.04,
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.42),
-            borderRadius: BorderRadius.circular(Radii.pill),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-          ),
-          child: Text(
-            aspectLabel,
-            style: theme.textTheme.labelLarge?.copyWith(fontSize: 12),
-          ),
-        ),
+      FocusIconButton(
+        icon: Icons.speed_rounded,
+        tooltip: 'Playback speed',
+        iconColor: hasCustomSpeed ? AppPaletteTheme.of(context).primaryBright : null,
+        onPressed: onSpeed,
+      ),
+      const SizedBox(width: Space.sm),
+      _PillButton(
+        label: aspectLabel,
+        tooltip: 'Aspect ratio',
+        onPressed: onCycleAspect,
       ),
     ];
 
     return Container(
       padding: EdgeInsets.fromLTRB(
-        compact ? Space.lg : Space.xxl,
+        compact ? Space.md : Space.xxl,
         Space.xxl,
-        compact ? Space.lg : Space.xxl,
+        compact ? Space.md : Space.xxl,
         Space.lg,
       ),
       decoration: BoxDecoration(
@@ -267,7 +325,7 @@ class PlayerBottomBar extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(
             Space.lg,
-            Space.lg,
+            Space.md,
             Space.lg,
             Space.md,
           ),
@@ -277,7 +335,7 @@ class PlayerBottomBar extends StatelessWidget {
                 : const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xF215181E), Color(0xF20A0C10)],
+                    colors: [Color(0xF2131A26), Color(0xF2070B12)],
                   ),
             color: landscape ? Colors.transparent : null,
             borderRadius: BorderRadius.circular(Radii.lg),
@@ -290,26 +348,252 @@ class PlayerBottomBar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               info,
-              const SizedBox(height: Space.lg),
+              const SizedBox(height: Space.md),
               if (compact) ...[
                 Center(child: transport),
                 const SizedBox(height: Space.md),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: tools,
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: tools),
                 ),
               ] else
                 Row(children: [transport, const Spacer(), ...tools]),
               if (!compact) ...[
                 const SizedBox(height: Space.sm),
                 Text(
-                  hintLabel ?? 'Use ◀ ▶ to switch channels',
+                  hintLabel ??
+                      'Double-tap sides or press ◀ ▶ to switch channels  ·  Swipe right edge for volume',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: AppColors.textFaint,
+                    letterSpacing: 0.2,
                   ),
                 ),
               ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PillButton extends StatelessWidget {
+  const _PillButton({
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: FocusableCard(
+        onSelect: onPressed,
+        borderRadius: Radii.pill,
+        scale: 1.04,
+        semanticLabel: '$tooltip: $label',
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.42),
+            borderRadius: BorderRadius.circular(Radii.pill),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          ),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontSize: 12,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class LockedControlsPill extends StatelessWidget {
+  const LockedControlsPill({super.key, required this.onUnlock});
+
+  final VoidCallback onUnlock;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.xl),
+          child: FocusableCard(
+            onSelect: onUnlock,
+            borderRadius: Radii.pill,
+            scale: 1.04,
+            semanticLabel: 'Unlock player controls',
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceElevated.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(Radii.pill),
+                border: Border.all(
+                  color: AppPaletteTheme.of(context).primary.withValues(alpha: 0.45),
+                ),
+                boxShadow: Elevation.card,
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.lock_rounded,
+                    size: 16,
+                    color: AppColors.primaryBright,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Locked  ·  Tap to unlock',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class PlayerVolumeHud extends StatelessWidget {
+  const PlayerVolumeHud({super.key, required this.volume});
+
+  final double volume;
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = (volume / 100).clamp(0.0, 1.0);
+    final icon = normalized <= 0
+        ? Icons.volume_off_rounded
+        : normalized < 0.5
+        ? Icons.volume_down_rounded
+        : Icons.volume_up_rounded;
+    return IgnorePointer(
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(right: Space.xl),
+            child: Container(
+              width: 44,
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(Radii.pill),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18, color: AppColors.textPrimary),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 92,
+                    width: 4,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      child: Stack(
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          Container(color: Colors.white.withValues(alpha: 0.16)),
+                          FractionallySizedBox(
+                            heightFactor: normalized,
+                            child: Container(color: AppPaletteTheme.of(context).primaryBright),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${volume.round()}',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class PlayerDoubleTapHud extends StatelessWidget {
+  const PlayerDoubleTapHud({super.key, required this.forward});
+
+  final bool forward;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Align(
+        alignment: forward ? Alignment.centerRight : Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.xxxl),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(Radii.pill),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!forward) ...[
+                  const Icon(
+                    Icons.skip_previous_rounded,
+                    size: 20,
+                    color: AppColors.primaryBright,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  forward ? 'Next channel' : 'Previous channel',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                if (forward) ...[
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.skip_next_rounded,
+                    size: 20,
+                    color: AppColors.primaryBright,
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -343,15 +627,19 @@ class _TransportButton extends StatelessWidget {
       borderRadius: size / 2,
       scale: 1.07,
       semanticLabel: tooltip,
-      focusBorderColor: primary ? AppColors.paper : null,
+      focusBorderColor: primary
+          ? AppPaletteTheme.of(context).primaryBright
+          : null,
       child: AnimatedContainer(
-        duration: Motion.base,
-        curve: Motion.emphasized,
+        duration: AppAnimator.normal,
+        curve: AppAnimator.emphasized,
         width: size,
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          gradient: primary ? AppColors.paperGradient : null,
+          gradient: primary
+              ? AppPaletteTheme.of(context).buttonGradient
+              : null,
           color: primary ? null : Colors.black.withValues(alpha: 0.45),
           shape: BoxShape.circle,
           border: Border.all(
@@ -360,8 +648,10 @@ class _TransportButton extends StatelessWidget {
           boxShadow: primary
               ? [
                   BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.35),
-                    blurRadius: 26,
+                    color: AppPaletteTheme.of(
+                      context,
+                    ).primary.withValues(alpha: 0.32),
+                    blurRadius: 22,
                     spreadRadius: 1,
                   ),
                   ...Elevation.card,
@@ -374,13 +664,17 @@ class _TransportButton extends StatelessWidget {
                 height: size * 0.34,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: primary ? AppColors.onPaper : Colors.white,
+                  color: primary
+                      ? AppPaletteTheme.of(context).onButton
+                      : Colors.white,
                 ),
               )
             : Icon(
                 icon,
                 size: primary ? 32 : 24,
-                color: primary ? AppColors.onPaper : Colors.white,
+                color: primary
+                    ? AppPaletteTheme.of(context).onButton
+                    : Colors.white,
               ),
       ),
     );
@@ -432,7 +726,7 @@ class _TuningRingState extends State<_TuningRing>
                 ],
               ),
             ),
-            SizedBox(
+            const SizedBox(
               width: 136,
               height: 136,
               child: CircularProgressIndicator(
@@ -465,8 +759,8 @@ class PlayerLoadingOverlay extends StatelessWidget {
     return Center(
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
+        duration: AppAnimator.duration(context, AppAnimator.slow),
+        curve: AppAnimator.standard,
         builder: (context, value, child) => Opacity(
           opacity: value,
           child: Transform.scale(scale: 0.96 + (0.04 * value), child: child),
@@ -476,8 +770,6 @@ class PlayerLoadingOverlay extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // The ring is drawn just outside the plate so both stay legible
-              // whatever the channel artwork looks like.
               SizedBox(
                 width: 136,
                 height: 136,
@@ -631,7 +923,7 @@ class PlayerErrorOverlay extends StatelessWidget {
                 ),
               ],
             ),
-          ),
+          ).appScaleIn(begin: 0.94),
         ),
       ),
     );
@@ -661,7 +953,7 @@ class ZapToast extends StatelessWidget {
               color: AppColors.surfaceHigh.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(Radii.lg),
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.3),
+                color: AppPaletteTheme.of(context).primary.withValues(alpha: 0.3),
               ),
               boxShadow: [
                 BoxShadow(

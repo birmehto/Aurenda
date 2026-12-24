@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 import 'app_button.dart';
 
@@ -109,15 +110,14 @@ class EmptyState extends StatelessWidget {
               width: compact ? 48 : 56,
               height: compact ? 48 : 56,
               decoration: BoxDecoration(
-                gradient: AppColors.surfaceLift,
+                color: AppColors.surfaceElevated,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.borderStrong),
-                boxShadow: Elevation.signalGlow,
               ),
               child: Icon(
                 icon,
                 size: compact ? 21 : 24,
-                color: AppColors.primaryBright,
+                color: AppPaletteTheme.of(context).primaryBright,
               ),
             ),
             SizedBox(height: compact ? Space.md : Space.lg),

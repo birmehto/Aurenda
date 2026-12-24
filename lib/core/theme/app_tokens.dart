@@ -59,19 +59,19 @@ abstract final class Elevation {
     BoxShadow(color: Color(0x99000000), blurRadius: 34, offset: Offset(0, 14)),
   ];
 
-  /// A soft amber aura that follows focus. Kept wide and low-alpha so it reads
-  /// as light on the surface rather than a neon outline.
+  /// A soft azure aura that follows focus. Kept wide and low-alpha so it reads
+  /// as crisp light on the surface rather than a loud neon outline.
   static const List<BoxShadow> focusGlow = [
     BoxShadow(
-      color: Color(0x3DF5B454),
-      blurRadius: 30,
+      color: Color(0x384F8EFF),
+      blurRadius: 28,
       spreadRadius: 1,
       offset: Offset(0, 6),
     ),
   ];
 
   static const List<BoxShadow> signalGlow = [
-    BoxShadow(color: Color(0x33F5B454), blurRadius: 22, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x2E3B82F6), blurRadius: 20, offset: Offset(0, 6)),
   ];
 
   static const List<BoxShadow> floating = [

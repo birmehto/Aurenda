@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/theme/app_palette.dart';
 import '../domain/app_settings.dart';
 
 class SettingsController extends Notifier<AppSettings> {
@@ -29,6 +30,8 @@ class SettingsController extends Notifier<AppSettings> {
         'wake lock ${settings.keepScreenAwake ? 'on' : 'off'}',
       if (previous.gridDensity != settings.gridDensity)
         'grid ${settings.gridDensity.name}',
+      if (previous.palette != settings.palette)
+        'theme ${settings.palette.name}',
     ];
     if (changes.isNotEmpty) {
       _logger.info('Preferences updated', detail: changes.join(' · '));
@@ -44,4 +47,6 @@ class SettingsController extends Notifier<AppSettings> {
       update(state.copyWith(keepScreenAwake: value));
   void setGridDensity(GridDensity density) =>
       update(state.copyWith(gridDensity: density));
+  void setPalette(AppPalette palette) =>
+      update(state.copyWith(palette: palette));
 }

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +10,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../../../core/di/providers.dart';
 import '../../../../core/logging/app_logger.dart';
-import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../catalog/domain/entities/channel.dart';
@@ -77,15 +79,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   PlayerOverlayController get _overlay =>
       ref.read(playerOverlayProvider.notifier);
 
+  bool get _isMobilePlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    // Live video belongs in landscape on both phone and TV.
-    SystemChrome.setPreferredOrientations(const [
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+    if (_isMobilePlatform) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      // Live video belongs in landscape on both phone and TV.
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    }
     _settings = ref.read(settingsProvider);
     final repository = ref.read(catalogRepositoryProvider);
     final request = widget.request;
@@ -149,9 +158,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
     final key = event.logicalKey;
 
+    if (key == LogicalKeyboardKey.keyM) {
+      controller.toggleMute();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.keyL) {
+      _overlay.toggleLock();
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.mediaPlayPause ||
         key == LogicalKeyboardKey.mediaPlay) {
       controller.togglePlayback();
+      return KeyEventResult.handled;
+    }
+    if (ref.read(playerOverlayProvider).controlsLocked) {
+      _overlay.showControls();
       return KeyEventResult.handled;
     }
     // While the chrome is up, buttons own the arrow keys.
@@ -215,6 +236,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _overlay.rescheduleHide();
   }
 
+  Future<void> _openSpeed() async {
+    final controller = _controller;
+    if (controller == null) return;
+    _logger.debug('Playback speed picker opened');
+    _overlay.cancelHide();
+    await showSpeedSelection(context, controller);
+    if (!mounted) return;
+    _overlay.rescheduleHide();
+  }
+
   /// Hands the screen back to the app: audio stops, chrome returns and the
   /// device rotates upright again before the player is gone.
   Future<void> _exit() async {
@@ -243,6 +274,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// the app runs in. Called on the way out and again from [dispose] so an
   /// interrupted pop cannot leave the shell stuck in landscape.
   Future<void> _restoreChrome() async {
+    if (!_isMobilePlatform) return;
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     await SystemChrome.setPreferredOrientations(
       _isTelevision
@@ -307,6 +339,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               onExit: _exit,
               onOpenGuide: _openGuide,
               onOpenTracks: _openTracks,
+              onOpenSpeed: _openSpeed,
             ),
           ),
         ),
@@ -315,8 +348,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 }
 
-/// The painted player: video, loading, error and the chrome overlays.
-class _PlayerBody extends ConsumerWidget {
+/// The painted player: video, gestures, loading, error and the chrome overlays.
+class _PlayerBody extends ConsumerStatefulWidget {
   const _PlayerBody({
     required this.controller,
     required this.overlay,
@@ -325,6 +358,7 @@ class _PlayerBody extends ConsumerWidget {
     required this.onExit,
     required this.onOpenGuide,
     required this.onOpenTracks,
+    required this.onOpenSpeed,
     required this.request,
   });
 
@@ -336,152 +370,243 @@ class _PlayerBody extends ConsumerWidget {
   final VoidCallback onExit;
   final VoidCallback onOpenGuide;
   final VoidCallback onOpenTracks;
+  final VoidCallback onOpenSpeed;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PlayerBody> createState() => _PlayerBodyState();
+}
+
+class _PlayerBodyState extends ConsumerState<_PlayerBody> {
+  Timer? _volumeHudTimer;
+  Timer? _doubleTapTimer;
+  bool _showVolumeHud = false;
+  bool? _doubleTapForward;
+
+  @override
+  void dispose() {
+    _volumeHudTimer?.cancel();
+    _doubleTapTimer?.cancel();
+    super.dispose();
+  }
+
+  void _triggerDoubleTap(TapDownDetails details, BoxConstraints constraints) {
+    if (widget.overlay.controlsLocked || !widget.controller.hasQueue) return;
+    final forward = details.localPosition.dx >= constraints.maxWidth / 2;
+    HapticFeedback.selectionClick();
+    if (forward) {
+      widget.controller.next();
+    } else {
+      widget.controller.previous();
+    }
+    setState(() => _doubleTapForward = forward);
+    _doubleTapTimer?.cancel();
+    _doubleTapTimer = Timer(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _doubleTapForward = null);
+    });
+  }
+
+  void _handleVolumeDrag(DragUpdateDetails details) {
+    if (widget.overlay.controlsLocked) return;
+    final delta = -(details.primaryDelta ?? 0) * 0.45;
+    if (delta == 0) return;
+    widget.controller.setVolume(widget.controller.volume + delta);
+    if (!_showVolumeHud) setState(() => _showVolumeHud = true);
+    _volumeHudTimer?.cancel();
+    _volumeHudTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _showVolumeHud = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final overlay = widget.overlay;
     final layout = AppLayout.of(context);
     final favorites = ref.watch(favoritesProvider);
     final catalog = ref.watch(catalogProvider).value;
     final channel = controller.current;
     final categoryName =
-        catalog?.categoryName(channel.categoryId) ?? request?.label ?? 'Live';
+        catalog?.categoryName(channel.categoryId) ??
+        widget.request?.label ??
+        'Live';
     final isFavorite = favorites.contains(channel.id);
     final showError = controller.errorMessage != null;
     final showLoading = controller.isLoading && !showError;
     final overlayController = ref.read(playerOverlayProvider.notifier);
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: overlayController.toggleControls,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              AnimatedOpacity(
-                opacity: controller.isVideoReady ? 1 : 0,
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOut,
-                child: RepaintBoundary(
-                  child: _VideoSurface(
-                    controller: controller.videoController,
-                    fit: controller.aspectMode.fit,
-                  ),
-                ),
-              ),
-              if (showLoading)
-                PlayerLoadingOverlay(
-                  channel: channel,
-                  tryingBackup: controller.isTryingBackup,
-                ),
-            ],
-          ),
-        ),
-        if (showError)
-          PlayerErrorOverlay(
-            channel: channel,
-            message: controller.errorMessage!,
-            retryFocusNode: retryFocusNode,
-            canTryBackup: controller.canTryBackup,
-            onRetry: controller.retry,
-            onNext: controller.next,
-            onBack: onExit,
-            canGoNext: controller.hasQueue,
-            onTryBackup: controller.tryBackupStream,
-          )
-        else
-          IgnorePointer(
-            ignoring: !overlay.controlsVisible,
-            child: AnimatedOpacity(
-              opacity: overlay.controlsVisible ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: Column(
-                children: [
-                  AnimatedSlide(
-                    offset: overlay.controlsVisible
-                        ? Offset.zero
-                        : const Offset(0, -0.08),
-                    duration: const Duration(milliseconds: 280),
-                    curve: Motion.emphasized,
-                    child: PlayerTopBar(
-                      channel: channel,
-                      categoryName: categoryName,
-                      isFavorite: isFavorite,
-                      aspectLabel: controller.aspectMode.label,
-                      resolution: controller.resolutionLabel,
-                      onBack: onExit,
-                      onToggleFavorite: () => ref
-                          .read(favoritesProvider.notifier)
-                          .toggle(channel.id),
-                      onTracks: onOpenTracks,
-                      onCycleAspect: controller.cycleAspect,
-                      showGuide: onOpenGuide,
-                      compact: layout.isCompact,
+    return LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: overlayController.toggleControls,
+            onDoubleTapDown: (details) =>
+                _triggerDoubleTap(details, constraints),
+            onDoubleTap: () {},
+            onVerticalDragUpdate: _handleVolumeDrag,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AnimatedOpacity(
+                  opacity: controller.isVideoReady ? 1 : 0,
+                  duration: AppAnimator.duration(context, AppAnimator.overlay),
+                  curve: AppAnimator.standard,
+                  child: RepaintBoundary(
+                    child: _VideoSurface(
+                      controller: controller.videoController,
+                      fit: controller.aspectMode.fit,
                     ),
                   ),
-                  const Spacer(),
-                  // While tuning in, the transport would fight the loading
-                  // block for attention; the top bar alone stays available.
-                  if (!showLoading)
+                ),
+                if (showLoading)
+                  PlayerLoadingOverlay(
+                    channel: channel,
+                    tryingBackup: controller.isTryingBackup,
+                  ),
+              ],
+            ),
+          ),
+          if (showError)
+            PlayerErrorOverlay(
+              channel: channel,
+              message: controller.errorMessage!,
+              retryFocusNode: widget.retryFocusNode,
+              canTryBackup: controller.canTryBackup,
+              onRetry: controller.retry,
+              onNext: controller.next,
+              onBack: widget.onExit,
+              canGoNext: controller.hasQueue,
+              onTryBackup: controller.tryBackupStream,
+            )
+          else if (overlay.controlsLocked)
+            IgnorePointer(
+              ignoring: !overlay.controlsVisible,
+              child: AnimatedOpacity(
+                opacity: overlay.controlsVisible ? 1 : 0,
+                duration: AppAnimator.duration(context, AppAnimator.normal),
+                child: LockedControlsPill(
+                  onUnlock: () {
+                    HapticFeedback.selectionClick();
+                    overlayController.toggleLock();
+                  },
+                ),
+              ),
+            )
+          else
+            IgnorePointer(
+              ignoring: !overlay.controlsVisible,
+              child: AnimatedOpacity(
+                opacity: overlay.controlsVisible ? 1 : 0,
+                duration: AppAnimator.duration(context, AppAnimator.normal),
+                child: Column(
+                  children: [
                     AnimatedSlide(
                       offset: overlay.controlsVisible
                           ? Offset.zero
-                          : const Offset(0, 0.1),
-                      duration: const Duration(milliseconds: 280),
-                      curve: Motion.emphasized,
-                      child: PlayerBottomBar(
+                          : const Offset(0, -0.08),
+                      duration: AppAnimator.duration(
+                        context,
+                        AppAnimator.overlay,
+                      ),
+                      curve: AppAnimator.emphasized,
+                      child: PlayerTopBar(
                         channel: channel,
                         categoryName: categoryName,
-                        isPlaying: controller.isPlaying,
-                        isBuffering: controller.isBuffering,
-                        aspectLabel: controller.aspectMode.label,
-                        resolution: controller.resolutionLabel,
-                        playFocusNode: playFocusNode,
-                        onTogglePlay: controller.togglePlayback,
-                        onPrevious: controller.previous,
-                        onNext: controller.next,
-                        onGuide: onOpenGuide,
-                        onTracks: onOpenTracks,
-                        onCycleAspect: controller.cycleAspect,
                         isFavorite: isFavorite,
+                        queueIndex: controller.index,
+                        queueLength: controller.queue.length,
+                        onBack: widget.onExit,
                         onToggleFavorite: () => ref
                             .read(favoritesProvider.notifier)
                             .toggle(channel.id),
+                        onToggleLock: () {
+                          HapticFeedback.selectionClick();
+                          overlayController.toggleLock();
+                        },
                         compact: layout.isCompact,
                       ),
                     ),
-                ],
+                    const Spacer(),
+                    if (!showLoading)
+                      AnimatedSlide(
+                        offset: overlay.controlsVisible
+                            ? Offset.zero
+                            : const Offset(0, 0.1),
+                        duration: AppAnimator.duration(
+                          context,
+                          AppAnimator.overlay,
+                        ),
+                        curve: AppAnimator.emphasized,
+                        child: PlayerBottomBar(
+                          channel: channel,
+                          categoryName: categoryName,
+                          isPlaying: controller.isPlaying,
+                          isBuffering: controller.isBuffering,
+                          isMuted: controller.isMuted,
+                          aspectLabel: controller.aspectMode.label,
+                          playbackRate: controller.playbackRate,
+                          resolution: controller.resolutionLabel,
+                          canTryBackup: controller.canTryBackup,
+                          playFocusNode: widget.playFocusNode,
+                          onTogglePlay: controller.togglePlayback,
+                          onPrevious: controller.previous,
+                          onNext: controller.next,
+                          onToggleMute: () {
+                            HapticFeedback.selectionClick();
+                            controller.toggleMute();
+                          },
+                          onGuide: widget.onOpenGuide,
+                          onTracks: widget.onOpenTracks,
+                          onSpeed: widget.onOpenSpeed,
+                          onCycleAspect: controller.cycleAspect,
+                          onTryBackup: controller.tryBackupStream,
+                          compact: layout.isCompact,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
+          AnimatedSwitcher(
+            duration: AppAnimator.duration(context, AppAnimator.fast),
+            transitionBuilder: AppAnimator.hudTransition,
+            child: _doubleTapForward == null
+                ? const SizedBox.shrink()
+                : PlayerDoubleTapHud(
+                    key: ValueKey(_doubleTapForward),
+                    forward: _doubleTapForward!,
+                  ),
           ),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          switchInCurve: Motion.emphasized,
-          switchOutCurve: Motion.exit,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.12),
-                end: Offset.zero,
-              ).animate(animation),
-              child: child,
-            ),
+          AnimatedSwitcher(
+            duration: AppAnimator.duration(context, AppAnimator.fast),
+            transitionBuilder: AppAnimator.hudTransition,
+            child: _showVolumeHud
+                ? PlayerVolumeHud(
+                    key: const ValueKey('vol-hud'),
+                    volume: controller.volume,
+                  )
+                : const SizedBox.shrink(),
           ),
-          child: overlay.zapChannel == null
-              ? const SizedBox.shrink()
-              : ZapToast(
-                  key: ValueKey(overlay.zapChannel!.id),
-                  channel: overlay.zapChannel!,
-                  categoryName:
-                      catalog?.categoryName(overlay.zapChannel!.categoryId) ??
-                      '',
-                ),
-        ),
-        if (overlay.digits.isNotEmpty)
-          ChannelDigitsOverlay(digits: overlay.digits),
-      ],
+          AnimatedSwitcher(
+            duration: AppAnimator.duration(context, AppAnimator.normal),
+            switchInCurve: AppAnimator.emphasized,
+            switchOutCurve: AppAnimator.exit,
+            transitionBuilder: AppAnimator.fadeSlideTransition,
+            child: overlay.zapChannel == null
+                ? const SizedBox.shrink()
+                : ZapToast(
+                    key: ValueKey(overlay.zapChannel!.id),
+                    channel: overlay.zapChannel!,
+                    categoryName:
+                        catalog?.categoryName(overlay.zapChannel!.categoryId) ??
+                        '',
+                  ),
+          ),
+          if (overlay.digits.isNotEmpty)
+            ChannelDigitsOverlay(digits: overlay.digits),
+        ],
+      ),
     );
   }
 }

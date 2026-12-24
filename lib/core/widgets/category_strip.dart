@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 import '../utils/app_layout.dart';
 import 'focusable_card.dart';
@@ -39,63 +40,62 @@ class CategoryStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     final layout = AppLayout.of(context);
+    final palette = AppPaletteTheme.of(context);
     final strip = ListView.separated(
       scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      padding: EdgeInsets.only(left: layout.gutter, right: layout.gutter / 2),
+      padding: EdgeInsets.symmetric(horizontal: layout.gutter),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(width: Space.lg),
+      separatorBuilder: (_, _) => const SizedBox(width: Space.sm),
       itemBuilder: (context, index) {
         final item = items[index];
         final selected = item.id == selectedId;
         return FocusableCard(
           onSelect: () => onSelect(item.id),
           borderRadius: Radii.pill,
-          scale: 1.04,
+          scale: 1.02,
           showIdleBorder: false,
           semanticLabel: '${item.label}, ${item.count} channels',
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 240),
+            duration: Motion.fast,
             curve: Motion.emphasized,
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 15),
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              gradient: selected ? AppColors.paperGradient : AppColors.chipIdle,
+              color: selected ? palette.button : AppColors.surfaceElevated,
               borderRadius: BorderRadius.circular(Radii.pill),
               border: Border.all(
-                color: selected ? Colors.transparent : AppColors.borderStrong,
+                color: selected ? Colors.transparent : AppColors.border,
               ),
-              boxShadow: selected ? Elevation.signalGlow : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
+                  duration: Motion.fast,
+                  curve: Motion.curve,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     letterSpacing: 0,
                     color: selected
-                        ? AppColors.onPaper
+                        ? palette.onButton
                         : AppColors.textSecondary,
                   ),
                   child: Text(item.label),
                 ),
-                const SizedBox(width: 7),
+                const SizedBox(width: 6),
                 AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
+                  duration: Motion.fast,
+                  curve: Motion.curve,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w600,
                     fontFeatures: const [FontFeature.tabularFigures()],
                     color: selected
-                        ? AppColors.onPaper.withValues(alpha: 0.66)
+                        ? palette.onButton.withValues(alpha: 0.72)
                         : AppColors.textFaint,
                   ),
                   child: Text('${item.count}'),
@@ -108,21 +108,24 @@ class CategoryStrip extends StatelessWidget {
     );
 
     return SizedBox(
-      height: 52,
-      child: Center(
-        child: fadeTrailing
-            ? ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (bounds) => const LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [Colors.white, Colors.white, Colors.transparent],
-                  stops: [0, 0.94, 1],
-                ).createShader(bounds),
-                child: strip,
-              )
-            : strip,
-      ),
+      height: 44,
+      child: fadeTrailing
+          ? ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Colors.transparent,
+                  Colors.white,
+                  Colors.white,
+                  Colors.transparent,
+                ],
+                stops: [0, 0.025, 0.94, 1],
+              ).createShader(bounds),
+              child: strip,
+            )
+          : strip,
     );
   }
 }

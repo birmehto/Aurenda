@@ -107,6 +107,13 @@ class PlaybackController extends ChangeNotifier {
   SubtitleTrack? selectedSubtitle;
   AspectMode aspectMode = AspectMode.contain;
 
+  double volume = 100;
+  double _lastAudibleVolume = 100;
+  bool isMuted = false;
+  double playbackRate = 1.0;
+
+  static const List<double> supportedRates = [0.75, 1.0, 1.25, 1.5, 2.0];
+
   /// True when a specific embedded subtitle track is active. `auto`/`no` are
   /// the engine's synthetic "off" placeholders.
   bool get subtitlesEnabled {
@@ -118,6 +125,7 @@ class PlaybackController extends ChangeNotifier {
 
   Future<void> _playCurrent() async {
     final generation = ++_generation;
+    playbackRate = 1.0;
     _watchdog?.cancel();
     _errorCheck?.cancel();
     _headers = const {};
@@ -453,6 +461,48 @@ class PlaybackController extends ChangeNotifier {
         AspectMode.values[(aspectMode.index + 1) % AspectMode.values.length];
     _logger.info('Aspect mode changed', detail: aspectMode.label);
     _notify();
+  }
+
+  /// Sets engine output volume in the 0..100 range used by libmpv.
+  Future<void> setVolume(double next) async {
+    final clamped = next.clamp(0.0, 100.0);
+    volume = clamped;
+    if (clamped > 0) {
+      _lastAudibleVolume = clamped;
+      isMuted = false;
+    } else {
+      isMuted = true;
+    }
+    _notify();
+    try {
+      await _player.setVolume(clamped);
+    } catch (error) {
+      _logger.debug('Volume update failed', error);
+    }
+  }
+
+  /// Toggles mute while remembering the previous audible level.
+  Future<void> toggleMute() async {
+    if (isMuted || volume <= 0) {
+      await setVolume(_lastAudibleVolume > 0 ? _lastAudibleVolume : 100);
+    } else {
+      _lastAudibleVolume = volume;
+      await setVolume(0);
+    }
+    _logger.info(isMuted ? 'Audio muted' : 'Audio unmuted');
+  }
+
+  /// Adjusts playback speed for progressive/catch-up streams.
+  Future<void> setPlaybackRate(double rate) async {
+    final clamped = rate.clamp(0.5, 2.0);
+    playbackRate = clamped;
+    _notify();
+    try {
+      await _player.setRate(clamped);
+      _logger.info('Playback rate changed', detail: '${clamped}x');
+    } catch (error) {
+      _logger.debug('Playback rate update failed', error);
+    }
   }
 
   void _notify() {

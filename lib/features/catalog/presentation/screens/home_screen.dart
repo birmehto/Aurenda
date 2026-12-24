@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/providers.dart';
 import '../../../../core/navigation/playback_navigation.dart';
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -94,7 +96,7 @@ class _HomeContent extends ConsumerWidget {
       children: [
         Expanded(
           child: RefreshIndicator(
-            color: AppColors.primaryBright,
+            color: AppPaletteTheme.of(context).primaryBright,
             backgroundColor: AppColors.surfaceElevated,
             onRefresh: () => ref.read(catalogProvider.notifier).refresh(),
             child: Center(
@@ -111,31 +113,32 @@ class _HomeContent extends ConsumerWidget {
                         gutter,
                         Space.lg,
                       ),
-                      child: _HomeHeader(catalog: catalog, layout: layout),
-                    ),
-                    Appear(
-                      child: FeaturedHero(
-                        channels: featured,
+                      child: _HomeHeader(
                         catalog: catalog,
-                        reduceMotion: settings.reduceMotion,
-                        isFavorite: (channel) => favorites.contains(channel.id),
-                        onToggleFavorite: (channel) => ref
-                            .read(favoritesProvider.notifier)
-                            .toggle(channel.id),
-                        onSelect: (channel) => openChannel(
-                          context,
-                          ref,
-                          channel,
-                          featured,
-                          label: 'Featured',
-                        ),
-                        onBrowseCategory: (category) =>
-                            _openLive(context, ref, categoryId: category.id),
-                        resumeChannelId: historyChannels.isNotEmpty
-                            ? historyChannels.first.id
-                            : null,
-                      ),
+                        layout: layout,
+                      ).appFadeIn(),
                     ),
+                    FeaturedHero(
+                      channels: featured,
+                      catalog: catalog,
+                      reduceMotion: settings.reduceMotion,
+                      isFavorite: (channel) => favorites.contains(channel.id),
+                      onToggleFavorite: (channel) => ref
+                          .read(favoritesProvider.notifier)
+                          .toggle(channel.id),
+                      onSelect: (channel) => openChannel(
+                        context,
+                        ref,
+                        channel,
+                        featured,
+                        label: 'Featured',
+                      ),
+                      onBrowseCategory: (category) =>
+                          _openLive(context, ref, categoryId: category.id),
+                      resumeChannelId: historyChannels.isNotEmpty
+                          ? historyChannels.first.id
+                          : null,
+                    ).appHeroReveal(delay: const Duration(milliseconds: 50)),
                     const SizedBox(height: Space.xl),
                     Appear(
                       delay: const Duration(milliseconds: 80),
@@ -384,11 +387,11 @@ class _FavoritesPrompt extends StatelessWidget {
         final copy = Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 2),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
               child: Icon(
                 Icons.favorite_border_rounded,
-                color: AppColors.primaryBright,
+                color: AppPaletteTheme.of(context).primaryBright,
                 size: 19,
               ),
             ),

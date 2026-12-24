@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/providers.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
@@ -209,25 +210,21 @@ class SearchScreen extends ConsumerWidget {
                                   },
                                 ),
                         ),
-                      ),
+                      ).appFadeSlide(beginY: 0.04),
                     ),
                   ),
                 ),
                 Expanded(
                   child: AnimatedSwitcher(
-                    duration: Motion.slow,
-                    switchInCurve: Motion.emphasized,
-                    switchOutCurve: Motion.exit,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0, 0.02),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    ),
+                    duration: AppAnimator.duration(context, AppAnimator.slow),
+                    switchInCurve: AppAnimator.emphasized,
+                    switchOutCurve: AppAnimator.exit,
+                    transitionBuilder: (child, animation) =>
+                        AppAnimator.fadeSlideTransition(
+                          child,
+                          animation,
+                          offset: const Offset(0, 0.02),
+                        ),
                     layoutBuilder: (currentChild, previousChildren) => Stack(
                       alignment: Alignment.topLeft,
                       children: [...previousChildren, ?currentChild],

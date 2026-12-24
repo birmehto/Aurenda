@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/focusable_card.dart';
@@ -76,6 +78,7 @@ class SourceMethodTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     return FocusableCard(
       onSelect: onSelect,
       autofocus: autofocus,
@@ -87,14 +90,13 @@ class SourceMethodTab extends StatelessWidget {
         curve: Motion.emphasized,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          gradient: selected ? AppColors.chipIdle : AppColors.surfaceLift,
+          color: selected ? palette.primaryDeep : AppColors.surfaceElevated,
           borderRadius: BorderRadius.circular(Radii.sm),
           border: Border.all(
             color: selected
-                ? AppColors.primary.withValues(alpha: 0.55)
+                ? palette.primary.withValues(alpha: 0.7)
                 : AppColors.border,
           ),
-          boxShadow: selected ? Elevation.signalGlow : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -102,7 +104,7 @@ class SourceMethodTab extends StatelessWidget {
             Icon(
               icon,
               size: 16,
-              color: selected ? AppColors.primaryBright : AppColors.textMuted,
+              color: selected ? palette.primaryBright : AppColors.textMuted,
             ),
             const SizedBox(width: 7),
             Text(
@@ -248,13 +250,12 @@ class ConnectPitch extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  gradient: AppColors.signalGradient,
+                  gradient: AppPaletteTheme.of(context).signalGradient,
                   borderRadius: BorderRadius.circular(Radii.md),
-                  boxShadow: Elevation.signalGlow,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.live_tv_rounded,
-                  color: AppColors.onPaper,
+                  color: AppPaletteTheme.of(context).onButton,
                   size: 22,
                 ),
               ),
@@ -307,7 +308,7 @@ class ConnectPitch extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.xxl),
-        for (final point in points) ...[
+        for (var i = 0; i < points.length; i++) ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -318,21 +319,25 @@ class ConnectPitch extends StatelessWidget {
                   color: AppColors.surfaceHigh,
                   borderRadius: BorderRadius.circular(Radii.sm),
                 ),
-                child: Icon(point.$1, size: 16, color: AppColors.textSecondary),
+                child: Icon(
+                  points[i].$1,
+                  size: 16,
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(width: Space.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(point.$2, style: theme.textTheme.titleMedium),
+                    Text(points[i].$2, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
-                    Text(point.$3, style: theme.textTheme.bodySmall),
+                    Text(points[i].$3, style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
             ],
-          ),
+          ).appStagger(i + 2),
           const SizedBox(height: Space.lg),
         ],
       ],

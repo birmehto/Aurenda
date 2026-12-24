@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show compute;
 
 import '../../../../core/logging/app_logger.dart';
 import '../../../../core/network/api_exception.dart';
@@ -103,7 +104,9 @@ class M3uSource implements IptvSource, RefreshableSource {
           'That URL does not look like an M3U playlist.',
         );
       }
-      final parsed = parseM3uPlaylist(body);
+      final parsed = body.length > 32 * 1024
+          ? await compute(parseM3uPlaylist, body)
+          : parseM3uPlaylist(body);
       if (epoch == _cacheEpoch) _playlist = parsed;
       _logger.info(
         'M3U playlist parsed',

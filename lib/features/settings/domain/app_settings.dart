@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../../../core/theme/app_palette.dart';
+
 @immutable
 class AppSettings {
   const AppSettings({
@@ -8,6 +10,7 @@ class AppSettings {
     this.preferHls = true,
     this.keepScreenAwake = true,
     this.gridDensity = GridDensity.comfortable,
+    this.palette = AppPalette.azure,
   });
 
   final bool reduceMotion;
@@ -17,6 +20,7 @@ class AppSettings {
   final bool preferHls;
   final bool keepScreenAwake;
   final GridDensity gridDensity;
+  final AppPalette palette;
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
     reduceMotion: json['reduceMotion'] as bool? ?? false,
@@ -26,6 +30,8 @@ class AppSettings {
     gridDensity:
         GridDensity.values.asNameMap()[json['gridDensity']] ??
         GridDensity.comfortable,
+    palette:
+        AppPalette.values.asNameMap()[json['palette']] ?? AppPalette.azure,
   );
 
   Map<String, dynamic> toJson() => {
@@ -34,6 +40,7 @@ class AppSettings {
     'preferHls': preferHls,
     'keepScreenAwake': keepScreenAwake,
     'gridDensity': gridDensity.name,
+    'palette': palette.name,
   };
 
   AppSettings copyWith({
@@ -42,12 +49,14 @@ class AppSettings {
     bool? preferHls,
     bool? keepScreenAwake,
     GridDensity? gridDensity,
+    AppPalette? palette,
   }) => AppSettings(
     reduceMotion: reduceMotion ?? this.reduceMotion,
     showChannelNumbers: showChannelNumbers ?? this.showChannelNumbers,
     preferHls: preferHls ?? this.preferHls,
     keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
     gridDensity: gridDensity ?? this.gridDensity,
+    palette: palette ?? this.palette,
   );
 }
 

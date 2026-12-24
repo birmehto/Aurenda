@@ -1,6 +1,6 @@
-import 'dart:io' show Platform;
-
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 /// Hardware class resolved once at startup. Knowing that we are on a real
@@ -40,33 +40,40 @@ class DeviceProfile {
   int get hashCode => Object.hash(isTelevision, isTablet, isEmulator, platform);
 
   static Future<DeviceProfile> detect() async {
+    if (kIsWeb) return const DeviceProfile(platform: 'web');
     try {
-      if (Platform.isAndroid) {
-        final info = await DeviceInfoPlugin().androidInfo;
-        final features = info.systemFeatures;
-        final television = features.any(
-          (feature) =>
-              feature.contains('android.software.leanback') ||
-              feature.contains('android.hardware.type.television'),
-        );
-        final tablet = features.contains('android.hardware.type.tablet');
-        return DeviceProfile(
-          isTelevision: television,
-          isTablet: tablet,
-          isEmulator: !info.isPhysicalDevice,
-          platform: 'android',
-        );
+      switch (defaultTargetPlatform) {
+        case TargetPlatform.android:
+          final info = await DeviceInfoPlugin().androidInfo;
+          final features = info.systemFeatures;
+          final television = features.any(
+            (feature) =>
+                feature.contains('android.software.leanback') ||
+                feature.contains('android.hardware.type.television'),
+          );
+          final tablet = features.contains('android.hardware.type.tablet');
+          return DeviceProfile(
+            isTelevision: television,
+            isTablet: tablet,
+            isEmulator: !info.isPhysicalDevice,
+            platform: 'android',
+          );
+        case TargetPlatform.iOS:
+          final info = await DeviceInfoPlugin().iosInfo;
+          return DeviceProfile(
+            isTablet: info.model.toLowerCase().contains('ipad'),
+            isEmulator: !info.isPhysicalDevice,
+            platform: 'ios',
+          );
+        case TargetPlatform.linux:
+          return const DeviceProfile(platform: 'linux');
+        case TargetPlatform.macOS:
+          return const DeviceProfile(platform: 'macos');
+        case TargetPlatform.windows:
+          return const DeviceProfile(platform: 'windows');
+        case TargetPlatform.fuchsia:
+          return const DeviceProfile(platform: 'fuchsia');
       }
-      if (Platform.isIOS) {
-        final info = await DeviceInfoPlugin().iosInfo;
-        return DeviceProfile(
-          isTablet: info.model.toLowerCase().contains('ipad'),
-          platform: 'ios',
-        );
-      }
-      if (Platform.isLinux) return const DeviceProfile(platform: 'linux');
-      if (Platform.isMacOS) return const DeviceProfile(platform: 'macos');
-      if (Platform.isWindows) return const DeviceProfile(platform: 'windows');
     } catch (_) {
       // Detection is a progressive enhancement; never block startup on it.
     }

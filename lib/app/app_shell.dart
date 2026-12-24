@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/di/providers.dart';
 import '../../core/logging/app_logger.dart';
+import '../../core/theme/app_animator.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/utils/app_layout.dart';
 import '../../core/widgets/ambient_backdrop.dart';
@@ -146,7 +148,7 @@ class _NavigationRail extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xF20C0E12), Color(0xEA07080A)],
+          colors: [Color(0xF20D121B), Color(0xEA070B12)],
         ),
         border: const Border(right: BorderSide(color: AppColors.border)),
       ),
@@ -207,6 +209,7 @@ class _RailItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: Focus(
@@ -224,70 +227,50 @@ class _RailItem extends StatelessWidget {
           focusNode: focusNode,
           onSelect: onSelect,
           borderRadius: Radii.md,
-          scale: 1.03,
+          scale: 1.02,
           semanticLabel: destination.label,
           showIdleBorder: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedContainer(
-                duration: Motion.base,
-                curve: Motion.emphasized,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  gradient: selected
-                      ? const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0x30F5B454), Color(0x0CF5B454)],
-                        )
-                      : const LinearGradient(
-                          colors: [Colors.transparent, Colors.transparent],
-                        ),
-                  borderRadius: BorderRadius.circular(Radii.pill),
-                  border: Border.all(
-                    color: selected
-                        ? AppColors.primary.withValues(alpha: 0.24)
-                        : Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedContainer(
+                  duration: Motion.fast,
+                  curve: Motion.emphasized,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
                   ),
-                  boxShadow: selected
-                      ? [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.16),
-                            blurRadius: 18,
-                            spreadRadius: 1,
-                          ),
-                        ]
-                      : null,
-                ),
-                child: AnimatedScale(
-                  duration: Motion.base,
-                  curve: Motion.springSoft,
-                  scale: selected ? 1.04 : 1,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? palette.primary.withValues(alpha: 0.16)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                  ),
                   child: Icon(
                     selected ? destination.selectedIcon : destination.icon,
-                    size: 22,
+                    size: 21,
                     color: selected
-                        ? AppColors.primaryBright
+                        ? palette.primaryBright
                         : AppColors.textMuted,
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                destination.label,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10.5,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  letterSpacing: 0.1,
-                  color: selected ? AppColors.textPrimary : AppColors.textMuted,
+                const SizedBox(height: 4),
+                Text(
+                  destination.label,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    letterSpacing: 0.1,
+                    color: selected
+                        ? AppColors.textPrimary
+                        : AppColors.textMuted,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -323,7 +306,7 @@ class _BottomBar extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xF20B0D11), Color(0xFA07080A)],
+                colors: [Color(0xF20D121B), Color(0xFA070B12)],
               ),
             ),
             child: SafeArea(
@@ -357,19 +340,11 @@ class _BottomBar extends StatelessWidget {
                           height: 2,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              gradient: AppColors.signalGradient,
+                              gradient:
+                                  AppPaletteTheme.of(context).signalGradient,
                               borderRadius: const BorderRadius.vertical(
                                 bottom: Radius.circular(Radii.pill),
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primary.withValues(
-                                    alpha: 0.55,
-                                  ),
-                                  blurRadius: 12,
-                                  spreadRadius: 1,
-                                ),
-                              ],
                             ),
                           ),
                         ),
@@ -399,6 +374,7 @@ class _BottomItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     return FocusableCard(
       onSelect: onSelect,
       borderRadius: Radii.pill,
@@ -412,37 +388,17 @@ class _BottomItem extends StatelessWidget {
             AnimatedContainer(
               duration: Motion.overlay,
               curve: Motion.emphasized,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
-                gradient: selected
-                    ? const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0x30F5B454), Color(0x0CF5B454)],
-                      )
-                    : null,
+                color: selected
+                    ? palette.primary.withValues(alpha: 0.16)
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(Radii.pill),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.10),
-                          blurRadius: 12,
-                          spreadRadius: 1,
-                        ),
-                      ]
-                    : null,
               ),
-              child: AnimatedScale(
-                scale: selected ? 1.08 : 1,
-                duration: Motion.overlay,
-                curve: Motion.springSoft,
-                child: Icon(
-                  selected ? destination.selectedIcon : destination.icon,
-                  size: 22,
-                  color: selected
-                      ? AppColors.primaryBright
-                      : AppColors.textMuted,
-                ),
+              child: Icon(
+                selected ? destination.selectedIcon : destination.icon,
+                size: 21,
+                color: selected ? palette.primaryBright : AppColors.textMuted,
               ),
             ),
             const SizedBox(height: 5),
@@ -502,7 +458,7 @@ class _BranchFadeState extends State<_BranchFade>
   void didUpdateWidget(covariant _BranchFade oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.index == widget.index) return;
-    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
+    if (AppAnimator.prefersReducedMotion(context)) return;
     _controller.forward(from: 0);
   }
 

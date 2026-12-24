@@ -31,15 +31,24 @@ class ChannelLogo extends StatelessWidget {
       return Container(
         width: size,
         height: size,
-        padding: EdgeInsets.all(size * 0.14),
+        padding: EdgeInsets.all(size * 0.12),
         decoration: BoxDecoration(
-          color: lightPlate ? AppColors.paper : AppColors.surfaceHigh,
-          borderRadius: BorderRadius.circular(size * 0.14),
+          color: lightPlate ? AppColors.logoPlate : AppColors.logoPlateDark,
+          borderRadius: BorderRadius.circular(size * 0.18),
           border: Border.all(
             color: lightPlate
-                ? Colors.black.withValues(alpha: 0.06)
+                ? Colors.black.withValues(alpha: 0.08)
                 : AppColors.border,
           ),
+          boxShadow: lightPlate
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
         ),
         child: logo,
       );

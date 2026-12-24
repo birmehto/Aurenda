@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/focusable_card.dart';
 
@@ -265,6 +266,7 @@ class SettingsChipGroup<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     return Wrap(
       spacing: Space.sm,
       children: [
@@ -282,7 +284,7 @@ class SettingsChipGroup<T> extends StatelessWidget {
                 borderRadius: BorderRadius.circular(Radii.sm),
                 border: Border.all(
                   color: value == selected
-                      ? AppColors.primary.withValues(alpha: 0.55)
+                      ? palette.primary.withValues(alpha: 0.65)
                       : AppColors.border,
                 ),
               ),
@@ -293,7 +295,7 @@ class SettingsChipGroup<T> extends StatelessWidget {
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: value == selected
-                      ? AppColors.primaryBright
+                      ? palette.primaryBright
                       : AppColors.textSecondary,
                 ),
               ),
@@ -311,6 +313,7 @@ Future<bool> confirmAction(
   String confirmLabel = 'Confirm',
   bool destructive = false,
 }) async {
+  final palette = AppPaletteTheme.of(context);
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -329,7 +332,7 @@ Future<bool> confirmAction(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             decoration: BoxDecoration(
-              color: destructive ? AppColors.danger : AppColors.paper,
+              color: destructive ? AppColors.danger : palette.button,
               borderRadius: BorderRadius.circular(Radii.sm),
             ),
             child: Text(
@@ -338,7 +341,7 @@ Future<bool> confirmAction(
                 fontFamily: 'Inter',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: destructive ? AppColors.onPaper : AppColors.onPaper,
+                color: destructive ? Colors.white : palette.onButton,
               ),
             ),
           ),

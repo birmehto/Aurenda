@@ -1,6 +1,6 @@
 {
-    "name": "Aura TV",
-    "short_name": "Aura",
+    "name": "Aurenda",
+    "short_name": "Aurenda",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0A0B0D",

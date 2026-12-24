@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/providers.dart';
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/app_states.dart';
@@ -90,7 +92,7 @@ class _LiveContent extends ConsumerWidget {
     final scrollableGrid = layout.isTelevisionFriendly
         ? grid
         : RefreshIndicator(
-            color: AppColors.primary,
+            color: AppPaletteTheme.of(context).primary,
             backgroundColor: AppColors.surfaceElevated,
             onRefresh: () => ref.read(catalogProvider.notifier).refresh(),
             child: grid,
@@ -111,7 +113,7 @@ class _LiveContent extends ConsumerWidget {
               onPressed: () => context.goSearch(),
             ),
           ],
-        ),
+        ).appFadeIn(),
         Expanded(
           child: layout.isWide
               ? Row(
@@ -233,6 +235,7 @@ class _CategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: FocusableCard(
@@ -242,36 +245,25 @@ class _CategoryRow extends StatelessWidget {
         semanticLabel: '$label, $count channels',
         showIdleBorder: false,
         child: AnimatedContainer(
-          duration: Motion.base,
+          duration: Motion.fast,
           curve: Motion.emphasized,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
-            gradient: selected
-                ? const LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [Color(0x38F5B454), Color(0x0AF5B454)],
-                  )
-                : const LinearGradient(
-                    colors: [Colors.transparent, Colors.transparent],
-                  ),
+            color: selected
+                ? palette.primary.withValues(alpha: 0.14)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(Radii.sm),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primary.withValues(alpha: 0.22)
-                  : Colors.transparent,
-            ),
           ),
           child: Row(
             children: [
               AnimatedContainer(
                 duration: Motion.fast,
-                width: 2,
-                height: 16,
-                margin: const EdgeInsets.only(right: 8),
+                width: 2.5,
+                height: 15,
+                margin: const EdgeInsets.only(right: 9),
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(1),
+                  color: selected ? palette.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
               Expanded(
@@ -298,7 +290,7 @@ class _CategoryRow extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                   fontFeatures: const [FontFeature.tabularFigures()],
                   color: selected
-                      ? AppColors.primaryBright
+                      ? palette.primaryBright
                       : AppColors.textFaint,
                 ),
               ),

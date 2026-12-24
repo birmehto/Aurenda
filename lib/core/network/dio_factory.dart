@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 
 import '../logging/app_logger.dart';
 
@@ -6,6 +7,10 @@ import '../logging/app_logger.dart';
 /// and a header that identifies the app to providers.
 class DioFactory {
   static Dio create({String baseUrl = ''}) {
+    final headers = <String, dynamic>{
+      if (!kIsWeb)
+        'User-Agent': 'Aurenda/1.0 (Flutter; ${defaultTargetPlatform.name})',
+    };
     final dio = Dio(
       BaseOptions(
         baseUrl: baseUrl,
@@ -14,7 +19,7 @@ class DioFactory {
         receiveTimeout: const Duration(seconds: 25),
         followRedirects: true,
         maxRedirects: 5,
-        headers: const {'User-Agent': 'Aurenda/1.0 (Flutter; Android)'},
+        headers: headers,
         responseType: ResponseType.plain,
         validateStatus: (status) =>
             status != null && status >= 200 && status < 300,

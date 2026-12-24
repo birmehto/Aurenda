@@ -6,6 +6,7 @@ import '../../../../core/config/app_info.dart';
 import '../../../../core/di/providers.dart';
 import '../../../../core/logging/app_log.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/ambient_backdrop.dart';
@@ -322,7 +323,9 @@ class _FilterBar extends StatelessWidget {
           _FilterChip(
             label: level == null ? 'All' : level.filterLabel,
             count: level == null ? total : counts[level] ?? 0,
-            color: level == null ? AppColors.primary : _levelColor(level),
+            color: level == null
+                ? AppPaletteTheme.of(context).primary
+                : _levelColor(level),
             selected: selected == level,
             onSelect: () => onSelect(level),
           ),

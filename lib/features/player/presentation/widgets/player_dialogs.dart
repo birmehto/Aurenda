@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
@@ -17,10 +19,10 @@ Future<void> showChannelGuide(
   final currentIndex = controller.index;
   return showGeneralDialog(
     context: context,
-    barrierDismissible: false,
+    barrierDismissible: true,
     barrierLabel: 'Channel guide',
-    barrierColor: Colors.black.withValues(alpha: 0.6),
-    transitionDuration: const Duration(milliseconds: 240),
+    barrierColor: Colors.black.withValues(alpha: 0.62),
+    transitionDuration: AppAnimator.duration(context, AppAnimator.overlay),
     pageBuilder: (context, animation, secondary) {
       final width = math.min(420.0, MediaQuery.sizeOf(context).width * 0.9);
       return Align(
@@ -119,7 +121,7 @@ Future<void> showChannelGuide(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
                                           color: selected
-                                              ? AppColors.primaryBright
+                                              ? AppPaletteTheme.of(context).primaryBright
                                               : AppColors.textPrimary,
                                         ),
                                       ),
@@ -171,7 +173,8 @@ Future<void> showChannelGuide(
     transitionBuilder: (context, animation, secondary, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: AppAnimator.emphasized,
+        reverseCurve: AppAnimator.exit,
       );
       return SlideTransition(
         position: Tween(
@@ -181,6 +184,56 @@ Future<void> showChannelGuide(
         child: FadeTransition(opacity: curved, child: child),
       );
     },
+  );
+}
+
+Future<void> showSpeedSelection(
+  BuildContext context,
+  PlaybackController controller,
+) {
+  return showDialog<void>(
+    context: context,
+    builder: (context) => Dialog(
+      insetPadding: const EdgeInsets.all(Space.xl),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Playback speed',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  FocusIconButton(
+                    icon: Icons.close_rounded,
+                    tooltip: 'Close',
+                    size: 38,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.md),
+              for (final rate in PlaybackController.supportedRates)
+                _TrackRow(
+                  label: rate == 1.0 ? '1×  (Normal)' : '$rate×',
+                  selected: (controller.playbackRate - rate).abs() < 0.01,
+                  onSelect: () {
+                    controller.setPlaybackRate(rate);
+                    Navigator.of(context).pop();
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -355,7 +408,9 @@ class _TrackRow extends StatelessWidget {
             color: selected ? AppColors.surfaceHigh : Colors.transparent,
             borderRadius: BorderRadius.circular(Radii.sm),
             border: Border.all(
-              color: selected ? AppColors.primary : Colors.transparent,
+              color: selected
+                  ? AppPaletteTheme.of(context).primary
+                  : Colors.transparent,
             ),
           ),
           child: Row(
@@ -368,16 +423,16 @@ class _TrackRow extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: selected
-                        ? AppColors.primaryBright
+                        ? AppPaletteTheme.of(context).primaryBright
                         : AppColors.textPrimary,
                   ),
                 ),
               ),
               if (selected)
-                const Icon(
+                Icon(
                   Icons.check_rounded,
                   size: 17,
-                  color: AppColors.primaryBright,
+                  color: AppPaletteTheme.of(context).primaryBright,
                 ),
             ],
           ),

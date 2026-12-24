@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/utils/channel_identity.dart';
@@ -127,8 +128,10 @@ class _FeaturedHeroState extends State<FeaturedHero> {
   Widget build(BuildContext context) {
     if (widget.channels.isEmpty) return const SizedBox.shrink();
     final layout = AppLayout.of(context);
-    final height = _heightFor(context, layout);
-    final gutter = Space.lg;
+    final height = layout.isCompact
+        ? _heightFor(context, layout)
+        : math.min(layout.heroHeight, 290.0);
+    final gutter = layout.gutter;
     return SizedBox(
       height: height,
       child: AnimatedBuilder(
@@ -269,13 +272,7 @@ class _HeroProgress extends StatelessWidget {
                 bottom: 0,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: AppColors.signalGradient,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.5),
-                        blurRadius: 8,
-                      ),
-                    ],
+                    gradient: AppPaletteTheme.of(context).signalGradient,
                   ),
                 ),
               ),
@@ -313,6 +310,7 @@ class _HeroSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appPalette = AppPaletteTheme.of(context);
     final large = AppLayout.of(context).isTelevisionFriendly;
     final category = catalog.categoryName(channel.categoryId);
     final palette = ChannelIdentity.palette(channel.name);
@@ -322,65 +320,73 @@ class _HeroSlide extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Radii.xl),
         border: Border.all(color: AppColors.borderStrong),
-        boxShadow: [
-          ...Elevation.card,
-          BoxShadow(
-            color: palette[1].withValues(alpha: 0.10),
-            blurRadius: 40,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        boxShadow: Elevation.card,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(Radii.xl),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // The channel's own colour, dimmed to a broadcast-black stage.
+            // Atmospheric backdrop tinted softly by the channel & theme accent.
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment(-1 + parallax * 0.16, -1),
-                  end: Alignment(1, 1),
+                  begin: Alignment(-0.9 + parallax * 0.14, -1),
+                  end: Alignment(1, 0.9),
                   colors: [
-                    Color.lerp(palette[0], AppColors.surfaceHigh, 0.62)!,
-                    Color.lerp(palette[0], AppColors.ink, 0.90)!,
+                    Color.lerp(AppColors.surfaceElevated, palette[0], 0.35)!,
+                    Color.lerp(AppColors.surface, palette[0], 0.55)!,
+                    Color.lerp(appPalette.primaryDeep, palette[0], 0.4)!,
                   ],
                 ),
               ),
             ),
-            // Glass edge to catch the ambient light.
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0x14FFFFFF), Color(0x00FFFFFF)],
-                  stops: [0, 0.45],
+            // Soft directional glow behind the channel logo on the right.
+            Positioned(
+              right: -40,
+              top: -40,
+              bottom: -40,
+              width: 380,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.2, 0),
+                      radius: 0.9,
+                      colors: [
+                        palette[1].withValues(alpha: 0.22),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(gradient: AppColors.heroScrim),
-              ),
+            // Subtle top specular highlight.
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 1,
+              child: ColoredBox(color: Color(0x1FFFFFFF)),
             ),
-            // The plate is drawn above the scrim so the artwork keeps its real
-            // brightness instead of being washed into the dark stage.
+            // Vertically centered neutral logo showcase on wide screens.
             Positioned(
-              top: compact ? 16 : null,
+              top: compact ? 16 : 0,
               bottom: compact ? null : 0,
-              right: compact ? 16 : 44,
-              child: Transform.translate(
-                offset: Offset(-parallax * 30, parallax.abs() * 4),
-                child: Transform.scale(
-                  scale: 1 + settle * 0.025,
-                  child: ChannelLogo(
-                    name: channel.name,
-                    logoUrl: channel.logoUrl,
-                    size: compact ? 84 : (large ? 168 : 126),
-                    showPlate: channel.hasLogo,
-                    lightPlate: true,
+              right: compact ? 16 : 48,
+              child: Center(
+                child: Transform.translate(
+                  offset: Offset(-parallax * 24, 0),
+                  child: Transform.scale(
+                    scale: 1 + settle * 0.02,
+                    child: ChannelLogo(
+                      name: channel.name,
+                      logoUrl: channel.logoUrl,
+                      size: compact ? 76 : (large ? 148 : 124),
+                      showPlate: channel.hasLogo,
+                      lightPlate: true,
+                    ),
                   ),
                 ),
               ),
@@ -388,13 +394,13 @@ class _HeroSlide extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(
                 compact ? Space.lg : Space.xxl,
-                compact ? Space.lg : Space.xxl,
+                compact ? Space.lg : Space.xl,
                 compact ? Space.lg : Space.xxl,
                 compact ? Space.lg : Space.xl,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Row(
                     children: [
@@ -402,7 +408,7 @@ class _HeroSlide extends StatelessWidget {
                         isResume ? 'Continue watching' : 'On now',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: isResume
-                              ? AppColors.primaryBright
+                              ? appPalette.primaryBright
                               : AppColors.textSecondary,
                         ),
                       ),
@@ -410,7 +416,7 @@ class _HeroSlide extends StatelessWidget {
                       const LiveBadge(compact: true),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: Text(
@@ -418,8 +424,8 @@ class _HeroSlide extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.displayLarge?.copyWith(
-                        fontSize: compact ? 27 : (large ? 46 : 38),
-                        height: 1.03,
+                        fontSize: compact ? 27 : (large ? 44 : 36),
+                        height: 1.05,
                       ),
                     ),
                   ),
@@ -453,16 +459,17 @@ class _HeroSlide extends StatelessWidget {
                       FocusableCard(
                         onSelect: onToggleFavorite,
                         borderRadius: Radii.pill,
-                        scale: 1.05,
+                        scale: 1.04,
                         semanticLabel: isFavorite
                             ? 'Remove from favourites'
                             : 'Add to favourites',
                         child: Container(
-                          width: 46,
-                          height: 46,
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: AppColors.ink.withValues(alpha: 0.45),
                             borderRadius: BorderRadius.circular(Radii.pill),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Icon(
                             isFavorite
@@ -470,8 +477,8 @@ class _HeroSlide extends StatelessWidget {
                                 : Icons.favorite_border_rounded,
                             size: 19,
                             color: isFavorite
-                                ? AppColors.primaryBright
-                                : AppColors.paper,
+                                ? appPalette.primaryBright
+                                : AppColors.textPrimary,
                           ),
                         ),
                       ),

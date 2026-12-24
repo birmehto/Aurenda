@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 
 /// The living canvas behind every screen.
@@ -68,6 +69,7 @@ class _AmbientBackdropState extends State<AmbientBackdrop>
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPaletteTheme.of(context);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -83,6 +85,8 @@ class _AmbientBackdropState extends State<AmbientBackdrop>
                 painter: _AmbientPainter(
                   progress: step,
                   intensity: widget.intensity,
+                  warm: palette.ambientWarm,
+                  cool: palette.ambientCool,
                 ),
               );
             },
@@ -95,10 +99,17 @@ class _AmbientBackdropState extends State<AmbientBackdrop>
 }
 
 class _AmbientPainter extends CustomPainter {
-  const _AmbientPainter({required this.progress, required this.intensity});
+  const _AmbientPainter({
+    required this.progress,
+    required this.intensity,
+    required this.warm,
+    required this.cool,
+  });
 
   final double progress;
   final double intensity;
+  final Color warm;
+  final Color cool;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -109,15 +120,15 @@ class _AmbientPainter extends CustomPainter {
 
     canvas.drawRect(rect, Paint()..color = AppColors.background);
 
-    // Warm key light, high and left.
+    // Primary key light, high and left.
     _radial(
       canvas,
       center: Offset(size.width * (0.12 + drift), size.height * (0.02 + lift)),
       radius: size.longestSide * 0.72,
-      color: AppColors.ambientWarm.withValues(alpha: 0.085 * intensity),
+      color: warm.withValues(alpha: 0.085 * intensity),
     );
 
-    // Cool fill from the lower right balances the warmth.
+    // Secondary fill from the lower right balances the key light.
     _radial(
       canvas,
       center: Offset(
@@ -125,10 +136,10 @@ class _AmbientPainter extends CustomPainter {
         size.height * (0.72 - lift),
       ),
       radius: size.longestSide * 0.62,
-      color: AppColors.ambientCool.withValues(alpha: 0.055 * intensity),
+      color: cool.withValues(alpha: 0.055 * intensity),
     );
 
-    // A second warm beat low on the left, like a tally light in the dark.
+    // A softer low-left accent beat.
     _radial(
       canvas,
       center: Offset(
@@ -136,7 +147,7 @@ class _AmbientPainter extends CustomPainter {
         size.height * (0.9 + lift * 0.5),
       ),
       radius: size.shortestSide * 0.66,
-      color: AppColors.ambientWarm.withValues(alpha: 0.035 * intensity),
+      color: warm.withValues(alpha: 0.035 * intensity),
     );
 
     // Vignette: keeps the centre of the screen the brightest place to look.
@@ -177,5 +188,8 @@ class _AmbientPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AmbientPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.intensity != intensity;
+      oldDelegate.progress != progress ||
+      oldDelegate.intensity != intensity ||
+      oldDelegate.warm != warm ||
+      oldDelegate.cool != cool;
 }

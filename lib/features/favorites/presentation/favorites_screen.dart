@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/di/providers.dart';
+import '../../../core/theme/app_animator.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_layout.dart';
 import '../../../core/widgets/app_button.dart';
@@ -42,6 +43,12 @@ class FavoritesScreen extends ConsumerWidget {
               .where((channel) => favorites.contains(channel.id))
               .toList();
 
+    if (editing && catalog != null && channels.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(favoritesEditModeProvider.notifier).exit();
+      });
+    }
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -64,7 +71,7 @@ class FavoritesScreen extends ConsumerWidget {
                         .toggle,
                   ),
               ],
-            ),
+            ).appFadeIn(),
             Expanded(
               child: catalog == null
                   ? ChannelGridSkeleton(

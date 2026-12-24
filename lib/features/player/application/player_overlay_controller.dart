@@ -6,27 +6,31 @@ import 'package:meta/meta.dart';
 import '../../catalog/domain/entities/channel.dart';
 
 /// Everything the player chrome needs to render: whether the controls are
-/// visible, the channel announced by the zap toast, and the digits being typed
-/// on a remote.
+/// visible, whether touch controls are locked, the channel announced by the
+/// zap toast, and the digits being typed on a remote.
 @immutable
 class PlayerOverlayState {
   const PlayerOverlayState({
     this.controlsVisible = true,
+    this.controlsLocked = false,
     this.zapChannel,
     this.digits = '',
   });
 
   final bool controlsVisible;
+  final bool controlsLocked;
   final Channel? zapChannel;
   final String digits;
 
   PlayerOverlayState copyWith({
     bool? controlsVisible,
+    bool? controlsLocked,
     Channel? zapChannel,
     bool clearZap = false,
     String? digits,
   }) => PlayerOverlayState(
     controlsVisible: controlsVisible ?? this.controlsVisible,
+    controlsLocked: controlsLocked ?? this.controlsLocked,
     zapChannel: clearZap ? null : (zapChannel ?? this.zapChannel),
     digits: digits ?? this.digits,
   );
@@ -79,12 +83,23 @@ class PlayerOverlayController extends Notifier<PlayerOverlayState> {
     }
   }
 
+  /// Locks or unlocks accidental-tap protection. Locking hides the main
+  /// transport immediately so the screen stays clear while watching.
+  void toggleLock() {
+    final locking = !state.controlsLocked;
+    state = state.copyWith(
+      controlsLocked: locking,
+      controlsVisible: true,
+    );
+    _scheduleHide();
+  }
+
   /// Hides the controls again after the idle delay, unless something is
   /// holding them open (an error, a dialog).
   void _scheduleHide({bool enabled = true}) {
     _hideTimer?.cancel();
     if (!enabled || !state.controlsVisible) return;
-    _hideTimer = Timer(hideDelay, () {
+    _hideTimer = Timer(state.controlsLocked ? const Duration(seconds: 3) : hideDelay, () {
       if (ref.mounted) hideControls();
     });
   }
