@@ -1,17 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_info.dart';
 import '../../../core/di/providers.dart';
-import '../../catalog/application/catalog_providers.dart';
-import '../../favorites/favorites_controller.dart';
-import '../../history/history_controller.dart';
-import '../../search/application/search_history_controller.dart';
-import '../application/settings_controller.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_animator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
@@ -22,10 +18,14 @@ import '../../../core/widgets/brand_mark.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/theme_palette_picker.dart';
 import '../../ads/application/ad_providers.dart';
+import '../../catalog/application/catalog_providers.dart';
 import '../../catalog/domain/entities/catalog.dart';
+import '../../favorites/favorites_controller.dart';
+import '../../history/history_controller.dart';
+import '../../search/application/search_history_controller.dart';
 import '../../settings/domain/app_settings.dart';
+import '../application/settings_controller.dart';
 import 'widgets/settings_widgets.dart';
-import '../../../core/routes/app_routes.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -108,7 +108,7 @@ class SettingsScreen extends ConsumerWidget {
       children: [
         SettingsStackedTile(
           title: 'Accent theme',
-          subtitle: 'Pick the accent used for focus, selection and signals across Aurenda.',
+          subtitle: 'Pick the accent used for focus, selection and signals across Airlit.',
           icon: Icons.palette_outlined,
           child: ThemePalettePicker(
             selected: settings.palette,
@@ -267,7 +267,7 @@ class SettingsScreen extends ConsumerWidget {
       title: 'About',
       children: [
         SettingsTile(
-          title: 'Aurenda',
+          title: 'Airlit',
           subtitle: 'Version $versionLabel',
           icon: Icons.play_circle_outline_rounded,
         ),
@@ -666,7 +666,10 @@ class _ProviderCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (!isDemo) ...[
+              if (!isDemo &&
+                  (maskedUser.isNotEmpty ||
+                      expires != null ||
+                      session?.maxConnections != null)) ...[
                 const SizedBox(height: Space.lg),
                 _ProviderMetaStrip(
                   account: maskedUser.isEmpty ? '—' : maskedUser,

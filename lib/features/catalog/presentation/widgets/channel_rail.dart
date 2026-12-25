@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/entities/channel.dart';
@@ -35,6 +37,7 @@ class ChannelRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (channels.isEmpty) return const SizedBox.shrink();
+    final palette = AppPaletteTheme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -47,15 +50,37 @@ class ChannelRail extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.headlineSmall,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 14,
+                          height: 3,
+                          margin: const EdgeInsets.only(right: 8),
+                          decoration: BoxDecoration(
+                            gradient: palette.signalGradient,
+                            borderRadius: BorderRadius.circular(Radii.pill),
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        ),
+                      ],
                     ),
                     if (subtitle != null) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle!,
-                        style: Theme.of(context).textTheme.bodySmall,
+                      const SizedBox(height: 2),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 22),
+                        child: Text(
+                          subtitle!,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.textMuted),
+                        ),
                       ),
                     ],
                   ],
@@ -76,7 +101,7 @@ class ChannelRail extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: Space.md),
+        const SizedBox(height: 10),
         SizedBox(
           height: tileWidth * 3 / 4 + 12,
           child: ShaderMask(

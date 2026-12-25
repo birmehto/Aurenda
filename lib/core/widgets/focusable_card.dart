@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 
-/// The single focus primitive used across Aurenda.
+/// The single focus primitive used across Airlit.
 ///
 /// It renders a visible amber tally ring, nudges the surface slightly, scrolls
 /// itself into view, and activates on touch, Enter/Space and the Android TV

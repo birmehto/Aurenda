@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aurenda/core/theme/app_theme.dart';
-import 'package:aurenda/core/widgets/app_states.dart';
-import 'package:aurenda/features/catalog/domain/entities/channel.dart';
-import 'package:aurenda/features/catalog/presentation/widgets/channel_tile.dart';
+import 'package:airlit/core/theme/app_theme.dart';
+import 'package:airlit/core/widgets/app_states.dart';
+import 'package:airlit/features/catalog/domain/entities/channel.dart';
+import 'package:airlit/features/catalog/presentation/widgets/channel_tile.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget _wrap(Widget child) => MaterialApp(

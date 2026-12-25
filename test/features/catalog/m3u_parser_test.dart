@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aurenda/features/catalog/data/sources/m3u_parser.dart';
+import 'package:airlit/features/catalog/data/sources/m3u_parser.dart';
 
 void main() {
   group('parseM3uPlaylist', () {
@@ -8,7 +8,7 @@ void main() {
 #EXTINF:-1 tvg-id="bbc1" tvg-logo="https://cdn.example/bbc.png" group-title="UK, News",BBC One HD
 http://example.com/live/bbc.m3u8
 #EXTINF:-1 group-title="Sports" tvg-chno="5",Sky Sports, F1
-#EXTVLCOPT:http-user-agent=Aurenda
+#EXTVLCOPT:http-user-agent=Airlit
 https://example.com/live/f1.m3u8
 #EXTGRP:Movies
 #EXTINF:-1,Canal+ Cinema

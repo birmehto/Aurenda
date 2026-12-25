@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aurenda/core/di/providers.dart';
-import 'package:aurenda/features/settings/application/connect_form_controller.dart';
+import 'package:airlit/core/di/providers.dart';
+import 'package:airlit/features/settings/application/connect_form_controller.dart';
 
 void main() {
   late ProviderContainer container;

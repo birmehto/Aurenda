@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:aurenda/core/di/providers.dart';
-import 'package:aurenda/core/utils/device_profile.dart';
-import 'package:aurenda/features/ads/presentation/ad_banner.dart';
+import 'package:airlit/core/di/providers.dart';
+import 'package:airlit/core/utils/device_profile.dart';
+import 'package:airlit/features/ads/presentation/ad_banner.dart';
 
 void main() {
   Future<void> pumpBanner(WidgetTester tester, DeviceProfile profile) async {

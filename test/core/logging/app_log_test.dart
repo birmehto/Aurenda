@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/core/logging/app_log.dart';
-import 'package:aurenda/core/logging/app_logger.dart';
+import 'package:airlit/core/logging/app_log.dart';
+import 'package:airlit/core/logging/app_logger.dart';
 
 void main() {
   group('AppLog', () {

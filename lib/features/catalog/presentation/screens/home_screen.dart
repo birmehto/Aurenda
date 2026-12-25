@@ -146,7 +146,7 @@ class _HomeContent extends ConsumerWidget {
                           ? historyChannels.first.id
                           : null,
                     ).appHeroReveal(delay: const Duration(milliseconds: 50)),
-                    const SizedBox(height: Space.xl),
+                    const SizedBox(height: Space.lg),
                     Appear(
                       delay: const Duration(milliseconds: 80),
                       child: CategoryStrip(
@@ -189,7 +189,7 @@ class _HomeContent extends ConsumerWidget {
                         ),
                       ),
                     if (historyChannels.isNotEmpty)
-                      const SizedBox(height: Space.xxl),
+                      SizedBox(height: layout.isCompact ? Space.xl : Space.xxl),
                     if (favoriteChannels.isNotEmpty) ...[
                       Appear(
                         delay: const Duration(milliseconds: 140),
@@ -213,7 +213,7 @@ class _HomeContent extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(height: Space.xxl),
+                      SizedBox(height: layout.isCompact ? Space.xl : Space.xxl),
                     ],
                     for (final category in categoryRows) ...[
                       Appear(

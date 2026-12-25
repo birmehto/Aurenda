@@ -475,15 +475,22 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                AnimatedOpacity(
-                  opacity: controller.isVideoReady ? 1 : 0,
-                  duration: AppAnimator.duration(context, AppAnimator.overlay),
-                  curve: AppAnimator.standard,
-                  child: RepaintBoundary(
-                    child: _VideoSurface(
-                      controller: controller.videoController,
-                      fit: controller.aspectMode.fit,
+                // Keep the Video texture directly attached to the view tree
+                // without AnimatedOpacity/RepaintBoundary wrappers, which can
+                // cause black frames on Android Impeller/OpenGLES.
+                _VideoSurface(
+                  controller: controller.videoController,
+                  fit: controller.aspectMode.fit,
+                ),
+                IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: controller.isVideoReady ? 0 : 1,
+                    duration: AppAnimator.duration(
+                      context,
+                      AppAnimator.overlay,
                     ),
+                    curve: AppAnimator.standard,
+                    child: const ColoredBox(color: Colors.black),
                   ),
                 ),
                 if (showLoading)
@@ -491,6 +498,16 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
                     channel: channel,
                     tryingBackup: controller.isTryingBackup,
                   ),
+                AnimatedSwitcher(
+                  duration: AppAnimator.duration(context, AppAnimator.fast),
+                  transitionBuilder: AppAnimator.hudTransition,
+                  child: !showLoading &&
+                          !showError &&
+                          controller.isBuffering &&
+                          controller.isPlaying
+                      ? const PlayerBufferingPill(key: ValueKey('buffering'))
+                      : const SizedBox.shrink(),
+                ),
               ],
             ),
           ),

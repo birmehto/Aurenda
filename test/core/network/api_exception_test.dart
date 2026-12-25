@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/core/network/api_exception.dart';
+import 'package:airlit/core/network/api_exception.dart';
 
 DioException _dio(DioExceptionType type, {int? status, String path = '/x'}) {
   final options = RequestOptions(path: path);

@@ -1,4 +1,4 @@
-# Aurenda
+# Airlit
 
 **Cross-platform live IPTV player** for **Android, Android TV, iOS, Linux, macOS, and Windows** — real channels on first launch, a player built for couch, desk, and pocket, and provider support for Xtream Codes and M3U playlists.
 
@@ -8,7 +8,7 @@
 
 ## Why it exists
 
-Most IPTV clients make you hunt for a provider before you can watch anything. Aurenda opens on the free, community-maintained [iptv-org](https://github.com/iptv-org/iptv) directory: pick a region or category and channels start playing. When you have your own provider, the same screens run on Xtream Codes or any M3U/M3U8 playlist.
+Most IPTV clients make you hunt for a provider before you can watch anything. Airlit opens on the free, community-maintained [iptv-org](https://github.com/iptv-org/iptv) directory: pick a region or category and channels start playing. When you have your own provider, the same screens run on Xtream Codes or any M3U/M3U8 playlist.
 
 ## Features
 
@@ -40,13 +40,13 @@ Most IPTV clients make you hunt for a provider before you can watch anything. Au
 **Android TV** — same catalogue, sidebar navigation driven by the remote:
 
 <p align="center">
-  <img src="docs/screenshots/home-tv.jpg" width="640" alt="Aurenda on Android TV">
+  <img src="docs/screenshots/home-tv.jpg" width="640" alt="Airlit on Android TV">
 </p>
 
 **Desktop (Linux / macOS / Windows)** — reflows to a sidebar workspace with crisp hover and keyboard focus:
 
 <p align="center">
-  <img src="docs/screenshots/home-desktop.jpg" width="760" alt="Aurenda on Linux desktop">
+  <img src="docs/screenshots/home-desktop.jpg" width="760" alt="Airlit on Linux desktop">
 </p>
 
 ---
@@ -84,7 +84,7 @@ flutter build windows --release      # requires Windows + Visual Studio
 flutter build ios --release --no-codesign   # requires macOS + Xcode
 ```
 
-**Android TV:** install the same APK via ADB (`adb connect <tv-ip>:5555 && adb install -r app-release.apk`). Aurenda registers a Leanback launcher entry.
+**Android TV:** install the same APK via ADB (`adb connect <tv-ip>:5555 && adb install -r app-release.apk`). Airlit registers a Leanback launcher entry.
 
 > Before publishing to stores, configure a release signing keystore in [android/app/build.gradle.kts](android/app/build.gradle.kts) and replace the sample iOS `GADApplicationIdentifier` in [ios/Runner/Info.plist](ios/Runner/Info.plist).
 

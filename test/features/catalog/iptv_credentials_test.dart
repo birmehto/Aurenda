@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/features/catalog/domain/entities/catalog.dart';
-import 'package:aurenda/features/catalog/domain/entities/iptv_credentials.dart';
+import 'package:airlit/features/catalog/domain/entities/catalog.dart';
+import 'package:airlit/features/catalog/domain/entities/iptv_credentials.dart';
 
 void main() {
   group('maskedUsername', () {

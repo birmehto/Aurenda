@@ -256,7 +256,7 @@ class ConnectPitch extends StatelessWidget {
         ),
         const SizedBox(height: Space.md),
         Text(
-          'Aurenda browses your provider and plays the channel you choose. Nothing else.',
+          'Airlit browses your provider and plays the channel you choose. Nothing else.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: Space.xl),

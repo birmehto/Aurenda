@@ -90,7 +90,7 @@ jobs:
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: aurenda-android-${{ inputs.build_mode }}
+          name: airlit-android-${{ inputs.build_mode }}
           retention-days: 14
           path: |
             build/app/outputs/flutter-apk/*.apk
@@ -127,98 +127,11 @@ jobs:
         run: flutter build linux --${{ inputs.build_mode }}
 
       - name: Package Linux bundle
-        run: tar -czf aurenda-linux-${{ inputs.build_mode }}.tar.gz -C build/linux/x64/${{ inputs.build_mode }}/bundle .
+        run: tar -czf airlit-linux-${{ inputs.build_mode }}.tar.gz -C build/linux/x64/${{ inputs.build_mode }}/bundle .
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@v4
         with:
-          name: aurenda-linux-${{ inputs.build_mode }}
+          name: airlit-linux-${{ inputs.build_mode }}
           retention-days: 14
-          path: aurenda-linux-${{ inputs.build_mode }}.tar.gz
-
-  windows:
-    name: Windows
-    needs: verify
-    if: ${{ !cancelled() && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: ${{ inputs.flutter_channel }}
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build Windows
-        run: flutter build windows --${{ inputs.build_mode }}
-
-      - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: aurenda-windows-${{ inputs.build_mode }}
-          retention-days: 14
-          path: build/windows/x64/runner/${{ inputs.build_mode == 'release' && 'Release' || 'Debug' }}
-
-  macos:
-    name: macOS
-    needs: verify
-    if: ${{ !cancelled() && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
-    runs-on: macos-latest
-    timeout-minutes: 35
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: ${{ inputs.flutter_channel }}
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build macOS
-        run: flutter build macos --${{ inputs.build_mode }}
-
-      - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: aurenda-macos-${{ inputs.build_mode }}
-          retention-days: 14
-          path: build/macos/Build/Products/${{ inputs.build_mode == 'release' && 'Release' || 'Debug' }}/Aurenda.app
-
-  ios:
-    name: iOS (unsigned)
-    needs: verify
-    if: ${{ !cancelled() && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
-    runs-on: macos-latest
-    timeout-minutes: 35
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: ${{ inputs.flutter_channel }}
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build iOS (no codesign)
-        run: flutter build ios --${{ inputs.build_mode }} --no-codesign
-
-      - name: Upload iOS artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: aurenda-ios-${{ inputs.build_mode }}
-          retention-days: 14
-          path: build/ios/iphoneos/Runner.app
+          path: airlit-linux-${{ inputs.build_mode }}.tar.gz

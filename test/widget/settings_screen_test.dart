@@ -4,21 +4,21 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:aurenda/core/di/providers.dart';
-import 'package:aurenda/core/storage/secure_credential_store.dart';
-import 'package:aurenda/core/theme/app_palette.dart';
-import 'package:aurenda/core/theme/app_theme.dart';
-import 'package:aurenda/core/utils/device_profile.dart';
-import 'package:aurenda/features/ads/application/ad_providers.dart';
-import 'package:aurenda/features/catalog/application/catalog_providers.dart';
-import 'package:aurenda/features/catalog/domain/entities/catalog.dart';
-import 'package:aurenda/features/catalog/domain/entities/channel.dart';
-import 'package:aurenda/features/catalog/domain/entities/iptv_credentials.dart';
-import 'package:aurenda/features/catalog/domain/repositories/catalog_repository.dart';
-import 'package:aurenda/features/player/domain/playback_request.dart';
-import 'package:aurenda/features/settings/application/settings_controller.dart';
-import 'package:aurenda/features/settings/domain/app_settings.dart';
-import 'package:aurenda/features/settings/presentation/settings_screen.dart';
+import 'package:airlit/core/di/providers.dart';
+import 'package:airlit/core/storage/secure_credential_store.dart';
+import 'package:airlit/core/theme/app_palette.dart';
+import 'package:airlit/core/theme/app_theme.dart';
+import 'package:airlit/core/utils/device_profile.dart';
+import 'package:airlit/features/ads/application/ad_providers.dart';
+import 'package:airlit/features/catalog/application/catalog_providers.dart';
+import 'package:airlit/features/catalog/domain/entities/catalog.dart';
+import 'package:airlit/features/catalog/domain/entities/channel.dart';
+import 'package:airlit/features/catalog/domain/entities/iptv_credentials.dart';
+import 'package:airlit/features/catalog/domain/repositories/catalog_repository.dart';
+import 'package:airlit/features/player/domain/playback_request.dart';
+import 'package:airlit/features/settings/application/settings_controller.dart';
+import 'package:airlit/features/settings/domain/app_settings.dart';
+import 'package:airlit/features/settings/presentation/settings_screen.dart';
 
 class _MemoryStore extends SecureCredentialStore {
   _MemoryStore(this.value);
@@ -66,7 +66,7 @@ class _FakeRepository implements CatalogRepository {
 Catalog _catalog({required bool demo}) {
   final session = demo
       ? const ProviderSession(
-          providerName: 'Aurenda Demo Library',
+          providerName: 'Airlit Demo Library',
           kind: ProviderKind.demo,
           isDemo: true,
         )
@@ -114,8 +114,8 @@ void main() {
         deviceProfileProvider.overrideWithValue(profile),
         packageInfoProvider.overrideWith(
           (ref) async => PackageInfo(
-            appName: 'Aurenda',
-            packageName: 'com.aurenda.app',
+            appName: 'Airlit',
+            packageName: 'com.bir.airlit',
             version: '1.4.0',
             buildNumber: '42',
           ),
@@ -165,7 +165,7 @@ void main() {
     );
 
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Aurenda Demo Library'), findsOneWidget);
+    expect(find.text('Airlit Demo Library'), findsOneWidget);
     expect(find.text('Refresh library'), findsOneWidget);
     expect(find.text('Change connection'), findsOneWidget);
     expect(find.text('Playback'), findsOneWidget);

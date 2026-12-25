@@ -2,8 +2,8 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/features/catalog/domain/entities/channel.dart';
-import 'package:aurenda/features/player/application/player_overlay_controller.dart';
+import 'package:airlit/features/catalog/domain/entities/channel.dart';
+import 'package:airlit/features/player/application/player_overlay_controller.dart';
 
 const _channel = Channel(
   id: 'a',

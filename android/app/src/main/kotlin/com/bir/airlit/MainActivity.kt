@@ -1,4 +1,4 @@
-package app.aurenda.tv
+package com.bir.airlit
 
 import io.flutter.embedding.android.FlutterActivity
 

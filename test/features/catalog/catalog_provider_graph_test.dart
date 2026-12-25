@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aurenda/core/di/providers.dart';
-import 'package:aurenda/features/catalog/application/catalog_providers.dart';
-import 'package:aurenda/core/storage/secure_credential_store.dart';
-import 'package:aurenda/features/catalog/domain/entities/iptv_credentials.dart';
+import 'package:airlit/core/di/providers.dart';
+import 'package:airlit/features/catalog/application/catalog_providers.dart';
+import 'package:airlit/core/storage/secure_credential_store.dart';
+import 'package:airlit/features/catalog/domain/entities/iptv_credentials.dart';
 
 class _MemoryStore extends SecureCredentialStore {
   IptvCredentials? value;

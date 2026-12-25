@@ -59,8 +59,8 @@ jobs:
       - name: Package Android artifacts
         run: |
           mkdir -p release
-          cp build/app/outputs/flutter-apk/app-release.apk release/aurenda-${{ inputs.tag }}-android.apk
-          cp build/app/outputs/bundle/release/app-release.aab release/aurenda-${{ inputs.tag }}-android.aab
+          cp build/app/outputs/flutter-apk/app-release.apk release/airlit-${{ inputs.tag }}-android.apk
+          cp build/app/outputs/bundle/release/app-release.aab release/airlit-${{ inputs.tag }}-android.aab
       - uses: actions/upload-artifact@v4
         with:
           name: release-android
@@ -89,82 +89,15 @@ jobs:
       - name: Package Linux artifact
         run: |
           mkdir -p release
-          tar -czf release/aurenda-${{ inputs.tag }}-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+          tar -czf release/airlit-${{ inputs.tag }}-linux-x64.tar.gz -C build/linux/x64/release/bundle .
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux
           path: release/*
 
-  windows:
-    name: Windows
-    needs: verify
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: flutter build windows --release
-      - name: Package Windows artifact
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path release | Out-Null
-          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath release/aurenda-${{ inputs.tag }}-windows-x64.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-windows
-          path: release/*
-
-  macos:
-    name: macOS
-    needs: verify
-    runs-on: macos-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: flutter build macos --release
-      - name: Package macOS artifact
-        run: |
-          mkdir -p release
-          tar -czf release/aurenda-${{ inputs.tag }}-macos.tar.gz -C build/macos/Build/Products/Release Aurenda.app
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-macos
-          path: release/*
-
-  ios:
-    name: iOS (unsigned)
-    needs: verify
-    runs-on: macos-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
-      - name: Package iOS artifact
-        run: |
-          mkdir -p release
-          tar -czf release/aurenda-${{ inputs.tag }}-ios-unsigned.tar.gz -C build/ios/iphoneos Runner.app
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-ios
-          path: release/*
-
   publish:
     name: Publish GitHub Release
-    needs: [android, linux, windows, macos, ios]
+    needs: [android, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -177,7 +110,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag }}
-          name: Aurenda ${{ inputs.tag }}
+          name: Airlit ${{ inputs.tag }}
           draft: ${{ inputs.draft }}
           prerelease: ${{ inputs.prerelease }}
           generate_release_notes: true

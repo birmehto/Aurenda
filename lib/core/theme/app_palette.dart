@@ -1,7 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Selectable accent themes for Aurenda's dark obsidian canvas.
+/// Selectable accent themes for Airlit's dark obsidian canvas.
 enum AppPalette {
+  coral(
+    label: 'Airlit',
+    primary: Color(0xFFFE5F41),
+    primaryBright: Color(0xFFFF8B73),
+    primaryDeep: Color(0xFF3D1A13),
+    button: Color(0xFFE84B2E),
+    buttonEnd: Color(0xFFFE5F41),
+    onButton: Color(0xFFFFFFFF),
+    ambientWarm: Color(0xFFFE5F41),
+    ambientCool: Color(0xFF3B2230),
+  ),
   azure(
     label: 'Azure',
     primary: Color(0xFF4F8EFF),
@@ -111,7 +122,7 @@ class AppPaletteTheme extends ThemeExtension<AppPaletteTheme> {
 
   static AppPalette of(BuildContext context) =>
       Theme.of(context).extension<AppPaletteTheme>()?.palette ??
-      AppPalette.azure;
+      AppPalette.coral;
 
   @override
   AppPaletteTheme copyWith({AppPalette? palette}) =>

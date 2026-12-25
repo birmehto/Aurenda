@@ -10,7 +10,7 @@ class AppSettings {
     this.preferHls = true,
     this.keepScreenAwake = true,
     this.gridDensity = GridDensity.comfortable,
-    this.palette = AppPalette.azure,
+    this.palette = AppPalette.coral,
   });
 
   final bool reduceMotion;
@@ -30,7 +30,7 @@ class AppSettings {
     gridDensity:
         GridDensity.values.asNameMap()[json['gridDensity']] ??
         GridDensity.comfortable,
-    palette: AppPalette.values.asNameMap()[json['palette']] ?? AppPalette.azure,
+    palette: AppPalette.values.asNameMap()[json['palette']] ?? AppPalette.coral,
   );
 
   Map<String, dynamic> toJson() => {

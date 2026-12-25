@@ -1,12 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/core/network/api_exception.dart';
-import 'package:aurenda/core/network/dio_factory.dart';
-import 'package:aurenda/features/catalog/data/repositories/remote_catalog_repository.dart';
-import 'package:aurenda/features/catalog/data/sources/m3u_source.dart';
-import 'package:aurenda/features/catalog/domain/entities/catalog.dart';
-import 'package:aurenda/features/catalog/domain/entities/iptv_credentials.dart';
+import 'package:airlit/core/network/api_exception.dart';
+import 'package:airlit/core/network/dio_factory.dart';
+import 'package:airlit/features/catalog/data/repositories/remote_catalog_repository.dart';
+import 'package:airlit/features/catalog/data/sources/m3u_source.dart';
+import 'package:airlit/features/catalog/domain/entities/catalog.dart';
+import 'package:airlit/features/catalog/domain/entities/iptv_credentials.dart';
 
 import '../../support/fake_http_adapter.dart';
 

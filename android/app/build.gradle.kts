@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "app.aurenda.tv"
+    namespace = "com.bir.airlit"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.aurenda.tv"
+        applicationId = "com.bir.airlit"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

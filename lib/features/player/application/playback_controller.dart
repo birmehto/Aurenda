@@ -59,7 +59,7 @@ class PlaybackController extends ChangeNotifier {
 
   late final Player _player = Player(
     configuration: const PlayerConfiguration(
-      title: 'Aurenda',
+      title: 'Airlit',
       logLevel: MPVLogLevel.warn,
     ),
   );
@@ -67,6 +67,7 @@ class PlaybackController extends ChangeNotifier {
     _player,
     configuration: VideoControllerConfiguration(
       enableHardwareAcceleration: !softwareVideo,
+      androidAttachSurfaceAfterVideoParameters: false,
     ),
   );
   final List<StreamSubscription<dynamic>> _subscriptions = [];

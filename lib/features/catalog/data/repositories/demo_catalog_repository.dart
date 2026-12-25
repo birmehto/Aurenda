@@ -1,4 +1,4 @@
-import 'package:aurenda/features/catalog/data/demo_catalog.dart';
+import 'package:airlit/features/catalog/data/demo_catalog.dart';
 
 import '../../../../core/logging/app_logger.dart';
 import '../../domain/entities/catalog.dart';

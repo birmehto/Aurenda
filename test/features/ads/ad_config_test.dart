@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/features/ads/domain/ad_config.dart';
+import 'package:airlit/features/ads/domain/ad_config.dart';
 
 void main() {
   group('AdConfig', () {

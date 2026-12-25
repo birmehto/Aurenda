@@ -32,7 +32,7 @@ class LogFileSink implements LogSink {
     if (!await directory.exists()) {
       await directory.create(recursive: true);
     }
-    return File('${directory.path}/aurenda.log');
+    return File('${directory.path}/airlit.log');
   }();
 
   @override

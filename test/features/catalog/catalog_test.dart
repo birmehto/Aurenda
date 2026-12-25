@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aurenda/features/catalog/data/catalog_builder.dart';
-import 'package:aurenda/features/catalog/data/sources/xtream_source.dart';
-import 'package:aurenda/features/catalog/domain/entities/catalog.dart';
-import 'package:aurenda/features/catalog/domain/entities/category.dart';
-import 'package:aurenda/features/catalog/domain/entities/channel.dart';
-import 'package:aurenda/features/catalog/domain/usecases/search_channels.dart';
-import 'package:aurenda/core/network/api_exception.dart';
-import 'package:aurenda/core/utils/url_utils.dart';
+import 'package:airlit/features/catalog/data/catalog_builder.dart';
+import 'package:airlit/features/catalog/data/sources/xtream_source.dart';
+import 'package:airlit/features/catalog/domain/entities/catalog.dart';
+import 'package:airlit/features/catalog/domain/entities/category.dart';
+import 'package:airlit/features/catalog/domain/entities/channel.dart';
+import 'package:airlit/features/catalog/domain/usecases/search_channels.dart';
+import 'package:airlit/core/network/api_exception.dart';
+import 'package:airlit/core/utils/url_utils.dart';
 
 void main() {
   group('Xtream mapping', () {

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
 
-import 'package:aurenda/features/player/domain/track_selection.dart';
+import 'package:airlit/features/player/domain/track_selection.dart';
 
 void main() {
   test('selectableAudioTracks drops synthetic placeholders', () {

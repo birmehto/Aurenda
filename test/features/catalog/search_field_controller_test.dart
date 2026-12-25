@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:aurenda/features/catalog/application/catalog_providers.dart';
-import 'package:aurenda/features/catalog/application/search_field_controller.dart';
+import 'package:airlit/features/catalog/application/catalog_providers.dart';
+import 'package:airlit/features/catalog/application/search_field_controller.dart';
 
 void main() {
   test('search field starts with the current query', () {
