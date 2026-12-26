@@ -87,10 +87,7 @@ class PlayerOverlayController extends Notifier<PlayerOverlayState> {
   /// transport immediately so the screen stays clear while watching.
   void toggleLock() {
     final locking = !state.controlsLocked;
-    state = state.copyWith(
-      controlsLocked: locking,
-      controlsVisible: true,
-    );
+    state = state.copyWith(controlsLocked: locking, controlsVisible: true);
     _scheduleHide();
   }
 
@@ -99,9 +96,12 @@ class PlayerOverlayController extends Notifier<PlayerOverlayState> {
   void _scheduleHide({bool enabled = true}) {
     _hideTimer?.cancel();
     if (!enabled || !state.controlsVisible) return;
-    _hideTimer = Timer(state.controlsLocked ? const Duration(seconds: 3) : hideDelay, () {
-      if (ref.mounted) hideControls();
-    });
+    _hideTimer = Timer(
+      state.controlsLocked ? const Duration(seconds: 3) : hideDelay,
+      () {
+        if (ref.mounted) hideControls();
+      },
+    );
   }
 
   /// Restarts the idle timer, e.g. after a dialog closes.
@@ -126,8 +126,11 @@ class PlayerOverlayController extends Notifier<PlayerOverlayState> {
     state = state.copyWith(digits: next);
     _digitTimer?.cancel();
     _digitTimer = Timer(digitDelay, () {
+      // The route can close while digits are buffered; never notify the
+      // disposed player or mutate state after disposal.
+      if (!ref.mounted) return;
       final number = int.tryParse(next);
-      if (ref.mounted) state = state.copyWith(digits: '');
+      state = state.copyWith(digits: '');
       if (number != null) onComplete(number);
     });
   }

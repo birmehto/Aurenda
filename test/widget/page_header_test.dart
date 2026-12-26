@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:aurenda/core/theme/app_theme.dart';
-import 'package:aurenda/core/widgets/category_strip.dart';
-import 'package:aurenda/core/widgets/page_header.dart';
+import 'package:airlit/core/theme/app_theme.dart';
+import 'package:airlit/core/widgets/category_strip.dart';
+import 'package:airlit/core/widgets/page_header.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: AppTheme.dark(),

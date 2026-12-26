@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 /// Severity of an [AppLogEntry], ordered from chatter to failure.
 enum AppLogLevel {
@@ -121,6 +122,30 @@ class AppLog extends ChangeNotifier {
   final List<AppLogEntry> _entries = [];
   LogSink? _sink;
   int _dropped = 0;
+  bool _notifyScheduled = false;
+
+  /// Defers notifications while the framework is inside build/layout/paint so
+  /// logging during a build never triggers `markNeedsBuild()` on listeners
+  /// such as the Settings log badge or Diagnostics viewer.
+  void _scheduleNotify() {
+    SchedulerBinding? binding;
+    try {
+      binding = SchedulerBinding.instance;
+    } catch (_) {
+      notifyListeners();
+      return;
+    }
+    if (binding.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      notifyListeners();
+      return;
+    }
+    if (_notifyScheduled) return;
+    _notifyScheduled = true;
+    binding.addPostFrameCallback((_) {
+      _notifyScheduled = false;
+      notifyListeners();
+    });
+  }
 
   List<AppLogEntry> get entries => List<AppLogEntry>.unmodifiable(_entries);
 
@@ -147,7 +172,7 @@ class AppLog extends ChangeNotifier {
       if (restored.isNotEmpty) {
         _entries.insertAll(0, restored);
         _trim();
-        notifyListeners();
+        _scheduleNotify();
       }
     } catch (error) {
       debugPrint('[log] unable to restore previous entries :: $error');
@@ -170,7 +195,7 @@ class AppLog extends ChangeNotifier {
     _entries.add(entry);
     _trim();
     unawaited(_sink?.write(entry) ?? Future<void>.value());
-    notifyListeners();
+    _scheduleNotify();
   }
 
   /// Wipes the buffer and the persisted file.
@@ -179,7 +204,7 @@ class AppLog extends ChangeNotifier {
     _dropped = 0;
     final sink = _sink;
     if (sink != null) unawaited(sink.clear());
-    notifyListeners();
+    _scheduleNotify();
   }
 
   /// Formats entries for the clipboard. Defaults to the whole buffer, newest

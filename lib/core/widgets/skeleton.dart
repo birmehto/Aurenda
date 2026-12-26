@@ -1,88 +1,27 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shimmer/shimmer.dart' as pkg;
 
 import '../../features/catalog/presentation/widgets/channel_tile.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 
-/// A slow, low-contrast shimmer that makes skeletons feel intentional rather
-/// than broken. Disabled automatically when the platform asks for reduced
-/// motion.
-class Shimmer extends StatefulWidget {
+/// A smooth, low-contrast shimmer powered by the `shimmer` package.
+/// Disabled automatically when the platform asks for reduced motion.
+class Shimmer extends StatelessWidget {
   const Shimmer({super.key, required this.child, this.enabled = true});
 
   final Widget child;
   final bool enabled;
 
   @override
-  State<Shimmer> createState() => _ShimmerState();
-}
-
-class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1600),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.enabled) _controller.repeat();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduce || !widget.enabled) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        if (!_controller.isAnimating) return child!;
-        return ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (bounds) => LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: const [
-              Color(0x00FFFFFF),
-              Color(0x14FFFFFF),
-              Color(0x00FFFFFF),
-            ],
-            stops: const [0.3, 0.5, 0.7],
-            transform: _SlidingGradient(_controller.value),
-          ).createShader(bounds),
-          child: child,
-        );
-      },
-      child: widget.child,
-    );
-  }
-}
-
-class _SlidingGradient extends GradientTransform {
-  const _SlidingGradient(this.progress);
-  final double progress;
-
-  @override
-  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
-    return Matrix4.translationValues(
-      bounds.width * (progress * 2.4 - 1.2),
-      0,
-      0,
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (!enabled || reduce) return child;
+    return pkg.Shimmer.fromColors(
+      baseColor: AppColors.surfaceElevated,
+      highlightColor: AppColors.surfaceHighest,
+      period: const Duration(milliseconds: 1400),
+      child: child,
     );
   }
 }

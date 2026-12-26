@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/core/network/api_exception.dart';
-import 'package:aurenda/features/catalog/data/sources/xtream_source.dart';
-import 'package:aurenda/features/catalog/domain/entities/catalog.dart';
-import 'package:aurenda/features/catalog/domain/entities/channel.dart';
-import 'package:aurenda/features/catalog/domain/entities/iptv_credentials.dart';
+import 'package:airlit/core/network/api_exception.dart';
+import 'package:airlit/features/catalog/data/sources/xtream_source.dart';
+import 'package:airlit/features/catalog/domain/entities/catalog.dart';
+import 'package:airlit/features/catalog/domain/entities/channel.dart';
+import 'package:airlit/features/catalog/domain/entities/iptv_credentials.dart';
 
 import '../../support/fake_http_adapter.dart';
 

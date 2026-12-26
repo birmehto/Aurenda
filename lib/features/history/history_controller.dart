@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/di/providers.dart';
 import '../../core/logging/app_logger.dart';
 
+final historyProvider = NotifierProvider<HistoryController, List<String>>(
+  HistoryController.new,
+);
+
 /// Most-recently-watched channel ids, newest first.
 class HistoryController extends Notifier<List<String>> {
   static const int maxEntries = 24;
@@ -10,7 +14,7 @@ class HistoryController extends Notifier<List<String>> {
 
   @override
   List<String> build() {
-    return ref.read(appPreferencesProvider).readHistory();
+    return ref.watch(appPreferencesProvider).readHistory();
   }
 
   void record(String channelId) {

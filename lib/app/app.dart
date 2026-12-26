@@ -11,16 +11,17 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/device_profile.dart';
 import '../features/ads/application/ad_providers.dart';
+import '../features/settings/application/settings_controller.dart';
 import 'router.dart';
 
-class AurendaApp extends ConsumerStatefulWidget {
-  const AurendaApp({super.key});
+class AirlitApp extends ConsumerStatefulWidget {
+  const AirlitApp({super.key});
 
   @override
-  ConsumerState<AurendaApp> createState() => _AurendaAppState();
+  ConsumerState<AirlitApp> createState() => _AirlitAppState();
 }
 
-class _AurendaAppState extends ConsumerState<AurendaApp>
+class _AirlitAppState extends ConsumerState<AirlitApp>
     with WidgetsBindingObserver {
   static const _logger = AppLogger('lifecycle');
 
@@ -66,7 +67,7 @@ class _AurendaAppState extends ConsumerState<AurendaApp>
       routerConfig: router,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('en'), Locale('hi'), Locale('es')],
-      scrollBehavior: const _AurendaScrollBehavior(),
+      scrollBehavior: const _AirlitScrollBehavior(),
       builder: (context, child) {
         return DeviceProfileScope(
           profile: profile,
@@ -86,8 +87,8 @@ class _AurendaAppState extends ConsumerState<AurendaApp>
   }
 }
 
-class _AurendaScrollBehavior extends MaterialScrollBehavior {
-  const _AurendaScrollBehavior();
+class _AirlitScrollBehavior extends MaterialScrollBehavior {
+  const _AirlitScrollBehavior();
 
   @override
   Set<PointerDeviceKind> get dragDevices => {

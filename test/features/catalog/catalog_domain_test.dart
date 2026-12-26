@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/features/catalog/domain/entities/catalog.dart';
-import 'package:aurenda/features/catalog/domain/entities/category.dart';
-import 'package:aurenda/features/catalog/domain/entities/channel.dart';
+import 'package:airlit/features/catalog/domain/entities/catalog.dart';
+import 'package:airlit/features/catalog/domain/entities/category.dart';
+import 'package:airlit/features/catalog/domain/entities/channel.dart';
 
 ProviderSession _session({String? status}) => ProviderSession(
   providerName: 'Panel',

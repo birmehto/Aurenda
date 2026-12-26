@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// Type scale for Aurenda. Sora carries the editorial voice — large, tight
+/// Type scale for Airlit. Sora carries the editorial voice — large, tight
 /// headlines like a streaming title card — and Inter keeps dense functional
 /// text legible. Hierarchy comes from size and colour; weights stay between
 /// 400 and 600 so nothing shouts.

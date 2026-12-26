@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aurenda/core/di/providers.dart';
-import 'package:aurenda/core/logging/app_log.dart';
-import 'package:aurenda/core/logging/app_logger.dart';
-import 'package:aurenda/core/theme/app_theme.dart';
-import 'package:aurenda/features/settings/presentation/logs/log_viewer_screen.dart';
+import 'package:airlit/core/di/providers.dart';
+import 'package:airlit/core/logging/app_log.dart';
+import 'package:airlit/core/logging/app_logger.dart';
+import 'package:airlit/core/theme/app_theme.dart';
+import 'package:airlit/features/settings/presentation/logs/log_viewer_screen.dart';
 
 void main() {
   setUp(() {

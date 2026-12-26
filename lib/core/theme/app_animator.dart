@@ -36,20 +36,18 @@ abstract final class AppAnimator {
     BuildContext context,
     Duration base, {
     bool reduceMotion = false,
-  }) =>
-      prefersReducedMotion(context, reduceMotion: reduceMotion)
-          ? Duration.zero
-          : base;
+  }) => prefersReducedMotion(context, reduceMotion: reduceMotion)
+      ? Duration.zero
+      : base;
 
   /// Staggered entrance delay capped so long lists remain responsive.
   static Duration stagger(
     BuildContext context,
     int index, {
     bool reduceMotion = false,
-  }) =>
-      prefersReducedMotion(context, reduceMotion: reduceMotion)
-          ? Duration.zero
-          : Motion.stagger(index);
+  }) => prefersReducedMotion(context, reduceMotion: reduceMotion)
+      ? Duration.zero
+      : Motion.stagger(index);
 
   /// Consistent fade + subtle vertical slide transition for state swaps.
   static Widget fadeSlideTransition(
@@ -65,7 +63,10 @@ abstract final class AppAnimator {
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(
-        position: Tween<Offset>(begin: offset, end: Offset.zero).animate(curved),
+        position: Tween<Offset>(
+          begin: offset,
+          end: Offset.zero,
+        ).animate(curved),
         child: child,
       ),
     );

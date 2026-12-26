@@ -1,27 +1,26 @@
-# Aurenda
+# Airlit
 
-**Live IPTV for Android phones, tablets and Android TV** — real channels on first launch, a player built for couch and pocket, and provider support for Xtream Codes and M3U playlists.
+**Live IPTV player** for **Android, Android TV, and Linux** — real channels on first launch, a player built for couch, desk, and pocket, and provider support for Xtream Codes and M3U playlists.
 
-`Flutter 3.50` · `Android` · `Android TV (Leanback)` · `v1.0.0`
+`Flutter` · `Dart 3.14+` · `Android / TV` · `Linux` · `v1.0.0`
 
 ---
 
 ## Why it exists
 
-Most IPTV clients make you hunt for a provider before you can see anything. Aurenda opens on the free, community-maintained [iptv-org](https://github.com/iptv-org/iptv) directory: pick a country or a category and channels start playing. When you have a paid panel, the same screens run on Xtream Codes or any M3U playlist.
+Most IPTV clients make you hunt for a provider before you can watch anything. Airlit opens on the free, community-maintained [iptv-org](https://github.com/iptv-org/iptv) directory: pick a region or category and channels start playing. When you have your own provider, the same screens run on Xtream Codes or any M3U/M3U8 playlist.
 
 ## Features
 
-- **Real channels immediately** — iptv-org playlists for 24 countries and 10 categories, fetched live; India is the default.
-- **Your own provider too** — Xtream Codes (`player_api.php`) and M3U/M3U8 playlists behind one catalogue interface. Credentials live in Android Keystore–backed storage.
-- **A player for live TV** — rotates to landscape as playback starts and restores portrait on exit, Fit/Zoom/Stretch aspect modes, audio tracks, channel guide, digit tuning, wake-lock.
-- **Zapping that respects the queue** — previous/next follows the list you were browsing, with automatic backup-stream retry and readable error states.
-- **Resume-first home** — the hero surfaces the channel you watched last, with category tabs and continue-watching/favourites rails.
-- **Search that remembers** — recent queries and recently watched channels are one tap away.
-- **Three real layouts** — a thumb-reach bottom bar with pill indicators on phones, a remote-driven sidebar with 10-foot overscan on TV, and a resizable desktop window that reflows between both.
-- **Resilient data** — in-memory plus on-disk catalogue cache (6 h), stale-while-offline fallback, timeouts and retries.
-- **State you can reason about** — Riverpod notifiers own every screen flag; the UI widgets are stateless wherever Flutter allows it, and the player restores portrait and stops audio the moment you leave it.
-- **Google AdMob** — anchored adaptive banners on Home, Live TV, Search and Favourites plus frequency-capped interstitials on channel open, with UMP consent and Google test units by default. Ads stay off on Android TV and desktop.
+- **Real channels immediately** — iptv-org playlists for 24 countries and 10 categories, fetched live (India by default).
+- **Your own provider too** — Xtream Codes (`player_api.php`, including `get_short_epg`) and M3U/M3U8 playlists (with `#EXTVLCOPT` `User-Agent` / `Referer` header support).
+- **Persistent provider selection** — Xtream credentials live in `FlutterSecureStorage` (platform keystore); non-secret public M3U URLs and last-selected region/category persist across restarts via `SharedPreferences`.
+- **Full-featured live player** — auto landscape on mobile (restores portrait on exit), Fit/Zoom/Stretch aspect modes, audio & embedded subtitle track selection, playback speed (`0.75×`–`2×`), mute & right-edge vertical swipe volume HUD, double-tap left/right channel switching, screen lock, barrier-dismissible channel guide, digit tuning, live clock, backup-stream retry, and wake-lock.
+- **Customizable obsidian themes** — defaults to the **Airlit** palette (`#0A090E` canvas / `#FE5F41` coral accent), with **Azure**, **Emerald**, **Violet**, **Rose**, and **Amber** switchable live from **Connect** and **Settings**.
+- **Smooth motion & loading** — centralized `AppAnimator` utility built on `flutter_animate` (respects OS and app reduced-motion settings), `shimmer` skeleton loaders, and persistent disk/memory logo caching via `cached_network_image`.
+- **Adaptive layouts & focus** — thumb-reach bottom bar on phones, remote-driven sidebar on Android TV, and a resizable Linux desktop workspace with crisp pointer/keyboard focus handling.
+- **Fast on large playlists** — M3U playlists over 32 KB parse on a background isolate via `compute`, with 6 h on-disk catalog caching, `RepaintBoundary` isolation, and a capped decoded logo cache.
+- **Google AdMob (Android mobile only)** — compact adaptive banners and frequency-capped interstitials with UMP consent and Google test units by default. Automatically disabled on Android TV and Linux.
 
 ## Screenshots
 
@@ -38,17 +37,16 @@ Most IPTV clients make you hunt for a provider before you can see anything. Aure
   </tr>
 </table>
 
-**Android TV** — same catalogue, sidebar navigation driven entirely by the remote:
+**Android TV** — same catalogue, sidebar navigation driven by the remote:
 
 <p align="center">
-  <img src="docs/screenshots/home-tv.jpg" width="640" alt="Aurenda on Android TV">
+  <img src="docs/screenshots/home-tv.jpg" width="640" alt="Airlit on Android TV">
 </p>
 
-**Desktop (Linux/macOS/Windows)** — the same screens reflow from a thumb layout to a
-two-column workspace; the sidebar appears from 960 px and the hero shrinks with the window:
+**Linux desktop** — reflows to a sidebar workspace with crisp hover and keyboard focus:
 
 <p align="center">
-  <img src="docs/screenshots/home-desktop.jpg" width="760" alt="Aurenda on Linux desktop">
+  <img src="docs/screenshots/home-desktop.jpg" width="760" alt="Airlit on Linux desktop">
 </p>
 
 ---
@@ -57,7 +55,7 @@ two-column workspace; the sidebar appears from 960 px and the hero shrinks with 
 
 ```bash
 flutter pub get
-flutter run          # pick a connected device
+flutter run          # pick an Android device, emulator, TV, or Linux
 ```
 
 First launch opens **Connect a provider**:
@@ -68,147 +66,129 @@ First launch opens **Connect a provider**:
 | **Xtream** | Server address (`http://host:port`), username, password |
 | **M3U** | A direct `http(s)` playlist URL |
 
-The connection is validated before it is saved, so a bad login shows the provider's error inline instead of leaving you on an empty library.
+Region and category selection uses a centered searchable dialog picker. Credentials are validated before saving so bad logins report inline errors instead of landing on an empty library.
 
-## Building and installing
-
-```bash
-flutter build apk --release          # build/app/outputs/flutter-apk/app-release.apk (~57 MB)
-flutter build appbundle --release    # Play Store bundle
-```
+## Building
 
 ```bash
-adb install -r build/app/outputs/flutter-apk/app-release.apk
+# Android (recommended smaller APKs)
+flutter build apk --release --split-per-abi
+flutter build appbundle --release    # Play Store AAB
+
+# Android (universal APK)
+flutter build apk --release
+
+# Linux (requires clang, cmake, ninja-build, pkg-config, libgtk-3-dev, libmpv-dev, libsecret-1-dev)
+flutter build linux --release
 ```
 
-**Android TV:** enable network ADB or USB debugging, then install the same APK:
+**Android TV:** install the APK via ADB (`adb connect <tv-ip>:5555 && adb install -r app-release.apk`). Airlit registers a Leanback launcher entry.
 
-```bash
-adb connect <tv-ip>:5555
-adb install -r app-release.apk
-```
+### Release signing (Android)
 
-Aurenda registers a Leanback launcher entry, so it shows up on the TV home screen. The release build currently uses the debug signing key — replace `signingConfig` in `android/app/build.gradle.kts` before distributing.
+1. Copy [android/key.properties.example](android/key.properties.example) to `android/key.properties`.
+2. Generate an upload keystore with `keytool` and fill in `storePassword`, `keyPassword`, `keyAlias`, and `storeFile`.
+3. `android/app/build.gradle.kts` automatically signs release builds when `android/key.properties` is present (and falls back to debug signing locally if absent). `android/key.properties`, `*.jks`, and `*.keystore` are gitignored.
+
+> Note: switching between `--split-per-abi` and universal `flutter build apk` requires clearing `build/app/intermediates` and `build/app/outputs`.
+
+### GitHub Actions
+
+Workflows live in [.github/workflows](.github/workflows):
+
+| Workflow | Trigger | Purpose |
+| --- | --- | --- |
+| `ci.yml` | Push / PR (`main`, `master`, `dev`) | Runs `flutter analyze` and `flutter test` |
+| `build-all-platforms.yml` | Manual (`workflow_dispatch`) | Builds Android (split APKs + AAB) and Linux artifacts |
+| `release.yml` | Manual (`workflow_dispatch`) | Builds Android + Linux, packages archives, and publishes a GitHub Release |
 
 ### Google AdMob
 
-Ads are wired through `google_mobile_ads` with UMP consent. Out of the box (and in every test) the app uses Google's sample **test** IDs, so nothing is monetised accidentally. To go live, pass real unit IDs at build time and the AdMob app ID to Gradle:
+Out of the box the app uses Google's sample **test** unit IDs. Pass real IDs at build time to go live:
 
 ```bash
-flutter build apk --release \
+flutter build appbundle --release \
   --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-XXXXXXXX/YYYYYYYY \
   --dart-define=ADMOB_ANDROID_INTERSTITIAL_ID=ca-app-pub-XXXXXXXX/ZZZZZZZZ \
   -PadmobAppId=ca-app-pub-XXXXXXXX~WWWWWWWW
 ```
 
-- `ADMOB_APP_ID` can also be set in the environment in place of `-PadmobAppId` (read by `android/app/build.gradle.kts`).
-- iOS defines are `ADMOB_IOS_BANNER_ID` and `ADMOB_IOS_INTERSTITIAL_ID`.
-- Set `--dart-define=ADMOB_ENABLED=false` to ship a build with no ad requests.
-- Banners appear above the navigation bar on Home, Live TV, Search and Favourites. An interstitial is shown at most once every 3 channel opens and no more than once every 3 minutes; the first two opens never show one.
-- Ads are disabled automatically on Android TV (`leanback`) and on desktop/web. UMP consent is requested before the SDK initialises, and Settings → Ads → **Ad privacy options** lets users revisit consent where UMP requires it.
+- `ADMOB_APP_ID` is also read from the environment by `android/app/build.gradle.kts`.
+- Disable all ad requests with `--dart-define=ADMOB_ENABLED=false`.
 
-## Using the app
+## Player controls & shortcuts
 
-| Screen | Purpose |
-| --- | --- |
-| **Home** | Resume hero, category tabs, continue watching, favourites |
-| **Live TV** | Channel grid with category tabs and counts |
-| **Search** | Name, category and channel-number search with history |
-| **Saved** | Favourites, with edit mode |
-| **Settings** | Provider status, playback, experience, data, about |
-
-**Player**
-
-- Opening a channel rotates to landscape automatically; leaving restores portrait (landscape on TV).
-- **Remote / keyboard:** Left/Right zaps channels while the chrome is hidden, Enter shows controls, digits tune a channel number, Back hides controls then leaves the player.
-- **Controls:** play/pause, previous/next, channel guide, audio & subtitle tracks, aspect mode, favourite.
-
-## Providers
-
-| Kind | Fields | Notes |
-| --- | --- | --- |
-| Public (iptv-org) | Region or category | Community-maintained; some channels are offline or geo-blocked |
-| Xtream Codes | server, username, password | Account status and expiry shown in Settings |
-| M3U playlist | playlist URL | Works with panel exports and hand-written playlists |
-
-iptv-org playlist URLs follow the pattern `https://iptv-org.github.io/iptv/countries/in.m3u` or `…/categories/news.m3u`; the full `…/index.m3u` holds 10k+ entries and takes noticeably longer to load.
+- **Touch gestures:** Single tap toggles controls · Double-tap left/right zaps previous/next channel · Vertical swipe on right edge adjusts volume (disabled when locked).
+- **Keyboard / remote:** `←` / `→` zaps channels (when chrome is hidden) · `Enter` / `Space` shows controls · `M` toggles mute · `L` toggles screen lock · `0`–`9` tunes by channel number · `Back` / `Esc` closes dialogs or exits.
+- **Toolbar:** Back, live clock, queue position, lock, favourite, mute, channel guide, audio & subtitles, playback speed, backup stream switcher (when available), and Fit/Zoom/Stretch aspect toggle.
 
 ## Tech stack
 
 | Layer | Choice |
 | --- | --- |
-| Framework | Flutter 3.50 / Dart 3.14 |
+| Framework | Flutter / Dart 3.14+ |
 | State | `flutter_riverpod` 3 (`AsyncNotifier`, `Notifier`) |
-| Navigation | `go_router` with `StatefulShellRoute.indexedStack` |
-| Playback | `media_kit` (libmpv) with HLS/MPEG-TS, backup retry and audio-track switching on every platform |
-| Ads | `google_mobile_ads` (AdMob banners + interstitials, UMP consent) |
-| Network | `dio` with typed failures |
+| Navigation | `go_router` (`StatefulShellRoute.indexedStack`) |
+| Playback | `media_kit` (`libmpv`) — HLS, MPEG-TS, progressive streams |
+| Animations | `flutter_animate` via `AppAnimator`, `shimmer` |
+| Media & Caching | `cached_network_image`, `flutter_svg`, `wakelock_plus` |
+| Network | `dio` with typed `ApiException` mapping |
 | Storage | `flutter_secure_storage`, `shared_preferences` |
-| Media | `cached_network_image`, `flutter_svg`, `wakelock_plus` |
+| Ads | `google_mobile_ads` (AdMob + UMP consent, Android mobile only) |
 | Platform | `package_info_plus`, `device_info_plus`, `url_launcher`, `intl` |
 
 ## Project structure
 
 ```
+assets/
+├── branding/              Airlit logo mark and full-color icon
+└── fonts/                 Sora & Inter fonts
 lib/
-├── main.dart              bootstrap: DI overrides, system UI, error handling
-├── app/                   MaterialApp, router, responsive shell + focus bridge
+├── main.dart              bootstrap, image cache cap, system UI, error logging
+├── app/                   MaterialApp, router, adaptive shell (rail + bottom bar)
 ├── core/
-│   ├── config/            build-time env, public playlist catalogue
+│   ├── config/            build-time env, app info, iptv-org playlists
 │   ├── di/                Riverpod graph
-│   ├── network/ storage/  Dio factory, credentials, preferences
-│   ├── theme/             colours, type scale, spacing, ThemeData
-│   ├── utils/             layout, device profile, URL helpers
-│   └── widgets/           focusable card, buttons, states, logos
+│   ├── logging/           structured ring buffer + file sink (IO/stub)
+│   ├── network/ storage/  Dio factory, secure store, preferences
+│   ├── theme/             AppColors, AppPalette, AppTypography, AppAnimator, AppTheme
+│   ├── utils/             layout breakpoints, device profile, URL helpers
+│   └── widgets/           FocusableCard, BrandMark, ChannelLogo, ThemePalettePicker, Skeleton
 └── features/
-    ├── ads/               AdMob config, UMP consent service, banner widget
-    ├── catalog/           entities, Xtream/M3U sources, cache, home/live/search
-    ├── player/            playback controller, player screen and overlays
-    ├── favorites/  history/  settings/
+    ├── ads/               AdMob config, UMP consent, adaptive banner
+    ├── catalog/           entities, Xtream/M3U sources, isolate parser, cache, Home/Live/Search
+    ├── favorites/         saved channels + edit mode
+    ├── history/           watch history / continue watching
+    ├── player/            PlaybackController, PlayerOverlayController, PlayerScreen, dialogs
+    ├── search/            recent search history
+    └── settings/          Connect flow, Settings, Diagnostics log viewer
 ```
-
-Architecture notes and trade-offs: [docs/architecture.md](docs/architecture.md).
 
 ## Testing
 
 ```bash
 flutter analyze                            # static analysis
-flutter test                               # unit + widget tests (25)
+flutter test                               # unit & widget test suite
 flutter test integration_test -d <device>  # end-to-end flow
 ```
-
-Covered: M3U parsing (quoted commas, quality suffixes, duplicate ids, malformed input), Xtream mapping, catalogue ordering, search, public playlist URLs, channel tiles, activation and empty states.
-
-Current status: `flutter analyze` clean, 25 tests passing, release APK verified on phone and TV emulators with real iptv-org streams. Full device matrix: [docs/testing-report.md](docs/testing-report.md).
 
 ## Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
-| "Stream unavailable" | The channel is offline or geo-blocked — try another, or switch region/category |
-| Empty channel list | Check connectivity; the public playlists are fetched live. Refresh the library from Settings |
-| Video looks cropped | Use the **Fit** control in the player (Fit letterboxes, Zoom fills and crops) |
-| Player stays in landscape | Expected on TV; on phones, closing the player restores portrait |
-| TV sidebar unreachable | Press Left at the left edge of any screen; Right returns to content |
-| Install blocked on TV | Enable unknown sources / use `adb install -r` |
-
-## Known limitations
-
-- **Subtitles:** burn-in captions display, but embedded subtitle track selection isn't exposed in the player UI yet. Audio tracks are selectable.
-- **Desktop:** the Linux build links against the system libmpv (`libmpv2`, plus `libmpv-dev` to compile).
-- **Public streams:** iptv-org is community-maintained — dead or geo-blocked channels fall back to the next candidate, then a retry card.
-- **No EPG, catch-up or VOD yet:** channel metadata is retained for a future EPG surface.
-- **Language:** UI copy is English; Material localisation delegates for Hindi and Spanish are wired for future translation.
-
-More detail: [docs/known-limitations.md](docs/known-limitations.md).
+| "Stream unavailable" | The channel is offline or geo-blocked — try another, use a backup stream, or switch region |
+| Empty channel list | Check connectivity; refresh the library from **Settings** |
+| Video looks cropped | Toggle **Fit / Zoom / Stretch** inside the player |
+| Linux build fails | Install `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev libsecret-1-dev` |
+| Linux software video | `media_kit` automatically falls back to S/W rendering if EGL is unavailable |
 
 ## Security
 
-- Credentials live only in `FlutterSecureStorage` (Android Keystore); never in logs, analytics or source.
-- Stream URLs containing credentials are never rendered.
-- Cleartext HTTP is allowed because many panels are HTTP-only; prefer HTTPS providers.
-- The public library needs no credentials.
+- Xtream credentials are stored only in `FlutterSecureStorage`; never written to `SharedPreferences`, logs, or source.
+- Non-secret public M3U playlist URLs persist in `SharedPreferences` so relaunches skip **Connect a provider** even when an OS keyring is unavailable.
+- Log export automatically redacts credentials, paths, and tokens.
+- Cleartext HTTP is enabled for HTTP-only IPTV panels; prefer HTTPS providers where available.
 
 ## License
 
-Private project. Third-party package licences are listed in-app under Settings → About.
+Private project. Third-party package licences are listed in-app under **Settings → About**.

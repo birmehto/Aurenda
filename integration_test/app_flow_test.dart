@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:aurenda/app/app.dart';
-import 'package:aurenda/core/di/providers.dart';
-import 'package:aurenda/features/catalog/domain/entities/iptv_credentials.dart';
-import 'package:aurenda/features/catalog/presentation/widgets/channel_tile.dart';
+import 'package:airlit/app/app.dart';
+import 'package:airlit/core/di/providers.dart';
+import 'package:airlit/features/catalog/application/catalog_providers.dart';
+import 'package:airlit/features/catalog/domain/entities/iptv_credentials.dart';
+import 'package:airlit/features/catalog/presentation/widgets/channel_tile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _DemoCredentials extends CredentialsController {
@@ -25,14 +26,14 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(preferences),
           credentialsProvider.overrideWith(_DemoCredentials.new),
         ],
-        child: const AurendaApp(),
+        child: const AirlitApp(),
       ),
     );
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 1));
 
     expect(
-      find.text('Aurenda Demo Library').evaluate().isNotEmpty ||
+      find.text('Airlit Demo Library').evaluate().isNotEmpty ||
           find.text('Aurora News 24').evaluate().isNotEmpty,
       isTrue,
     );

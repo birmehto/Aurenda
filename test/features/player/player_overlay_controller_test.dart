@@ -2,8 +2,8 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/features/catalog/domain/entities/channel.dart';
-import 'package:aurenda/features/player/application/player_overlay_controller.dart';
+import 'package:airlit/features/catalog/domain/entities/channel.dart';
+import 'package:airlit/features/player/application/player_overlay_controller.dart';
 
 const _channel = Channel(
   id: 'a',
@@ -98,6 +98,22 @@ void main() {
       async.elapse(const Duration(milliseconds: 1900));
       expect(state().digits, '');
       expect(typed, [12]);
+    });
+  });
+
+  test('buffered digits are dropped when the player closes', () {
+    fakeAsync((async) {
+      final container = ProviderContainer();
+      final sub = container.listen(playerOverlayProvider, (_, _) {});
+      final controller = container.read(playerOverlayProvider.notifier);
+      final typed = <int>[];
+
+      controller.addDigit('1', onComplete: typed.add);
+      sub.close();
+      container.dispose();
+      async.elapse(const Duration(milliseconds: 2000));
+
+      expect(typed, isEmpty);
     });
   });
 

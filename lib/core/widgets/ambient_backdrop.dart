@@ -125,7 +125,7 @@ class _AmbientPainter extends CustomPainter {
       canvas,
       center: Offset(size.width * (0.12 + drift), size.height * (0.02 + lift)),
       radius: size.longestSide * 0.72,
-      color: warm.withValues(alpha: 0.085 * intensity),
+      color: warm.withValues(alpha: 0.14 * intensity),
     );
 
     // Secondary fill from the lower right balances the key light.
@@ -136,7 +136,7 @@ class _AmbientPainter extends CustomPainter {
         size.height * (0.72 - lift),
       ),
       radius: size.longestSide * 0.62,
-      color: cool.withValues(alpha: 0.055 * intensity),
+      color: cool.withValues(alpha: 0.105 * intensity),
     );
 
     // A softer low-left accent beat.
@@ -147,7 +147,7 @@ class _AmbientPainter extends CustomPainter {
         size.height * (0.9 + lift * 0.5),
       ),
       radius: size.shortestSide * 0.66,
-      color: warm.withValues(alpha: 0.035 * intensity),
+      color: warm.withValues(alpha: 0.055 * intensity),
     );
 
     // Vignette: keeps the centre of the screen the brightest place to look.
@@ -157,8 +157,8 @@ class _AmbientPainter extends CustomPainter {
         radius: 1.18,
         colors: [
           Colors.transparent,
-          AppColors.background.withValues(alpha: 0.05),
-          AppColors.background.withValues(alpha: 0.72),
+          AppColors.background.withValues(alpha: 0.04),
+          AppColors.background.withValues(alpha: 0.62),
         ],
         stops: const [0.42, 0.78, 1],
       ).createShader(rect);

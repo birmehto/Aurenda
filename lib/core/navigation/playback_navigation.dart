@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/di/providers.dart';
+import '../../features/history/history_controller.dart';
 import '../../features/ads/application/ad_providers.dart';
 import '../../features/catalog/domain/entities/channel.dart';
 import '../../features/player/domain/playback_request.dart';
@@ -21,6 +21,7 @@ Future<void> openChannel(
   if (index < 0) {
     index = 0;
   }
+  final history = ref.read(historyProvider.notifier);
   if (ref.read(adsSupportedProvider)) {
     try {
       await ref.read(adServiceProvider).maybeShowInterstitial();
@@ -29,7 +30,7 @@ Future<void> openChannel(
     }
   }
   if (!context.mounted) return;
-  ref.read(historyProvider.notifier).record(channel.id);
+  history.record(channel.id);
   context.push(
     '/player',
     extra: PlaybackRequest(queue: resolvedQueue, index: index, label: label),

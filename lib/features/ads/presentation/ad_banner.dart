@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,8 +9,11 @@ import '../../../core/theme/app_colors.dart';
 import '../application/ad_providers.dart';
 
 /// A responsive anchored banner that stays collapsed until an ad has loaded or
-/// the platform/device has no ads enabled. It also waits for UMP consent via
-/// [AdService.ready] before issuing any request.
+/// the platform/device has no ads enabled.
+///
+/// Only loads or reloads while its route is visible and active, preventing
+/// offstage tabs inside `indexedStack` from spawning WebViews while the video
+/// player is open and rotating the screen.
 class AdBanner extends ConsumerStatefulWidget {
   const AdBanner({super.key, this.placement = 'screen', this.padding});
 
@@ -24,46 +29,57 @@ class AdBanner extends ConsumerStatefulWidget {
 
 class _AdBannerState extends ConsumerState<AdBanner> {
   static const _logger = AppLogger('ads');
+  static const Duration _retryDelay = Duration(seconds: 25);
 
   BannerAd? _banner;
   String? _signature;
+  Timer? _retryTimer;
   int _loadGeneration = 0;
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
     _loadGeneration++;
     _banner?.dispose();
     _banner = null;
     super.dispose();
   }
 
+  void _scheduleRetry({
+    required Orientation orientation,
+    required double maxWidth,
+  }) {
+    _retryTimer?.cancel();
+    _retryTimer = Timer(_retryDelay, () {
+      if (!mounted) return;
+      final isVisible =
+          TickerMode.valuesOf(context).enabled &&
+          (ModalRoute.of(context)?.isCurrent ?? true);
+      if (!isVisible) return;
+      _resolveSize(orientation: orientation, maxWidth: maxWidth);
+    });
+  }
+
   Future<void> _resolveSize({
     required Orientation orientation,
     required double maxWidth,
   }) async {
+    _retryTimer?.cancel();
     final generation = ++_loadGeneration;
-    _banner?.dispose();
+    final previous = _banner;
     _banner = null;
-    if (mounted) setState(() {});
+    previous?.dispose();
+    if (mounted && previous != null) setState(() {});
 
     final width = maxWidth.floor();
     if (width <= 0) return;
 
-    AdSize? size;
-    try {
-      size = await AdSize.getLargeAnchoredAdaptiveBannerAdSizeWithOrientation(
-        orientation,
-        width,
-      );
-    } catch (error) {
-      _logger.debug('Adaptive banner size unavailable', error);
-    }
-    if (!mounted || generation != _loadGeneration) return;
-
-    if (size == null) {
-      if (width < 320) return;
-      size = AdSize.banner;
-    }
+    if (width < 320) return;
+    // Keep the anchored strip compact (~50–60dp) so it never crowds content
+    // or overwhelms the bottom navigation bar.
+    final AdSize size = width >= 468
+        ? AdSize.getInlineAdaptiveBannerAdSize(width, 60)
+        : AdSize.banner;
 
     final service = ref.read(adServiceProvider);
     final banner = BannerAd(
@@ -86,8 +102,9 @@ class _AdBannerState extends ConsumerState<AdBanner> {
         onAdFailedToLoad: (ad, error) {
           ad.dispose();
           if (!mounted || generation != _loadGeneration) return;
-          setState(() => _banner = null);
+          if (_banner != null) setState(() => _banner = null);
           _logger.debug('Banner ad failed to load', error.message);
+          _scheduleRetry(orientation: orientation, maxWidth: maxWidth);
         },
       ),
     );
@@ -97,6 +114,9 @@ class _AdBannerState extends ConsumerState<AdBanner> {
     } catch (error) {
       banner.dispose();
       _logger.debug('Banner ad request threw', error);
+      if (mounted && generation == _loadGeneration) {
+        _scheduleRetry(orientation: orientation, maxWidth: maxWidth);
+      }
     }
   }
 
@@ -107,6 +127,8 @@ class _AdBannerState extends ConsumerState<AdBanner> {
 
     final service = ref.watch(adServiceProvider);
     final padding = widget.padding ?? EdgeInsets.zero;
+    final routeIsCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    final active = TickerMode.valuesOf(context).enabled && routeIsCurrent;
 
     return ValueListenableBuilder<bool>(
       valueListenable: service.ready,
@@ -117,24 +139,27 @@ class _AdBannerState extends ConsumerState<AdBanner> {
           padding: padding,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final orientation = MediaQuery.orientationOf(context);
-              final signature =
-                  '${constraints.maxWidth.floor()}:${orientation.name}';
-              if (_signature != signature) {
-                _signature = signature;
-                final width = constraints.maxWidth;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted) return;
-                  _resolveSize(orientation: orientation, maxWidth: width);
-                });
+              if (active) {
+                final orientation = MediaQuery.orientationOf(context);
+                final signature =
+                    '${constraints.maxWidth.floor()}:${orientation.name}';
+                if (_signature != signature) {
+                  _signature = signature;
+                  final width = constraints.maxWidth;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted) return;
+                    _resolveSize(orientation: orientation, maxWidth: width);
+                  });
+                }
               }
 
               final banner = _banner;
               if (banner == null) return const SizedBox.shrink();
               return Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 decoration: const BoxDecoration(
+                  color: AppColors.surface,
                   border: Border(top: BorderSide(color: AppColors.border)),
                 ),
                 alignment: Alignment.center,

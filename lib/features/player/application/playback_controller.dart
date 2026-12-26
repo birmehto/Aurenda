@@ -59,7 +59,7 @@ class PlaybackController extends ChangeNotifier {
 
   late final Player _player = Player(
     configuration: const PlayerConfiguration(
-      title: 'Aurenda',
+      title: 'Airlit',
       logLevel: MPVLogLevel.warn,
     ),
   );
@@ -67,6 +67,7 @@ class PlaybackController extends ChangeNotifier {
     _player,
     configuration: VideoControllerConfiguration(
       enableHardwareAcceleration: !softwareVideo,
+      androidAttachSurfaceAfterVideoParameters: false,
     ),
   );
   final List<StreamSubscription<dynamic>> _subscriptions = [];
@@ -198,7 +199,9 @@ class PlaybackController extends ChangeNotifier {
       if (generation != _generation || _disposed) return;
       _streamOpened = true;
       await _player.setVolume(100);
-      if (keepScreenAwake) unawaited(WakelockPlus.enable());
+      if (keepScreenAwake) {
+        unawaited(WakelockPlus.enable().catchError((Object _) {}));
+      }
       _logger.info(
         'Playback started',
         detail:
@@ -526,7 +529,9 @@ class PlaybackController extends ChangeNotifier {
       unawaited(subscription.cancel());
     }
     _subscriptions.clear();
-    if (keepScreenAwake) unawaited(WakelockPlus.disable());
+    if (keepScreenAwake) {
+      unawaited(WakelockPlus.disable().catchError((Object _) {}));
+    }
     try {
       // Mute first so no audio survives even if the engine takes a moment.
       await _player.setVolume(0);

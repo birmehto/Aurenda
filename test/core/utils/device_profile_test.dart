@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/core/utils/device_profile.dart';
+import 'package:airlit/core/utils/device_profile.dart';
 
 void main() {
   test('profiles with the same hardware class compare equal', () {

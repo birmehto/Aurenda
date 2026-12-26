@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/di/providers.dart';
+import '../features/catalog/application/catalog_providers.dart';
 import '../features/catalog/presentation/screens/home_screen.dart';
 import '../features/catalog/presentation/screens/live_tv_screen.dart';
 import '../features/catalog/presentation/screens/search_screen.dart';
@@ -15,21 +15,11 @@ import '../features/settings/presentation/logs/log_viewer_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'app_shell.dart';
 
-class RouterRefreshNotifier extends ChangeNotifier {
-  void refresh() => notifyListeners();
-}
-
-final routerRefreshProvider = Provider<RouterRefreshNotifier>((ref) {
-  final notifier = RouterRefreshNotifier();
-  ref.listen(credentialsProvider, (_, _) => notifier.refresh());
-  ref.onDispose(notifier.dispose);
-  return notifier;
-});
-
 final routerProvider = Provider<GoRouter>((ref) {
-  final refresh = ref.watch(routerRefreshProvider);
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(credentialsProvider, (_, _) => refresh.value++);
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: AppRoutes.home,
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -158,4 +148,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ),
   );
+  ref.onDispose(() {
+    router.dispose();
+    refresh.dispose();
+  });
+  return router;
 });

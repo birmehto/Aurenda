@@ -9,7 +9,7 @@ class DioFactory {
   static Dio create({String baseUrl = ''}) {
     final headers = <String, dynamic>{
       if (!kIsWeb)
-        'User-Agent': 'Aurenda/1.0 (Flutter; ${defaultTargetPlatform.name})',
+        'User-Agent': 'Airlit/1.0 (Flutter; ${defaultTargetPlatform.name})',
     };
     final dio = Dio(
       BaseOptions(

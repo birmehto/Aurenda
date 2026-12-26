@@ -4,12 +4,10 @@ import 'package:meta/meta.dart';
 
 import '../../../../core/config/public_playlists.dart';
 import '../../../../core/di/providers.dart';
+import '../../catalog/application/catalog_providers.dart';
 import '../../../../core/logging/app_logger.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/utils/url_utils.dart';
-import '../../catalog/data/repositories/remote_catalog_repository.dart';
-import '../../catalog/data/sources/m3u_source.dart';
-import '../../catalog/data/sources/xtream_source.dart';
 import '../../catalog/domain/entities/catalog.dart';
 import '../../catalog/domain/entities/iptv_credentials.dart';
 
@@ -71,7 +69,13 @@ class ConnectFormController extends Notifier<ConnectFormState> {
   static const _logger = AppLogger('connect');
 
   @override
-  ConnectFormState build() => const ConnectFormState();
+  ConnectFormState build() {
+    final prefs = ref.read(appPreferencesProvider);
+    return ConnectFormState(
+      country: prefs.readConnectCountry(),
+      category: prefs.readConnectCategory(),
+    );
+  }
 
   void selectMethod(SourceMethod method) {
     if (method == state.method) return;
@@ -81,6 +85,7 @@ class ConnectFormController extends Notifier<ConnectFormState> {
 
   void selectCountry(String country) {
     state = state.copyWith(country: country, clearError: true);
+    ref.read(appPreferencesProvider).writeConnectCountry(country);
     _logger.debug('Region selected', country);
   }
 
@@ -88,6 +93,7 @@ class ConnectFormController extends Notifier<ConnectFormState> {
     state = category == null || category.isEmpty
         ? state.copyWith(clearCategory: true, clearError: true)
         : state.copyWith(category: category, clearError: true);
+    ref.read(appPreferencesProvider).writeConnectCategory(category);
   }
 
   void togglePasswordVisibility() {
@@ -125,16 +131,13 @@ class ConnectFormController extends Notifier<ConnectFormState> {
       detail: '${credentials.kind.name} · ${credentials.displayHost}',
     );
     state = state.copyWith(busy: true, clearError: true);
+    final credentialsController = ref.read(credentialsProvider.notifier);
     try {
-      final repository = RemoteCatalogRepository(
-        source: switch (credentials.kind) {
-          ProviderKind.xtream => XtreamSource(credentials: credentials),
-          ProviderKind.m3u => M3uSource(credentials: credentials),
-          ProviderKind.demo => M3uSource(credentials: credentials),
-        },
+      final repository = ref.read(catalogRepositoryFactoryProvider)(
+        credentials,
       );
       if (!state.isPublic) await repository.authenticate();
-      await ref.read(credentialsProvider.notifier).connect(credentials);
+      await credentialsController.connect(credentials);
       if (!ref.mounted) return false;
       state = state.copyWith(busy: false);
       _logger.info(

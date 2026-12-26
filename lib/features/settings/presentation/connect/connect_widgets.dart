@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_animator.dart';
@@ -43,16 +44,35 @@ class ConnectField extends StatelessWidget {
                 ?.copyWith(color: AppColors.textMuted),
           ),
         ),
-        TextField(
-          controller: controller,
-          keyboardType: keyboardType,
-          obscureText: obscureText,
-          textInputAction: textInputAction,
-          onSubmitted: onSubmitted,
-          autocorrect: false,
-          enableSuggestions: false,
-          style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
-          decoration: InputDecoration(hintText: hint, suffixIcon: trailing),
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          // Text fields swallow directional focus traversal on their own, so
+          // up/down must move between form rows explicitly for D-pad and
+          // keyboard users.
+          onKeyEvent: (node, event) {
+            if (event is! KeyDownEvent) return KeyEventResult.ignored;
+            if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+              FocusManager.instance.primaryFocus?.nextFocus();
+              return KeyEventResult.handled;
+            }
+            if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+              FocusManager.instance.primaryFocus?.previousFocus();
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            obscureText: obscureText,
+            textInputAction: textInputAction,
+            onSubmitted: onSubmitted,
+            autocorrect: false,
+            enableSuggestions: false,
+            style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
+            decoration: InputDecoration(hintText: hint, suffixIcon: trailing),
+          ),
         ),
       ],
     );
@@ -88,7 +108,7 @@ class SourceMethodTab extends StatelessWidget {
       child: AnimatedContainer(
         duration: Motion.base,
         curve: Motion.emphasized,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
         decoration: BoxDecoration(
           color: selected ? palette.primaryDeep : AppColors.surfaceElevated,
           borderRadius: BorderRadius.circular(Radii.sm),
@@ -106,16 +126,20 @@ class SourceMethodTab extends StatelessWidget {
               size: 16,
               color: selected ? palette.primaryBright : AppColors.textMuted,
             ),
-            const SizedBox(width: 7),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                ),
               ),
             ),
           ],
@@ -232,7 +256,7 @@ class ConnectPitch extends StatelessWidget {
         ),
         const SizedBox(height: Space.md),
         Text(
-          'Aurenda browses your provider and plays the channel you choose. Nothing else.',
+          'Airlit browses your provider and plays the channel you choose. Nothing else.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: Space.xl),

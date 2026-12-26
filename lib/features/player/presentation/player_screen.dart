@@ -13,7 +13,11 @@ import '../../../../core/logging/app_logger.dart';
 import '../../../../core/theme/app_animator.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../catalog/application/catalog_providers.dart';
 import '../../catalog/domain/entities/channel.dart';
+import '../../favorites/favorites_controller.dart';
+import '../../history/history_controller.dart';
+import '../../settings/application/settings_controller.dart';
 import '../../settings/domain/app_settings.dart';
 import '../application/playback_controller.dart';
 import '../application/player_overlay_controller.dart';
@@ -64,7 +68,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   PlaybackController? _controller;
   AppSettings _settings = const AppSettings();
-  late final bool _isTelevision = ref.read(deviceProfileProvider).isTelevision;
+  late final bool _isTelevision;
   Channel? _lastChannel;
   String? _lastError;
   bool _leaving = false;
@@ -87,6 +91,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   @override
   void initState() {
     super.initState();
+    _isTelevision = ref.read(deviceProfileProvider).isTelevision;
     if (_isMobilePlatform) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
       // Live video belongs in landscape on both phone and TV.
@@ -175,8 +180,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       _overlay.showControls();
       return KeyEventResult.handled;
     }
-    // While the chrome is up, buttons own the arrow keys.
+    // While the chrome is up, buttons own the arrow keys, and navigating resets
+    // the auto-hide timer so controls never disappear while focused.
     if (ref.read(playerOverlayProvider).controlsVisible) {
+      _overlay.rescheduleHide();
       return KeyEventResult.ignored;
     }
 
@@ -212,6 +219,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     return KeyEventResult.ignored;
   }
 
+  void _restorePlayerFocus() {
+    if (!mounted) return;
+    _overlay.rescheduleHide();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ref.read(playerOverlayProvider).controlsVisible) {
+        _playFocus.requestFocus();
+      } else {
+        _rootFocus.requestFocus();
+      }
+    });
+  }
+
   Future<void> _openGuide() async {
     final controller = _controller;
     if (controller == null) return;
@@ -222,8 +242,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       final channel = controller.queue[index];
       return catalog?.categoryName(channel.categoryId) ?? 'Live';
     });
-    if (!mounted) return;
-    _overlay.rescheduleHide();
+    _restorePlayerFocus();
   }
 
   Future<void> _openTracks() async {
@@ -232,8 +251,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _logger.debug('Audio track picker opened');
     _overlay.cancelHide();
     await showTrackSelection(context, controller);
-    if (!mounted) return;
-    _overlay.rescheduleHide();
+    _restorePlayerFocus();
   }
 
   Future<void> _openSpeed() async {
@@ -242,8 +260,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _logger.debug('Playback speed picker opened');
     _overlay.cancelHide();
     await showSpeedSelection(context, controller);
-    if (!mounted) return;
-    _overlay.rescheduleHide();
+    _restorePlayerFocus();
   }
 
   /// Hands the screen back to the app: audio stops, chrome returns and the
@@ -422,14 +439,24 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
     final controller = widget.controller;
     final overlay = widget.overlay;
     final layout = AppLayout.of(context);
-    final favorites = ref.watch(favoritesProvider);
-    final catalog = ref.watch(catalogProvider).value;
     final channel = controller.current;
-    final categoryName =
-        catalog?.categoryName(channel.categoryId) ??
-        widget.request?.label ??
-        'Live';
-    final isFavorite = favorites.contains(channel.id);
+    final isFavorite = ref.watch(
+      favoritesProvider.select((favorites) => favorites.contains(channel.id)),
+    );
+    final catalogCategory = ref.watch(
+      catalogProvider.select(
+        (state) => state.value?.categoryName(channel.categoryId),
+      ),
+    );
+    final categoryName = catalogCategory ?? widget.request?.label ?? 'Live';
+    final zapChannel = overlay.zapChannel;
+    final zapCategoryName = zapChannel == null
+        ? ''
+        : ref.watch(
+            catalogProvider.select(
+              (state) => state.value?.categoryName(zapChannel.categoryId) ?? '',
+            ),
+          );
     final showError = controller.errorMessage != null;
     final showLoading = controller.isLoading && !showError;
     final overlayController = ref.read(playerOverlayProvider.notifier);
@@ -448,15 +475,22 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                AnimatedOpacity(
-                  opacity: controller.isVideoReady ? 1 : 0,
-                  duration: AppAnimator.duration(context, AppAnimator.overlay),
-                  curve: AppAnimator.standard,
-                  child: RepaintBoundary(
-                    child: _VideoSurface(
-                      controller: controller.videoController,
-                      fit: controller.aspectMode.fit,
+                // Keep the Video texture directly attached to the view tree
+                // without AnimatedOpacity/RepaintBoundary wrappers, which can
+                // cause black frames on Android Impeller/OpenGLES.
+                _VideoSurface(
+                  controller: controller.videoController,
+                  fit: controller.aspectMode.fit,
+                ),
+                IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: controller.isVideoReady ? 0 : 1,
+                    duration: AppAnimator.duration(
+                      context,
+                      AppAnimator.overlay,
                     ),
+                    curve: AppAnimator.standard,
+                    child: const ColoredBox(color: Colors.black),
                   ),
                 ),
                 if (showLoading)
@@ -464,6 +498,16 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
                     channel: channel,
                     tryingBackup: controller.isTryingBackup,
                   ),
+                AnimatedSwitcher(
+                  duration: AppAnimator.duration(context, AppAnimator.fast),
+                  transitionBuilder: AppAnimator.hudTransition,
+                  child: !showLoading &&
+                          !showError &&
+                          controller.isBuffering &&
+                          controller.isPlaying
+                      ? const PlayerBufferingPill(key: ValueKey('buffering'))
+                      : const SizedBox.shrink(),
+                ),
               ],
             ),
           ),
@@ -480,91 +524,99 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
               onTryBackup: controller.tryBackupStream,
             )
           else if (overlay.controlsLocked)
-            IgnorePointer(
-              ignoring: !overlay.controlsVisible,
-              child: AnimatedOpacity(
-                opacity: overlay.controlsVisible ? 1 : 0,
-                duration: AppAnimator.duration(context, AppAnimator.normal),
-                child: LockedControlsPill(
-                  onUnlock: () {
-                    HapticFeedback.selectionClick();
-                    overlayController.toggleLock();
-                  },
+            ExcludeFocus(
+              excluding: !overlay.controlsVisible,
+              child: IgnorePointer(
+                ignoring: !overlay.controlsVisible,
+                child: AnimatedOpacity(
+                  opacity: overlay.controlsVisible ? 1 : 0,
+                  duration: AppAnimator.duration(context, AppAnimator.normal),
+                  child: LockedControlsPill(
+                    onUnlock: () {
+                      HapticFeedback.selectionClick();
+                      overlayController.toggleLock();
+                    },
+                  ),
                 ),
               ),
             )
           else
-            IgnorePointer(
-              ignoring: !overlay.controlsVisible,
-              child: AnimatedOpacity(
-                opacity: overlay.controlsVisible ? 1 : 0,
-                duration: AppAnimator.duration(context, AppAnimator.normal),
-                child: Column(
-                  children: [
-                    AnimatedSlide(
-                      offset: overlay.controlsVisible
-                          ? Offset.zero
-                          : const Offset(0, -0.08),
-                      duration: AppAnimator.duration(
-                        context,
-                        AppAnimator.overlay,
-                      ),
-                      curve: AppAnimator.emphasized,
-                      child: PlayerTopBar(
-                        channel: channel,
-                        categoryName: categoryName,
-                        isFavorite: isFavorite,
-                        queueIndex: controller.index,
-                        queueLength: controller.queue.length,
-                        onBack: widget.onExit,
-                        onToggleFavorite: () => ref
-                            .read(favoritesProvider.notifier)
-                            .toggle(channel.id),
-                        onToggleLock: () {
-                          HapticFeedback.selectionClick();
-                          overlayController.toggleLock();
-                        },
-                        compact: layout.isCompact,
-                      ),
+            ExcludeFocus(
+              excluding: !overlay.controlsVisible,
+              child: IgnorePointer(
+                ignoring: !overlay.controlsVisible,
+                child: AnimatedOpacity(
+                  opacity: overlay.controlsVisible ? 1 : 0,
+                  duration: AppAnimator.duration(context, AppAnimator.normal),
+                  child: FocusTraversalGroup(
+                    child: Column(
+                      children: [
+                        AnimatedSlide(
+                          offset: overlay.controlsVisible
+                              ? Offset.zero
+                              : const Offset(0, -0.08),
+                          duration: AppAnimator.duration(
+                            context,
+                            AppAnimator.overlay,
+                          ),
+                          curve: AppAnimator.emphasized,
+                          child: PlayerTopBar(
+                            channel: channel,
+                            categoryName: categoryName,
+                            isFavorite: isFavorite,
+                            queueIndex: controller.index,
+                            queueLength: controller.queue.length,
+                            onBack: widget.onExit,
+                            onToggleFavorite: () => ref
+                                .read(favoritesProvider.notifier)
+                                .toggle(channel.id),
+                            onToggleLock: () {
+                              HapticFeedback.selectionClick();
+                              overlayController.toggleLock();
+                            },
+                            compact: layout.isCompact,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (!showLoading)
+                          AnimatedSlide(
+                            offset: overlay.controlsVisible
+                                ? Offset.zero
+                                : const Offset(0, 0.1),
+                            duration: AppAnimator.duration(
+                              context,
+                              AppAnimator.overlay,
+                            ),
+                            curve: AppAnimator.emphasized,
+                            child: PlayerBottomBar(
+                              channel: channel,
+                              categoryName: categoryName,
+                              isPlaying: controller.isPlaying,
+                              isBuffering: controller.isBuffering,
+                              isMuted: controller.isMuted,
+                              aspectLabel: controller.aspectMode.label,
+                              playbackRate: controller.playbackRate,
+                              resolution: controller.resolutionLabel,
+                              canTryBackup: controller.canTryBackup,
+                              playFocusNode: widget.playFocusNode,
+                              onTogglePlay: controller.togglePlayback,
+                              onPrevious: controller.previous,
+                              onNext: controller.next,
+                              onToggleMute: () {
+                                HapticFeedback.selectionClick();
+                                controller.toggleMute();
+                              },
+                              onGuide: widget.onOpenGuide,
+                              onTracks: widget.onOpenTracks,
+                              onSpeed: widget.onOpenSpeed,
+                              onCycleAspect: controller.cycleAspect,
+                              onTryBackup: controller.tryBackupStream,
+                              compact: layout.isCompact,
+                            ),
+                          ),
+                      ],
                     ),
-                    const Spacer(),
-                    if (!showLoading)
-                      AnimatedSlide(
-                        offset: overlay.controlsVisible
-                            ? Offset.zero
-                            : const Offset(0, 0.1),
-                        duration: AppAnimator.duration(
-                          context,
-                          AppAnimator.overlay,
-                        ),
-                        curve: AppAnimator.emphasized,
-                        child: PlayerBottomBar(
-                          channel: channel,
-                          categoryName: categoryName,
-                          isPlaying: controller.isPlaying,
-                          isBuffering: controller.isBuffering,
-                          isMuted: controller.isMuted,
-                          aspectLabel: controller.aspectMode.label,
-                          playbackRate: controller.playbackRate,
-                          resolution: controller.resolutionLabel,
-                          canTryBackup: controller.canTryBackup,
-                          playFocusNode: widget.playFocusNode,
-                          onTogglePlay: controller.togglePlayback,
-                          onPrevious: controller.previous,
-                          onNext: controller.next,
-                          onToggleMute: () {
-                            HapticFeedback.selectionClick();
-                            controller.toggleMute();
-                          },
-                          onGuide: widget.onOpenGuide,
-                          onTracks: widget.onOpenTracks,
-                          onSpeed: widget.onOpenSpeed,
-                          onCycleAspect: controller.cycleAspect,
-                          onTryBackup: controller.tryBackupStream,
-                          compact: layout.isCompact,
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -593,14 +645,12 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             switchInCurve: AppAnimator.emphasized,
             switchOutCurve: AppAnimator.exit,
             transitionBuilder: AppAnimator.fadeSlideTransition,
-            child: overlay.zapChannel == null
+            child: zapChannel == null
                 ? const SizedBox.shrink()
                 : ZapToast(
-                    key: ValueKey(overlay.zapChannel!.id),
-                    channel: overlay.zapChannel!,
-                    categoryName:
-                        catalog?.categoryName(overlay.zapChannel!.categoryId) ??
-                        '',
+                    key: ValueKey(zapChannel.id),
+                    channel: zapChannel,
+                    categoryName: zapCategoryName,
                   ),
           ),
           if (overlay.digits.isNotEmpty)

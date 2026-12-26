@@ -1,13 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aurenda/features/settings/application/connect_form_controller.dart';
+import 'package:airlit/core/di/providers.dart';
+import 'package:airlit/features/settings/application/connect_form_controller.dart';
 
 void main() {
   late ProviderContainer container;
 
-  setUp(() {
-    container = ProviderContainer();
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
     addTearDown(container.dispose);
   });
 
@@ -25,13 +31,8 @@ void main() {
     expect(current.publicUrl, contains('countries/in.m3u'));
   });
 
-  test('switching method clears the last error', () async {
-    await controller().connect(
-      server: '',
-      username: '',
-      password: '',
-      playlist: '',
-    );
+  test('switching method clears the last error', () {
+    controller().reportError('Connection failed');
     expect(state().error, isNotNull);
 
     controller().selectMethod(SourceMethod.xtream);

@@ -27,12 +27,15 @@ class AdService {
   final ValueNotifier<bool> ready = ValueNotifier(false);
 
   Future<void>? _initFuture;
+  Timer? _interstitialRetryTimer;
   bool _disposed = false;
   bool _sdkInitialized = false;
   bool _loadingInterstitial = false;
   InterstitialAd? _interstitial;
   DateTime? _lastInterstitialShown;
   int _opensSinceLastInterstitial = 0;
+
+  static const Duration _interstitialRetryDelay = Duration(seconds: 30);
 
   bool get isReady => ready.value;
   String get bannerUnitId => config.bannerUnitId(defaultTargetPlatform);
@@ -86,11 +89,22 @@ class AdService {
 
   Future<void> _startSdkIfConsentAllows() async {
     if (_sdkInitialized || _disposed) return;
-    final canRequestAds = await ConsentInformation.instance.canRequestAds();
-    if (!canRequestAds || _disposed) {
-      if (!canRequestAds) _logger.info('Ads paused until consent is granted');
+    var canRequestAds = false;
+    try {
+      canRequestAds = await ConsentInformation.instance.canRequestAds();
+    } catch (error) {
+      _logger.debug('Consent check failed', error);
+    }
+    if (!canRequestAds && !usesTestUnits) {
+      _logger.info('Ads paused until consent is granted');
       return;
     }
+    if (!canRequestAds && usesTestUnits) {
+      _logger.info(
+        'UMP consent unavailable; continuing with Google test units',
+      );
+    }
+    if (_disposed) return;
     await MobileAds.instance.initialize();
     if (_disposed) return;
     _sdkInitialized = true;
@@ -103,6 +117,14 @@ class AdService {
     _preloadInterstitial();
   }
 
+  void _scheduleInterstitialRetry() {
+    if (_disposed || !_sdkInitialized || !config.enabled) return;
+    _interstitialRetryTimer?.cancel();
+    _interstitialRetryTimer = Timer(_interstitialRetryDelay, () {
+      if (!_disposed) _preloadInterstitial();
+    });
+  }
+
   void _preloadInterstitial() {
     if (_disposed ||
         !_sdkInitialized ||
@@ -113,6 +135,7 @@ class AdService {
     }
     final unitId = interstitialUnitId;
     if (unitId.isEmpty) return;
+    _interstitialRetryTimer?.cancel();
     _loadingInterstitial = true;
     unawaited(
       InterstitialAd.load(
@@ -121,7 +144,7 @@ class AdService {
         adLoadCallback: InterstitialAdLoadCallback(
           onAdLoaded: (ad) {
             _loadingInterstitial = false;
-            if (!_sdkInitialized) {
+            if (!_sdkInitialized || _disposed) {
               ad.dispose();
               return;
             }
@@ -131,11 +154,13 @@ class AdService {
           onAdFailedToLoad: (error) {
             _loadingInterstitial = false;
             _logger.debug('Interstitial ad failed to load', error.message);
+            _scheduleInterstitialRetry();
           },
         ),
       ).catchError((Object error) {
         _loadingInterstitial = false;
         _logger.debug('Interstitial ad request failed', error);
+        _scheduleInterstitialRetry();
       }),
     );
   }
@@ -241,6 +266,8 @@ class AdService {
 
   void dispose() {
     _disposed = true;
+    _interstitialRetryTimer?.cancel();
+    _interstitialRetryTimer = null;
     _sdkInitialized = false;
     ready.value = false;
     ready.dispose();

@@ -49,58 +49,73 @@ class CategoryStrip extends StatelessWidget {
       itemBuilder: (context, index) {
         final item = items[index];
         final selected = item.id == selectedId;
-        return FocusableCard(
-          onSelect: () => onSelect(item.id),
-          borderRadius: Radii.pill,
-          scale: 1.02,
-          showIdleBorder: false,
-          semanticLabel: '${item.label}, ${item.count} channels',
-          child: AnimatedContainer(
-            duration: Motion.fast,
-            curve: Motion.emphasized,
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? palette.button : AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(Radii.pill),
-              border: Border.all(
-                color: selected ? Colors.transparent : AppColors.border,
+        return Align(
+          alignment: Alignment.center,
+          child: FocusableCard(
+            onSelect: () => onSelect(item.id),
+            borderRadius: Radii.pill,
+            scale: 1.03,
+            showIdleBorder: false,
+            semanticLabel: '${item.label}, ${item.count} channels',
+            child: AnimatedContainer(
+              duration: Motion.fast,
+              curve: Motion.emphasized,
+              height: 42,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: selected ? palette.buttonGradient : null,
+                color: selected ? null : AppColors.surfaceElevated,
+                borderRadius: BorderRadius.circular(Radii.pill),
+                border: Border.all(
+                  color: selected
+                      ? Colors.white.withValues(alpha: 0.16)
+                      : AppColors.border,
+                ),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: palette.button.withValues(alpha: 0.24),
+                          blurRadius: 16,
+                          offset: const Offset(0, 5),
+                        ),
+                      ]
+                    : null,
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedDefaultTextStyle(
-                  duration: Motion.fast,
-                  curve: Motion.curve,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12.5,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    letterSpacing: 0,
-                    color: selected
-                        ? palette.onButton
-                        : AppColors.textSecondary,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedDefaultTextStyle(
+                    duration: Motion.fast,
+                    curve: Motion.curve,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      letterSpacing: 0,
+                      color: selected
+                          ? palette.onButton
+                          : AppColors.textSecondary,
+                    ),
+                    child: Text(item.label),
                   ),
-                  child: Text(item.label),
-                ),
-                const SizedBox(width: 6),
-                AnimatedDefaultTextStyle(
-                  duration: Motion.fast,
-                  curve: Motion.curve,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: selected
-                        ? palette.onButton.withValues(alpha: 0.72)
-                        : AppColors.textFaint,
+                  const SizedBox(width: 7),
+                  AnimatedDefaultTextStyle(
+                    duration: Motion.fast,
+                    curve: Motion.curve,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: selected
+                          ? palette.onButton.withValues(alpha: 0.76)
+                          : AppColors.textFaint,
+                    ),
+                    child: Text('${item.count}'),
                   ),
-                  child: Text('${item.count}'),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -108,7 +123,7 @@ class CategoryStrip extends StatelessWidget {
     );
 
     return SizedBox(
-      height: 44,
+      height: 48,
       child: fadeTrailing
           ? ShaderMask(
               blendMode: BlendMode.dstIn,

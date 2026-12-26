@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aurenda/core/config/public_playlists.dart';
+import 'package:airlit/core/config/public_playlists.dart';
 
 void main() {
   group('PublicPlaylists', () {

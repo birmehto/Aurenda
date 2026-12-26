@@ -4,8 +4,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_typography.dart';
 
-/// Flat broadcast mark: a play glyph on the active palette tile, with the
-/// wordmark set in Sora.
+/// Flat broadcast mark: the Airlit stacked-signal mark tinted to the active
+/// palette on a deep obsidian tile, with the wordmark set in Sora.
 class BrandMark extends StatelessWidget {
   const BrandMark({
     super.key,
@@ -28,14 +28,20 @@ class BrandMark extends StatelessWidget {
           width: size,
           height: size,
           alignment: Alignment.center,
+          padding: EdgeInsets.all(size * 0.16),
           decoration: BoxDecoration(
-            gradient: palette.buttonGradient,
+            color: AppColors.background,
             borderRadius: BorderRadius.circular(size * 0.24),
+            border: Border.all(
+              color: palette.primary.withValues(alpha: 0.28),
+              width: 1,
+            ),
           ),
-          child: Icon(
-            Icons.play_arrow_rounded,
-            color: palette.onButton,
-            size: size * 0.64,
+          child: Image.asset(
+            'assets/branding/airlit_mark.png',
+            color: palette.primary,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
           ),
         ),
         if (showWordmark) ...[
@@ -45,7 +51,7 @@ class BrandMark extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Aurenda',
+                'Airlit',
                 style: AppTypography.brandMark.copyWith(fontSize: size * 0.5),
               ),
               if (tagline)

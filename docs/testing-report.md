@@ -110,9 +110,10 @@ Notes from this pass:
 
 Root cause of the connection error: `CredentialsController.connect()` called
 `ref.invalidate(catalogProvider)` while `CatalogController` itself watched
-`credentialsProvider`, which Riverpod 3 rejects as a self-dependency. The
-catalogue now watches a `providerEpochProvider` counter that `connect()` and
-`disconnect()` bump, so a re-connect still reloads without an invalidate.
+`credentialsProvider`, which Riverpod 3 rejects as a self-dependency.
+`connect()` and `disconnect()` now update the credentials state directly and
+bump `providerRevisionProvider`, which the catalogue watches, so reconnecting
+with equal credentials still reloads without re-reading secure storage.
 
 ## Design pass — 15 Dec 2026
 

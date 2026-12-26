@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:aurenda/core/utils/app_layout.dart';
-import 'package:aurenda/core/utils/device_profile.dart';
+import 'package:airlit/core/utils/app_layout.dart';
+import 'package:airlit/core/utils/device_profile.dart';
 
 void main() {
   group('AppLayout breakpoints', () {

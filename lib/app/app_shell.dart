@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/di/providers.dart';
+import '../../features/settings/application/settings_controller.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/theme/app_animator.dart';
 import '../../core/theme/app_colors.dart';
@@ -29,22 +30,68 @@ class _AppShellState extends ConsumerState<AppShell> {
   static const _logger = AppLogger('nav');
 
   final _contentKey = GlobalKey();
-  final _railEntryNode = FocusNode(debugLabel: 'rail-entry');
+  final _railNodes = List.generate(
+    _destinations.length,
+    (index) => FocusNode(
+      debugLabel: 'rail-${_destinations[index].label.toLowerCase()}',
+    ),
+  );
+  final _bottomNodes = List.generate(
+    _destinations.length,
+    (index) => FocusNode(
+      debugLabel: 'bottom-${_destinations[index].label.toLowerCase()}',
+    ),
+  );
 
   @override
   void dispose() {
-    _railEntryNode.dispose();
+    for (final node in _railNodes) {
+      node.dispose();
+    }
+    for (final node in _bottomNodes) {
+      node.dispose();
+    }
     super.dispose();
   }
 
   void _focusRail() {
-    if (_railEntryNode.context != null) _railEntryNode.requestFocus();
+    final index = widget.navigationShell.currentIndex;
+    if (index < 0 || index >= _railNodes.length) return;
+    _railNodes[index].requestFocus();
   }
 
   void _focusContent() {
-    final context = _contentKey.currentContext;
-    if (context == null) return;
-    FocusScope.of(context).focusInDirection(TraversalDirection.right);
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null) return;
+    primary.focusInDirection(TraversalDirection.right);
+  }
+
+  bool _isInContent(BuildContext context) {
+    final contentContext = _contentKey.currentContext;
+    if (contentContext == null) return false;
+    if (context == contentContext) return true;
+    var inside = false;
+    context.visitAncestorElements((element) {
+      if (element == contentContext) {
+        inside = true;
+        return false;
+      }
+      return true;
+    });
+    return inside;
+  }
+
+  bool _isOnstage(BuildContext context) {
+    var onstage = true;
+    context.visitAncestorElements((element) {
+      final widget = element.widget;
+      if (widget is Offstage && widget.offstage) {
+        onstage = false;
+        return false;
+      }
+      return true;
+    });
+    return onstage;
   }
 
   KeyEventResult _handleContentKey(FocusNode node, KeyEvent event) {
@@ -52,10 +99,33 @@ class _AppShellState extends ConsumerState<AppShell> {
         event.logicalKey != LogicalKeyboardKey.arrowLeft) {
       return KeyEventResult.ignored;
     }
-    final box = FocusManager.instance.primaryFocus?.context?.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return KeyEventResult.ignored;
-    if (box.localToGlobal(Offset.zero).dx > 130) return KeyEventResult.ignored;
-    _focusRail();
+    final primary = FocusManager.instance.primaryFocus;
+    final primaryContext = primary?.context;
+    if (primary == null || primaryContext == null) {
+      return KeyEventResult.ignored;
+    }
+    // Left/right inside a text field belongs to the caret, not navigation.
+    if (primaryContext.widget is EditableText ||
+        primaryContext.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return KeyEventResult.ignored;
+    }
+    // Try a normal directional move inside the active content first. Only when
+    // the content has nothing further left does focus step onto the rail.
+    // Focus changes are applied in a microtask, so inspect the result after the
+    // pending move has been committed.
+    primary.focusInDirection(TraversalDirection.left);
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      final after = FocusManager.instance.primaryFocus;
+      final afterContext = after?.context;
+      if (after == null ||
+          after == primary ||
+          afterContext == null ||
+          !_isInContent(afterContext) ||
+          !_isOnstage(afterContext)) {
+        _focusRail();
+      }
+    });
     return KeyEventResult.handled;
   }
 
@@ -73,10 +143,31 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   void _go(BuildContext context, int index) {
     _logger.debug('Tab selected', _destinations[index].label);
+    // A keyboard/D-pad activation should keep a visible focus target. If the
+    // new branch has no autofocus of its own, focus would otherwise fall back
+    // to the route's bare focus scope.
+    final restoreNode = _railNodes.any((node) => node.hasFocus)
+        ? _railNodes[index]
+        : (_bottomNodes.any((node) => node.hasFocus)
+              ? _bottomNodes[index]
+              : null);
     widget.navigationShell.goBranch(
       index,
       initialLocation: index == widget.navigationShell.currentIndex,
     );
+    if (restoreNode == null) return;
+    // The new branch route requests focus one frame after it builds, so wait
+    // another frame before restoring navigation focus.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || restoreNode.context == null) return;
+        final primary = FocusManager.instance.primaryFocus;
+        if (primary == null || primary is FocusScopeNode) {
+          restoreNode.requestFocus();
+        }
+      });
+    });
   }
 
   @override
@@ -92,13 +183,15 @@ class _AppShellState extends ConsumerState<AppShell> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
           onKeyEvent: wide ? _handleContentKey : null,
           child: Row(
             children: [
               if (wide)
                 _NavigationRail(
                   currentIndex: index,
-                  entryFocusNode: _railEntryNode,
+                  focusNodes: _railNodes,
                   onExitRight: _focusContent,
                   onSelect: (index) => _go(context, index),
                 ),
@@ -113,6 +206,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             ? null
             : _BottomBar(
                 currentIndex: index,
+                focusNodes: _bottomNodes,
                 onSelect: (index) => _go(context, index),
               ),
       ),
@@ -131,61 +225,80 @@ class _NavigationRail extends StatelessWidget {
   const _NavigationRail({
     required this.currentIndex,
     required this.onSelect,
-    required this.entryFocusNode,
+    required this.focusNodes,
     required this.onExitRight,
   });
 
   final int currentIndex;
   final ValueChanged<int> onSelect;
-  final FocusNode entryFocusNode;
+  final List<FocusNode> focusNodes;
   final VoidCallback onExitRight;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 88,
+      width: 96,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xF20D121B), Color(0xEA070B12)],
+          colors: [Color(0xF5111A27), Color(0xEB070B12)],
         ),
         border: const Border(right: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
         right: false,
-        child: Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 44, bottom: 26),
-              child: BrandMark(showWordmark: false, size: 36),
-            ),
-            const SizedBox(height: Space.md),
-            for (
-              var index = 0;
-              index < _AppShellState._destinations.length;
-              index++
-            )
-              _RailItem(
-                destination: _AppShellState._destinations[index],
-                selected: currentIndex == index,
-                onSelect: () => onSelect(index),
-                focusNode: currentIndex == index ? entryFocusNode : null,
-                onExitRight: onExitRight,
-              ),
-            const Spacer(),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 40),
-              child: Text(
-                'v1.0',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10,
-                  color: AppColors.textFaint,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Short landscape windows and TV panels need the navigation to
+            // stay on screen without clipping the version label out of reach.
+            final compact = constraints.maxHeight < 620;
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: compact ? 26 : 44,
+                          bottom: compact ? 16 : 26,
+                        ),
+                        child: const BrandMark(showWordmark: false, size: 38),
+                      ),
+                      SizedBox(height: compact ? Space.sm : Space.md),
+                      for (
+                        var index = 0;
+                        index < _AppShellState._destinations.length;
+                        index++
+                      )
+                        _RailItem(
+                          destination: _AppShellState._destinations[index],
+                          selected: currentIndex == index,
+                          compact: compact,
+                          onSelect: () => onSelect(index),
+                          focusNode: focusNodes[index],
+                          onExitRight: onExitRight,
+                        ),
+                      const Spacer(),
+                      Padding(
+                        padding: EdgeInsets.only(bottom: compact ? 20 : 40),
+                        child: const Text(
+                          'v1.0',
+                          textScaler: TextScaler.noScaling,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            color: AppColors.textFaint,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -199,6 +312,7 @@ class _RailItem extends StatelessWidget {
     required this.onSelect,
     required this.onExitRight,
     this.focusNode,
+    this.compact = false,
   });
 
   final _Destination destination;
@@ -206,12 +320,13 @@ class _RailItem extends StatelessWidget {
   final VoidCallback onSelect;
   final VoidCallback onExitRight;
   final FocusNode? focusNode;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPaletteTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 5),
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -231,22 +346,42 @@ class _RailItem extends StatelessWidget {
           semanticLabel: destination.label,
           showIdleBorder: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: compact ? 4 : 6),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 AnimatedContainer(
                   duration: Motion.fast,
                   curve: Motion.emphasized,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
+                  width: 48,
+                  height: 32,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: selected
-                        ? palette.primary.withValues(alpha: 0.16)
-                        : Colors.transparent,
+                    gradient: selected
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              palette.primary.withValues(alpha: 0.26),
+                              palette.primaryDeep.withValues(alpha: 0.36),
+                            ],
+                          )
+                        : null,
                     borderRadius: BorderRadius.circular(Radii.pill),
+                    border: Border.all(
+                      color: selected
+                          ? palette.primary.withValues(alpha: 0.38)
+                          : Colors.transparent,
+                    ),
+                    boxShadow: selected
+                        ? [
+                            BoxShadow(
+                              color: palette.primary.withValues(alpha: 0.20),
+                              blurRadius: 14,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Icon(
                     selected ? destination.selectedIcon : destination.icon,
@@ -259,9 +394,11 @@ class _RailItem extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   destination.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 10.5,
+                    fontSize: 11,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     letterSpacing: 0.1,
                     color: selected
@@ -279,10 +416,15 @@ class _RailItem extends StatelessWidget {
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.currentIndex, required this.onSelect});
+  const _BottomBar({
+    required this.currentIndex,
+    required this.onSelect,
+    required this.focusNodes,
+  });
 
   final int currentIndex;
   final ValueChanged<int> onSelect;
+  final List<FocusNode> focusNodes;
 
   @override
   Widget build(BuildContext context) {
@@ -312,7 +454,7 @@ class _BottomBar extends StatelessWidget {
             child: SafeArea(
               top: false,
               child: SizedBox(
-                height: 64,
+                height: 66,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final slot = constraints.maxWidth / count;
@@ -326,6 +468,7 @@ class _BottomBar extends StatelessWidget {
                                   destination:
                                       _AppShellState._destinations[index],
                                   selected: currentIndex == index,
+                                  focusNode: focusNodes[index],
                                   onSelect: () => onSelect(index),
                                 ),
                               ),
@@ -340,8 +483,8 @@ class _BottomBar extends StatelessWidget {
                           height: 2,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              gradient:
-                                  AppPaletteTheme.of(context).signalGradient,
+                              gradient: AppPaletteTheme.of(context)
+                                  .signalGradient,
                               borderRadius: const BorderRadius.vertical(
                                 bottom: Radius.circular(Radii.pill),
                               ),
@@ -366,19 +509,23 @@ class _BottomItem extends StatelessWidget {
     required this.destination,
     required this.selected,
     required this.onSelect,
+    required this.focusNode,
   });
 
   final _Destination destination;
   final bool selected;
   final VoidCallback onSelect;
+  final FocusNode focusNode;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPaletteTheme.of(context);
     return FocusableCard(
       onSelect: onSelect,
+      focusNode: focusNode,
       borderRadius: Radii.pill,
       scale: 1.02,
+      semanticLabel: destination.label,
       showIdleBorder: false,
       child: SizedBox(
         width: double.infinity,
@@ -388,16 +535,21 @@ class _BottomItem extends StatelessWidget {
             AnimatedContainer(
               duration: Motion.overlay,
               curve: Motion.emphasized,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
               decoration: BoxDecoration(
                 color: selected
                     ? palette.primary.withValues(alpha: 0.16)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(Radii.pill),
+                border: Border.all(
+                  color: selected
+                      ? palette.primary.withValues(alpha: 0.34)
+                      : Colors.transparent,
+                ),
               ),
               child: Icon(
                 selected ? destination.selectedIcon : destination.icon,
-                size: 21,
+                size: 22,
                 color: selected ? palette.primaryBright : AppColors.textMuted,
               ),
             ),
@@ -407,7 +559,7 @@ class _BottomItem extends StatelessWidget {
               curve: Motion.emphasized,
               style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 10.5,
+                fontSize: 11,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 letterSpacing: 0.1,
                 height: 1,

@@ -106,7 +106,7 @@ abstract final class DemoCatalog {
   }
 
   static const ProviderSession session = ProviderSession(
-    providerName: 'Aurenda Demo Library',
+    providerName: 'Airlit Demo Library',
     kind: ProviderKind.demo,
     isDemo: true,
     status: 'Active',

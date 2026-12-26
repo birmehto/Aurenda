@@ -2,14 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/core/logging/app_log.dart';
-import 'package:aurenda/core/logging/log_file_sink.dart';
+import 'package:airlit/core/logging/app_log.dart';
+import 'package:airlit/core/logging/log_file_sink.dart';
 
 void main() {
   late Directory directory;
 
   setUp(() async {
-    directory = await Directory.systemTemp.createTemp('aurenda-log-test');
+    directory = await Directory.systemTemp.createTemp('airlit-log-test');
   });
 
   tearDown(() async {
@@ -51,7 +51,7 @@ void main() {
   });
 
   test('ignores malformed lines instead of failing', () async {
-    final file = File('${directory.path}/logs/aurenda.log');
+    final file = File('${directory.path}/logs/airlit.log');
     await file.parent.create(recursive: true);
     await file.writeAsString('not json\n{"broken":true}\n');
 

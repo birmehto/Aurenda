@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aurenda/core/utils/channel_names.dart';
+import 'package:airlit/core/utils/channel_names.dart';
 
 void main() {
   group('cleanChannelName', () {

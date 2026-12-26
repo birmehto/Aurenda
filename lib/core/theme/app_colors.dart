@@ -1,27 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The colour language of Aurenda: a deep midnight-obsidian canvas, cool slate
+/// The colour language of Airlit: a deep midnight-obsidian canvas, cool slate
 /// tonal surfaces, and a single crisp electric-azure accent.
 ///
 /// Zero muddy browns or clashing cream buttons: functional surfaces stay calm
 /// and monochrome while azure marks active selection, focus, and primary
 /// actions with high WCAG contrast.
 abstract final class AppColors {
-  // Canvas — deep midnight obsidian, neutral and cool so artwork pops.
-  static const Color background = Color(0xFF070B12);
-  static const Color surface = Color(0xFF0D121B);
-  static const Color surfaceElevated = Color(0xFF131A26);
-  static const Color surfaceHigh = Color(0xFF1A2332);
-  static const Color surfaceHighest = Color(0xFF232E42);
+  // Canvas — deep obsidian matching the Airlit mark so coral & artwork pop.
+  static const Color background = Color(0xFF0A090E);
+  static const Color surface = Color(0xFF100F16);
+  static const Color surfaceElevated = Color(0xFF15141D);
+  static const Color surfaceHigh = Color(0xFF1E1D28);
+  static const Color surfaceHighest = Color(0xFF292836);
 
   /// The signal: selection, active focus, switches, and progress indicators.
-  static const Color primary = Color(0xFF4F8EFF);
-  static const Color primaryBright = Color(0xFF82B4FF);
-  static const Color primaryDeep = Color(0xFF16305E);
+  static const Color primary = Color(0xFFFE5F41);
+  static const Color primaryBright = Color(0xFFFF8B73);
+  static const Color primaryDeep = Color(0xFF3D1A13);
 
-  /// Primary action button fill & label (WCAG AA > 5.1:1).
-  static const Color paper = Color(0xFF2563EB);
-  static const Color onPaper = Color(0xFFF8FAFC);
+  /// Primary action button fill & label.
+  static const Color paper = Color(0xFFE84B2E);
+  static const Color onPaper = Color(0xFFFFFFFF);
 
   /// Neutral studio-white plate for channel logos so dark artwork stays crisp
   /// without picking up the accent button color.
@@ -34,33 +34,32 @@ abstract final class AppColors {
   static const Color danger = Color(0xFFFF6B6B);
   static const Color success = Color(0xFF34D399);
 
-  static const Color ink = Color(0xFF070B12);
+  static const Color ink = Color(0xFF0A090E);
 
-  static const Color textPrimary = Color(0xFFF1F5F9);
-  static const Color textSecondary = Color(0xFFB0BCCB);
-  static const Color textMuted = Color(0xFF8392A6);
-  static const Color textFaint = Color(0xFF637388);
+  static const Color textPrimary = Color(0xFFF3F6FB);
+  static const Color textSecondary = Color(0xFFB9C5D6);
+  static const Color textMuted = Color(0xFF8D9BB0);
+  static const Color textFaint = Color(0xFF6F7E93);
 
-  static const Color border = Color(0x14FFFFFF);
-  static const Color borderStrong = Color(0x26FFFFFF);
-  static const Color scrim = Color(0xE6070B12);
+  static const Color border = Color(0x1CFFFFFF);
+  static const Color borderStrong = Color(0x36FFFFFF);
+  static const Color scrim = Color(0xE60A090E);
 
-  /// Cool ambient light used only by the backdrop: sapphire high-left and
-  /// subtle cyan-teal low-right.
-  static const Color ambientCool = Color(0xFF06B6D4);
-  static const Color ambientWarm = Color(0xFF2563EB);
+  /// Subtle ambient light used only by the backdrop.
+  static const Color ambientCool = Color(0xFF3B2230);
+  static const Color ambientWarm = Color(0xFFFE5F41);
 
-  /// Unified azure primary button gradient.
+  /// Unified coral primary button gradient.
   static const LinearGradient paperGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
+    colors: [Color(0xFFFE5F41), Color(0xFFE84B2E)],
   );
 
   static const LinearGradient signalGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF60A5FA), Color(0xFF2563EB)],
+    colors: [Color(0xFFFF8B73), Color(0xFFE84B2E)],
   );
 
   /// A barely-there top highlight that gives flat cards a crisp edge.
@@ -74,33 +73,48 @@ abstract final class AppColors {
   static const LinearGradient surfaceLift = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF161E2C), Color(0xFF0F1520)],
+    colors: [Color(0xFF1A1924), Color(0xFF100F16)],
+  );
+
+  /// Primary panel fill: slightly more luminous than the canvas so cards read
+  /// as distinct surfaces without needing heavy borders.
+  static const LinearGradient panelGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF181722), Color(0xFF100F16)],
+  );
+
+  /// Raised panel fill for hero and provider cards.
+  static const LinearGradient panelGradientRaised = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF1F1E2B), Color(0xFF100F16)],
   );
 
   static const LinearGradient focusWash = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0x264F8EFF), Color(0x004F8EFF), Color(0x124F8EFF)],
+    colors: [Color(0x26FE5F41), Color(0x00FE5F41), Color(0x12FE5F41)],
     stops: [0, 0.55, 1],
   );
 
   static const LinearGradient chipIdle = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF1D293D), Color(0xFF131C2B)],
+    colors: [Color(0xFF22212E), Color(0xFF15141D)],
   );
 
   static const LinearGradient railSheen = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0x1F2563EB), Color(0x0006B6D4)],
+    colors: [Color(0x1FFE5F41), Color(0x003B2230)],
   );
 
   /// Functional scrim over artwork so captions stay legible.
   static const LinearGradient bottomScrim = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0x00070B12), Color(0x00070B12), Color(0xE6070B12)],
+    colors: [Color(0x000A090E), Color(0x000A090E), Color(0xE60A090E)],
     stops: [0, 0.45, 1],
   );
 
@@ -108,7 +122,7 @@ abstract final class AppColors {
   static const LinearGradient heroScrim = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xCC0A0F18), Color(0x73070B12), Color(0xF2070B12)],
+    colors: [Color(0xCC0D0C13), Color(0x730A090E), Color(0xF20A090E)],
     stops: [0, 0.55, 1],
   );
 

@@ -31,7 +31,7 @@ Future<void> main() async {
   await AppLog.instance.install(LogFileSink());
   const startupLogger = AppLogger('app');
   startupLogger.info(
-    'Aurenda starting',
+    'Airlit starting',
     detail: '${AppInfo.name} ${AppInfo.version} (${AppInfo.buildNumber})',
   );
 
@@ -75,7 +75,9 @@ Future<void> main() async {
             ? 'television'
             : deviceProfile.isTablet
             ? 'tablet'
-            : 'phone'} layout',
+            : deviceProfile.isMobile
+            ? 'phone'
+            : 'desktop'} layout',
   );
 
   runApp(
@@ -84,7 +86,7 @@ Future<void> main() async {
         sharedPreferencesProvider.overrideWithValue(preferences),
         deviceProfileProvider.overrideWithValue(deviceProfile),
       ],
-      child: const AurendaApp(),
+      child: const AirlitApp(),
     ),
   );
 }

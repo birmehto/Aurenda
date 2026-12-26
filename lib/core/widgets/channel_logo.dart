@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,15 +81,15 @@ class ChannelLogo extends StatelessWidget {
               placeholderBuilder: (_) => const SizedBox.shrink(),
             )
           else
-            Image.network(
-              url,
+            CachedNetworkImage(
+              imageUrl: url,
               fit: BoxFit.contain,
-              cacheWidth: cacheWidth > 0 ? cacheWidth : null,
-              gaplessPlayback: true,
+              memCacheWidth: cacheWidth > 0 ? cacheWidth : null,
+              fadeInDuration: const Duration(milliseconds: 160),
+              fadeOutDuration: const Duration(milliseconds: 100),
               filterQuality: FilterQuality.medium,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              loadingBuilder: (context, child, progress) =>
-                  progress == null ? child : const SizedBox.shrink(),
+              errorWidget: (_, _, _) => const SizedBox.shrink(),
+              placeholder: (_, _) => const SizedBox.shrink(),
             ),
         ],
       ),
