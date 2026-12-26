@@ -1,8 +1,8 @@
 # Airlit
 
-**Cross-platform live IPTV player** for **Android, Android TV, iOS, Linux, macOS, and Windows** — real channels on first launch, a player built for couch, desk, and pocket, and provider support for Xtream Codes and M3U playlists.
+**Live IPTV player** for **Android, Android TV, and Linux** — real channels on first launch, a player built for couch, desk, and pocket, and provider support for Xtream Codes and M3U playlists.
 
-`Flutter` · `Dart 3.14+` · `Android / TV` · `iOS` · `Linux` · `macOS` · `Windows` · `v1.0.0`
+`Flutter` · `Dart 3.14+` · `Android / TV` · `Linux` · `v1.0.0`
 
 ---
 
@@ -16,11 +16,11 @@ Most IPTV clients make you hunt for a provider before you can watch anything. Ai
 - **Your own provider too** — Xtream Codes (`player_api.php`, including `get_short_epg`) and M3U/M3U8 playlists (with `#EXTVLCOPT` `User-Agent` / `Referer` header support).
 - **Persistent provider selection** — Xtream credentials live in `FlutterSecureStorage` (platform keystore); non-secret public M3U URLs and last-selected region/category persist across restarts via `SharedPreferences`.
 - **Full-featured live player** — auto landscape on mobile (restores portrait on exit), Fit/Zoom/Stretch aspect modes, audio & embedded subtitle track selection, playback speed (`0.75×`–`2×`), mute & right-edge vertical swipe volume HUD, double-tap left/right channel switching, screen lock, barrier-dismissible channel guide, digit tuning, live clock, backup-stream retry, and wake-lock.
-- **Customizable dark themes** — 5 curated accent palettes (**Azure**, **Emerald**, **Violet**, **Rose**, **Amber**) over a midnight-obsidian canvas, switchable live from **Connect** and **Settings**.
+- **Customizable obsidian themes** — defaults to the **Airlit** palette (`#0A090E` canvas / `#FE5F41` coral accent), with **Azure**, **Emerald**, **Violet**, **Rose**, and **Amber** switchable live from **Connect** and **Settings**.
 - **Smooth motion & loading** — centralized `AppAnimator` utility built on `flutter_animate` (respects OS and app reduced-motion settings), `shimmer` skeleton loaders, and persistent disk/memory logo caching via `cached_network_image`.
-- **Adaptive layouts & focus** — thumb-reach bottom bar on phones, remote-driven sidebar on Android TV, and a resizable desktop workspace with crisp pointer/keyboard focus handling.
+- **Adaptive layouts & focus** — thumb-reach bottom bar on phones, remote-driven sidebar on Android TV, and a resizable Linux desktop workspace with crisp pointer/keyboard focus handling.
 - **Fast on large playlists** — M3U playlists over 32 KB parse on a background isolate via `compute`, with 6 h on-disk catalog caching, `RepaintBoundary` isolation, and a capped decoded logo cache.
-- **Google AdMob (mobile only)** — anchored adaptive banners and frequency-capped interstitials with UMP consent and Google test units by default. Automatically disabled on Android TV, desktop, and web.
+- **Google AdMob (Android mobile only)** — compact adaptive banners and frequency-capped interstitials with UMP consent and Google test units by default. Automatically disabled on Android TV and Linux.
 
 ## Screenshots
 
@@ -43,7 +43,7 @@ Most IPTV clients make you hunt for a provider before you can watch anything. Ai
   <img src="docs/screenshots/home-tv.jpg" width="640" alt="Airlit on Android TV">
 </p>
 
-**Desktop (Linux / macOS / Windows)** — reflows to a sidebar workspace with crisp hover and keyboard focus:
+**Linux desktop** — reflows to a sidebar workspace with crisp hover and keyboard focus:
 
 <p align="center">
   <img src="docs/screenshots/home-desktop.jpg" width="760" alt="Airlit on Linux desktop">
@@ -55,7 +55,7 @@ Most IPTV clients make you hunt for a provider before you can watch anything. Ai
 
 ```bash
 flutter pub get
-flutter run          # pick a connected device or desktop target
+flutter run          # pick an Android device, emulator, TV, or Linux
 ```
 
 First launch opens **Connect a provider**:
@@ -71,22 +71,26 @@ Region and category selection uses a centered searchable dialog picker. Credenti
 ## Building
 
 ```bash
-# Android
-flutter build apk --release          # APK
+# Android (recommended smaller APKs)
+flutter build apk --release --split-per-abi
 flutter build appbundle --release    # Play Store AAB
 
-# Desktop
-flutter build linux --release        # requires gtk3, libmpv-dev, libsecret-1-dev
-flutter build macos --release        # requires macOS + Xcode
-flutter build windows --release      # requires Windows + Visual Studio
+# Android (universal APK)
+flutter build apk --release
 
-# iOS
-flutter build ios --release --no-codesign   # requires macOS + Xcode
+# Linux (requires clang, cmake, ninja-build, pkg-config, libgtk-3-dev, libmpv-dev, libsecret-1-dev)
+flutter build linux --release
 ```
 
-**Android TV:** install the same APK via ADB (`adb connect <tv-ip>:5555 && adb install -r app-release.apk`). Airlit registers a Leanback launcher entry.
+**Android TV:** install the APK via ADB (`adb connect <tv-ip>:5555 && adb install -r app-release.apk`). Airlit registers a Leanback launcher entry.
 
-> Before publishing to stores, configure a release signing keystore in [android/app/build.gradle.kts](android/app/build.gradle.kts) and replace the sample iOS `GADApplicationIdentifier` in [ios/Runner/Info.plist](ios/Runner/Info.plist).
+### Release signing (Android)
+
+1. Copy [android/key.properties.example](android/key.properties.example) to `android/key.properties`.
+2. Generate an upload keystore with `keytool` and fill in `storePassword`, `keyPassword`, `keyAlias`, and `storeFile`.
+3. `android/app/build.gradle.kts` automatically signs release builds when `android/key.properties` is present (and falls back to debug signing locally if absent). `android/key.properties`, `*.jks`, and `*.keystore` are gitignored.
+
+> Note: switching between `--split-per-abi` and universal `flutter build apk` requires clearing `build/app/intermediates` and `build/app/outputs`.
 
 ### GitHub Actions
 
@@ -95,22 +99,21 @@ Workflows live in [.github/workflows](.github/workflows):
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
 | `ci.yml` | Push / PR (`main`, `master`, `dev`) | Runs `flutter analyze` and `flutter test` |
-| `build-all-platforms.yml` | Manual (`workflow_dispatch`) | Builds Android, Linux, Windows, macOS, and iOS (unsigned) artifacts |
-| `release.yml` | Manual (`workflow_dispatch`) | Builds all 5 native platforms, packages archives, and publishes a GitHub Release |
+| `build-all-platforms.yml` | Manual (`workflow_dispatch`) | Builds Android (split APKs + AAB) and Linux artifacts |
+| `release.yml` | Manual (`workflow_dispatch`) | Builds Android + Linux, packages archives, and publishes a GitHub Release |
 
 ### Google AdMob
 
 Out of the box the app uses Google's sample **test** unit IDs. Pass real IDs at build time to go live:
 
 ```bash
-flutter build apk --release \
+flutter build appbundle --release \
   --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-XXXXXXXX/YYYYYYYY \
   --dart-define=ADMOB_ANDROID_INTERSTITIAL_ID=ca-app-pub-XXXXXXXX/ZZZZZZZZ \
   -PadmobAppId=ca-app-pub-XXXXXXXX~WWWWWWWW
 ```
 
 - `ADMOB_APP_ID` is also read from the environment by `android/app/build.gradle.kts`.
-- iOS defines: `ADMOB_IOS_BANNER_ID` and `ADMOB_IOS_INTERSTITIAL_ID`.
 - Disable all ad requests with `--dart-define=ADMOB_ENABLED=false`.
 
 ## Player controls & shortcuts
@@ -131,12 +134,15 @@ flutter build apk --release \
 | Media & Caching | `cached_network_image`, `flutter_svg`, `wakelock_plus` |
 | Network | `dio` with typed `ApiException` mapping |
 | Storage | `flutter_secure_storage`, `shared_preferences` |
-| Ads | `google_mobile_ads` (AdMob + UMP consent, mobile only) |
+| Ads | `google_mobile_ads` (AdMob + UMP consent, Android mobile only) |
 | Platform | `package_info_plus`, `device_info_plus`, `url_launcher`, `intl` |
 
 ## Project structure
 
 ```
+assets/
+├── branding/              Airlit logo mark and full-color icon
+└── fonts/                 Sora & Inter fonts
 lib/
 ├── main.dart              bootstrap, image cache cap, system UI, error logging
 ├── app/                   MaterialApp, router, adaptive shell (rail + bottom bar)
@@ -147,7 +153,7 @@ lib/
 │   ├── network/ storage/  Dio factory, secure store, preferences
 │   ├── theme/             AppColors, AppPalette, AppTypography, AppAnimator, AppTheme
 │   ├── utils/             layout breakpoints, device profile, URL helpers
-│   └── widgets/           FocusableCard, ChannelLogo, ThemePalettePicker, Skeleton, states
+│   └── widgets/           FocusableCard, BrandMark, ChannelLogo, ThemePalettePicker, Skeleton
 └── features/
     ├── ads/               AdMob config, UMP consent, adaptive banner
     ├── catalog/           entities, Xtream/M3U sources, isolate parser, cache, Home/Live/Search
@@ -157,8 +163,6 @@ lib/
     ├── search/            recent search history
     └── settings/          Connect flow, Settings, Diagnostics log viewer
 ```
-
-Architecture notes: [docs/architecture.md](docs/architecture.md).
 
 ## Testing
 
