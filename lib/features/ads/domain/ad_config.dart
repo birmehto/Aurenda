@@ -7,33 +7,50 @@ import '../../../core/config/app_env.dart';
 abstract final class AdTestIds {
   static const String androidAppId = 'ca-app-pub-3940256099942544~3347511713';
   static const String androidBanner = 'ca-app-pub-3940256099942544/9214589741';
+  static const String androidNative = 'ca-app-pub-3940256099942544/2247696110';
   static const String androidInterstitial =
       'ca-app-pub-3940256099942544/1033173712';
 
   static const String iosAppId = 'ca-app-pub-3940256099942544~1458002511';
   static const String iosBanner = 'ca-app-pub-3940256099942544/2934735716';
+  static const String iosNative = 'ca-app-pub-3940256099942544/3986624511';
   static const String iosInterstitial =
       'ca-app-pub-3940256099942544/4411468910';
 }
 
 /// Resolves the AdMob unit IDs for the current platform from build-time
 /// configuration, falling back to Google's test units.
+///
+/// Airlit defaults to strictly non-interruptive placements: compact anchored
+/// banners and scroll-with-content native sponsored cards. Full-screen
+/// interstitials are opt-in and off by default so playback and channel tuning
+/// are never interrupted.
 @immutable
 class AdConfig {
   const AdConfig({
     this.enabled = AppEnv.adsEnabled,
+    this.bannerEnabled = AppEnv.admobBannerEnabled,
+    this.nativeEnabled = AppEnv.admobNativeEnabled,
+    this.interstitialsEnabled = AppEnv.admobInterstitialsEnabled,
     this.androidBannerId = AppEnv.admobAndroidBannerId,
+    this.androidNativeId = AppEnv.admobAndroidNativeId,
     this.androidInterstitialId = AppEnv.admobAndroidInterstitialId,
     this.iosBannerId = AppEnv.admobIosBannerId,
+    this.iosNativeId = AppEnv.admobIosNativeId,
     this.iosInterstitialId = AppEnv.admobIosInterstitialId,
   });
 
   static const AdConfig fromEnvironment = AdConfig();
 
   final bool enabled;
+  final bool bannerEnabled;
+  final bool nativeEnabled;
+  final bool interstitialsEnabled;
   final String androidBannerId;
+  final String androidNativeId;
   final String androidInterstitialId;
   final String iosBannerId;
+  final String iosNativeId;
   final String iosInterstitialId;
 
   bool get isSupportedPlatform =>
@@ -51,6 +68,16 @@ class AdConfig {
         : AdTestIds.androidBanner;
   }
 
+  String nativeUnitId(TargetPlatform platform) {
+    final override = platform == TargetPlatform.iOS
+        ? iosNativeId
+        : androidNativeId;
+    if (override.trim().isNotEmpty) return override.trim();
+    return platform == TargetPlatform.iOS
+        ? AdTestIds.iosNative
+        : AdTestIds.androidNative;
+  }
+
   String interstitialUnitId(TargetPlatform platform) {
     final override = platform == TargetPlatform.iOS
         ? iosInterstitialId
@@ -65,15 +92,21 @@ class AdConfig {
     final banner = platform == TargetPlatform.iOS
         ? iosBannerId
         : androidBannerId;
+    final native = platform == TargetPlatform.iOS
+        ? iosNativeId
+        : androidNativeId;
     final interstitial = platform == TargetPlatform.iOS
         ? iosInterstitialId
         : androidInterstitialId;
-    return banner.trim().isEmpty || interstitial.trim().isEmpty;
+    if (bannerEnabled && banner.trim().isEmpty) return true;
+    if (nativeEnabled && native.trim().isEmpty) return true;
+    if (interstitialsEnabled && interstitial.trim().isEmpty) return true;
+    return !bannerEnabled && !nativeEnabled && !interstitialsEnabled;
   }
 }
 
-/// Decides when a full-screen interstitial is due. Keeping this pure makes the
-/// frequency cap predictable and easy to test.
+/// Decides when a full-screen interstitial is due when explicitly opted in.
+/// Keeping this pure makes the frequency cap predictable and easy to test.
 @immutable
 class AdImpressionPolicy {
   const AdImpressionPolicy({

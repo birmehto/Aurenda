@@ -1,17 +1,20 @@
 import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/config/app_info.dart';
 import '../core/di/providers.dart';
-import '../core/logging/app_logger.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/device_profile.dart';
 import '../features/ads/application/ad_providers.dart';
 import '../features/settings/application/settings_controller.dart';
+import '../features/settings/domain/app_settings.dart';
 import 'router.dart';
 
 class AirlitApp extends ConsumerStatefulWidget {
@@ -23,8 +26,6 @@ class AirlitApp extends ConsumerStatefulWidget {
 
 class _AirlitAppState extends ConsumerState<AirlitApp>
     with WidgetsBindingObserver {
-  static const _logger = AppLogger('lifecycle');
-
   @override
   void initState() {
     super.initState();
@@ -43,44 +44,70 @@ class _AirlitAppState extends ConsumerState<AirlitApp>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _logger.debug('Lifecycle ${state.name}');
-  }
+  void didChangeAppLifecycleState(AppLifecycleState state) {}
 
   @override
-  void didHaveMemoryPressure() {
-    _logger.warn('The platform reported memory pressure');
-  }
+  void didHaveMemoryPressure() {}
 
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final profile = ref.watch(deviceProfileProvider);
-    final palette = ref.watch(
-      settingsProvider.select((settings) => settings.palette),
+    final (palette, appThemeMode) = ref.watch(
+      settingsProvider.select(
+        (settings) => (settings.palette, settings.themeMode),
+      ),
     );
+    final flutterThemeMode = switch (appThemeMode) {
+      AppThemeMode.dark => ThemeMode.dark,
+      AppThemeMode.light => ThemeMode.light,
+      AppThemeMode.system => ThemeMode.system,
+    };
+
     return MaterialApp.router(
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
-      color: AppColors.background,
-      theme: AppTheme.dark(palette: palette),
+      theme: AppTheme.light(palette: palette),
+      darkTheme: AppTheme.dark(palette: palette),
+      themeMode: flutterThemeMode,
       routerConfig: router,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('en'), Locale('hi'), Locale('es')],
       scrollBehavior: const _AirlitScrollBehavior(),
       builder: (context, child) {
-        return DeviceProfileScope(
+        final colors = context.colors;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final isMobile =
+            !kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS);
+        final content = DeviceProfileScope(
           profile: profile,
           child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.2,
+            maxScaleFactor: 1.35,
             child: DefaultTextStyle.merge(
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: colors.textPrimary),
               child: ColoredBox(
-                color: AppColors.background,
+                color: colors.background,
                 child: child ?? const SizedBox.shrink(),
               ),
             ),
           ),
+        );
+        if (!isMobile) return content;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: isDark
+                ? Brightness.light
+                : Brightness.dark,
+            statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+            systemNavigationBarColor: colors.surface,
+            systemNavigationBarIconBrightness: isDark
+                ? Brightness.light
+                : Brightness.dark,
+          ),
+          child: content,
         );
       },
     );

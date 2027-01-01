@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
@@ -12,6 +11,7 @@ import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../../catalog/domain/entities/channel.dart';
 
+/// Top bar floating over the always-black live video surface.
 class PlayerTopBar extends StatelessWidget {
   const PlayerTopBar({
     super.key,
@@ -38,10 +38,11 @@ class PlayerTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.palette.darkAccent;
     final subtitle = [
       categoryName,
       if (queueLength > 1) '${queueIndex + 1} / $queueLength',
-    ].join('  ·  ');
+    ].join(' · ');
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -54,7 +55,12 @@ class PlayerTopBar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.black.withValues(alpha: 0.88), Colors.transparent],
+          stops: const [0.0, 0.72, 1.0],
+          colors: [
+            Colors.black.withValues(alpha: 0.88),
+            Colors.black.withValues(alpha: 0.60),
+            Colors.transparent,
+          ],
         ),
       ),
       child: SafeArea(
@@ -64,14 +70,18 @@ class PlayerTopBar extends StatelessWidget {
             FocusIconButton(
               icon: Icons.arrow_back_rounded,
               tooltip: 'Back',
+              iconColor: AppColors.textPrimary,
+              backgroundColor: Colors.black.withValues(alpha: 0.45),
+              borderColor: Colors.white.withValues(alpha: 0.16),
               onPressed: onBack,
             ),
-            const SizedBox(width: Space.md),
+            const SizedBox(width: Space.sm),
             ChannelLogo(
               name: channel.name,
               logoUrl: channel.logoUrl,
-              size: 40,
+              size: 38,
               showPlate: channel.hasLogo,
+              onDarkSurface: true,
             ),
             const SizedBox(width: Space.md),
             Expanded(
@@ -79,27 +89,33 @@ class PlayerTopBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AnimatedSwitcher(
-                    duration: AppAnimator.duration(context, AppAnimator.normal),
-                    child: Text(
-                      channel.name,
-                      key: ValueKey(channel.id),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge,
+                  Text(
+                    channel.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      const LiveBadge(compact: true),
-                      const SizedBox(width: 8),
+                      const LiveBadge(compact: true, onDarkSurface: true),
+                      const SizedBox(width: Space.sm),
                       Flexible(
                         child: Text(
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -114,17 +130,20 @@ class PlayerTopBar extends StatelessWidget {
             FocusIconButton(
               icon: Icons.lock_outline_rounded,
               tooltip: 'Lock controls',
+              iconColor: AppColors.textPrimary,
+              backgroundColor: Colors.black.withValues(alpha: 0.45),
+              borderColor: Colors.white.withValues(alpha: 0.16),
               onPressed: onToggleLock,
             ),
-            const SizedBox(width: Space.sm),
+            const SizedBox(width: Space.xs),
             FocusIconButton(
               icon: isFavorite
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
-              tooltip: isFavorite ? 'Remove favourite' : 'Add favourite',
-              iconColor: isFavorite
-                  ? AppPaletteTheme.of(context).primaryBright
-                  : null,
+              tooltip: isFavorite ? 'Remove from saved' : 'Save channel',
+              iconColor: isFavorite ? accent : AppColors.textPrimary,
+              backgroundColor: Colors.black.withValues(alpha: 0.45),
+              borderColor: Colors.white.withValues(alpha: 0.16),
               onPressed: onToggleFavorite,
             ),
           ],
@@ -184,10 +203,10 @@ class PlayerBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final accent = context.palette.darkAccent;
+    final hasCustomSpeed = (playbackRate - 1.0).abs() > 0.01;
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    final hasCustomSpeed = (playbackRate - 1.0).abs() > 0.01;
 
     final transport = Row(
       mainAxisSize: MainAxisSize.min,
@@ -197,7 +216,7 @@ class PlayerBottomBar extends StatelessWidget {
           tooltip: 'Previous channel',
           onPressed: onPrevious,
         ),
-        const SizedBox(width: Space.lg),
+        const SizedBox(width: Space.md),
         _TransportButton(
           icon: isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
           tooltip: isPlaying ? 'Pause' : 'Play',
@@ -206,7 +225,7 @@ class PlayerBottomBar extends StatelessWidget {
           primary: true,
           busy: isBuffering && isPlaying,
         ),
-        const SizedBox(width: Space.lg),
+        const SizedBox(width: Space.md),
         _TransportButton(
           icon: Icons.skip_next_rounded,
           tooltip: 'Next channel',
@@ -220,201 +239,152 @@ class PlayerBottomBar extends StatelessWidget {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        MetaChip(label: categoryName, icon: Icons.live_tv_rounded),
-        if (channel.number != null)
-          MetaChip(label: 'CH ${channel.number}', icon: Icons.tag_rounded),
-        if (resolution != null)
-          MetaChip(label: resolution!, icon: Icons.hd_outlined),
-        if (hasCustomSpeed)
-          MetaChip(label: '$playbackRate×', icon: Icons.speed_rounded),
+        MetaChip(label: categoryName),
+        if (channel.number != null) MetaChip(label: 'CH ${channel.number}'),
+        if (resolution != null) MetaChip(label: resolution!),
+        if (hasCustomSpeed) MetaChip(label: '$playbackRate×'),
         if (canTryBackup)
           FocusableCard(
             onSelect: onTryBackup,
-            borderRadius: Radii.pill,
-            scale: 1.03,
+            borderRadius: Radii.xs,
             semanticLabel: 'Switch to backup stream',
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: AppPaletteTheme.of(context).primary
-                    .withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(Radii.pill),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.35),
-                ),
+                color: Colors.black.withValues(alpha: 0.56),
+                borderRadius: BorderRadius.circular(Radii.xs),
+                border: Border.all(color: accent.withValues(alpha: 0.65)),
               ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.swap_horiz_rounded,
-                    size: 13,
-                    color: AppColors.primaryBright,
-                  ),
-                  SizedBox(width: 4),
-                  Text(
-                    'Backup stream',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryBright,
-                    ),
-                  ),
-                ],
+              child: Text(
+                'Backup stream',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: accent,
+                ),
               ),
             ),
           ),
       ],
     );
 
+    final controlBg = Colors.black.withValues(alpha: 0.45);
+    final controlBorder = Colors.white.withValues(alpha: 0.16);
     final tools = <Widget>[
       FocusIconButton(
         icon: isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
         tooltip: isMuted ? 'Unmute' : 'Mute',
-        iconColor: isMuted ? AppPaletteTheme.of(context).primaryBright : null,
+        iconColor: isMuted ? accent : AppColors.textPrimary,
+        backgroundColor: controlBg,
+        borderColor: controlBorder,
         onPressed: onToggleMute,
       ),
-      const SizedBox(width: Space.sm),
+      const SizedBox(width: Space.xs),
       FocusIconButton(
         icon: Icons.list_rounded,
         tooltip: 'Channel guide',
+        iconColor: AppColors.textPrimary,
+        backgroundColor: controlBg,
+        borderColor: controlBorder,
         onPressed: onGuide,
       ),
-      const SizedBox(width: Space.sm),
+      const SizedBox(width: Space.xs),
       FocusIconButton(
         icon: Icons.subtitles_outlined,
         tooltip: 'Audio and subtitles',
+        iconColor: AppColors.textPrimary,
+        backgroundColor: controlBg,
+        borderColor: controlBorder,
         onPressed: onTracks,
       ),
-      const SizedBox(width: Space.sm),
+      const SizedBox(width: Space.xs),
       FocusIconButton(
         icon: Icons.speed_rounded,
         tooltip: 'Playback speed',
-        iconColor: hasCustomSpeed
-            ? AppPaletteTheme.of(context).primaryBright
-            : null,
+        iconColor: hasCustomSpeed ? accent : AppColors.textPrimary,
+        backgroundColor: controlBg,
+        borderColor: controlBorder,
         onPressed: onSpeed,
       ),
-      const SizedBox(width: Space.sm),
-      _PillButton(
-        label: aspectLabel,
-        tooltip: 'Aspect ratio',
-        onPressed: onCycleAspect,
+      const SizedBox(width: Space.xs),
+      FocusableCard(
+        onSelect: onCycleAspect,
+        borderRadius: Radii.md,
+        semanticLabel: 'Aspect ratio: $aspectLabel',
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: Space.md),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: controlBg,
+            borderRadius: BorderRadius.circular(Radii.md),
+            border: Border.all(color: controlBorder),
+          ),
+          child: Text(
+            aspectLabel,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
       ),
     ];
 
     return Container(
       padding: EdgeInsets.fromLTRB(
-        compact ? Space.md : Space.xxl,
-        Space.xxl,
-        compact ? Space.md : Space.xxl,
-        Space.lg,
+        compact ? Space.md : Space.xl,
+        Space.xxxl,
+        compact ? Space.md : Space.xl,
+        Space.md,
       ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: landscape
-              ? [
+        gradient: landscape
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
                   Colors.transparent,
-                  Colors.black.withValues(alpha: 0.35),
-                  Colors.black.withValues(alpha: 0.88),
-                ]
-              : [Colors.transparent, Colors.transparent],
-          stops: landscape ? const [0.0, 0.35, 1.0] : const [0.0, 1.0],
-        ),
+                  Colors.black.withValues(alpha: 0.45),
+                  Colors.black.withValues(alpha: 0.90),
+                ],
+                stops: const [0, 0.4, 1],
+              )
+            : null,
+        color: landscape ? null : Colors.black,
       ),
       child: SafeArea(
         top: false,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            Space.lg,
-            Space.md,
-            Space.lg,
-            Space.md,
-          ),
-          decoration: BoxDecoration(
-            gradient: landscape
-                ? null
-                : const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xF2131A26), Color(0xF2070B12)],
-                  ),
-            color: landscape ? Colors.transparent : null,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(
-              color: landscape ? Colors.transparent : AppColors.borderStrong,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              info,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            info,
+            const SizedBox(height: Space.md),
+            if (compact) ...[
+              Center(child: transport),
               const SizedBox(height: Space.md),
-              if (compact) ...[
-                Center(child: transport),
-                const SizedBox(height: Space.md),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: tools),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: tools),
+              ),
+            ] else
+              Row(children: [transport, const Spacer(), ...tools]),
+            if (!compact && hintLabel != null) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                hintLabel!,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11.5,
+                  color: AppColors.textSecondary,
                 ),
-              ] else
-                Row(children: [transport, const Spacer(), ...tools]),
-              if (!compact) ...[
-                const SizedBox(height: Space.sm),
-                Text(
-                  hintLabel ?? 'Double-tap sides or press ◀ ▶ to switch channels  ·  Swipe right edge for volume',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: AppColors.textFaint,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-              ],
+              ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PillButton extends StatelessWidget {
-  const _PillButton({
-    required this.label,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final String label;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: FocusableCard(
-        onSelect: onPressed,
-        borderRadius: Radii.pill,
-        scale: 1.04,
-        semanticLabel: '$tooltip: $label',
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.42),
-            borderRadius: BorderRadius.circular(Radii.pill),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-          ),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(fontSize: 12, color: AppColors.textPrimary),
-          ),
+          ],
         ),
       ),
     );
@@ -428,43 +398,35 @@ class LockedControlsPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.palette.darkAccent;
     return SafeArea(
       child: Align(
         alignment: Alignment.topRight,
         child: Padding(
-          padding: const EdgeInsets.all(Space.xl),
+          padding: const EdgeInsets.all(Space.lg),
           child: FocusableCard(
             onSelect: onUnlock,
-            borderRadius: Radii.pill,
-            scale: 1.04,
+            borderRadius: Radii.md,
             semanticLabel: 'Unlock player controls',
             child: Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(Radii.pill),
-                border: Border.all(
-                  color: AppPaletteTheme.of(context).primary
-                      .withValues(alpha: 0.45),
-                ),
-                boxShadow: Elevation.card,
+                color: Colors.black.withValues(alpha: 0.80),
+                borderRadius: BorderRadius.circular(Radii.md),
+                border: Border.all(color: accent.withValues(alpha: 0.65)),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.lock_rounded,
-                    size: 16,
-                    color: AppColors.primaryBright,
-                  ),
-                  SizedBox(width: 8),
-                  Text(
-                    'Locked  ·  Tap to unlock',
+                  Icon(Icons.lock_rounded, size: 17, color: accent),
+                  const SizedBox(width: Space.sm),
+                  const Text(
+                    'Controls locked · Tap to unlock',
                     style: TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -501,9 +463,9 @@ class PlayerVolumeHud extends StatelessWidget {
               width: 44,
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(Radii.pill),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                color: Colors.black.withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(Radii.md),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -511,21 +473,19 @@ class PlayerVolumeHud extends StatelessWidget {
                   Icon(icon, size: 18, color: AppColors.textPrimary),
                   const SizedBox(height: 10),
                   SizedBox(
-                    height: 92,
+                    height: 88,
                     width: 4,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(Radii.pill),
+                      borderRadius: BorderRadius.circular(Radii.xs),
                       child: Stack(
                         alignment: Alignment.bottomCenter,
                         children: [
                           Container(
-                            color: Colors.white.withValues(alpha: 0.16),
+                            color: Colors.white.withValues(alpha: 0.20),
                           ),
                           FractionallySizedBox(
                             heightFactor: normalized,
-                            child: Container(
-                              color: AppPaletteTheme.of(context).primaryBright,
-                            ),
+                            child: Container(color: context.palette.darkAccent),
                           ),
                         ],
                       ),
@@ -536,8 +496,8 @@ class PlayerVolumeHud extends StatelessWidget {
                     '${volume.round()}',
                     style: const TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
                       fontFeatures: [FontFeature.tabularFigures()],
                       color: AppColors.textSecondary,
                     ),
@@ -559,45 +519,41 @@ class PlayerDoubleTapHud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.palette.darkAccent;
     return IgnorePointer(
       child: Align(
         alignment: forward ? Alignment.centerRight : Alignment.centerLeft,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.xxxl),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.lg,
+              vertical: Space.md,
+            ),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.72),
-              borderRadius: BorderRadius.circular(Radii.pill),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+              color: Colors.black.withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(Radii.md),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (!forward) ...[
-                  const Icon(
-                    Icons.skip_previous_rounded,
-                    size: 20,
-                    color: AppColors.primaryBright,
-                  ),
+                  Icon(Icons.skip_previous_rounded, size: 20, color: accent),
                   const SizedBox(width: 6),
                 ],
                 Text(
                   forward ? 'Next channel' : 'Previous channel',
                   style: const TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textPrimary,
                   ),
                 ),
                 if (forward) ...[
                   const SizedBox(width: 6),
-                  const Icon(
-                    Icons.skip_next_rounded,
-                    size: 20,
-                    color: AppColors.primaryBright,
-                  ),
+                  Icon(Icons.skip_next_rounded, size: 20, color: accent),
                 ],
               ],
             ),
@@ -627,133 +583,42 @@ class _TransportButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = primary ? 62.0 : 46.0;
+    final size = primary ? 56.0 : 48.0;
+    final palette = context.palette;
     return FocusableCard(
       onSelect: onPressed,
       focusNode: focusNode,
       borderRadius: size / 2,
-      scale: 1.07,
       semanticLabel: tooltip,
-      focusBorderColor: primary
-          ? AppPaletteTheme.of(context).primaryBright
-          : null,
-      child: AnimatedContainer(
-        duration: AppAnimator.normal,
-        curve: AppAnimator.emphasized,
+      focusBorderColor: palette.darkAccent,
+      child: Container(
         width: size,
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          gradient: primary ? AppPaletteTheme.of(context).buttonGradient : null,
-          color: primary ? null : Colors.black.withValues(alpha: 0.45),
+          color: primary
+              ? palette.darkButton
+              : Colors.black.withValues(alpha: 0.45),
           shape: BoxShape.circle,
-          border: Border.all(
-            color: primary ? Colors.transparent : AppColors.borderStrong,
-          ),
-          boxShadow: primary
-              ? [
-                  BoxShadow(
-                    color: AppPaletteTheme.of(context).primary
-                        .withValues(alpha: 0.32),
-                    blurRadius: 22,
-                    spreadRadius: 1,
-                  ),
-                  ...Elevation.card,
-                ]
-              : Elevation.card,
+          border: primary
+              ? null
+              : Border.all(color: Colors.white.withValues(alpha: 0.18)),
         ),
         child: busy
             ? SizedBox(
-                width: size * 0.34,
-                height: size * 0.34,
+                width: 20,
+                height: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: primary
-                      ? AppPaletteTheme.of(context).onButton
-                      : Colors.white,
+                  color: palette.onButton,
                 ),
               )
             : Icon(
                 icon,
-                size: primary ? 32 : 24,
-                color: primary
-                    ? AppPaletteTheme.of(context).onButton
-                    : Colors.white,
+                size: primary ? 30 : 24,
+                color: primary ? palette.onButton : Colors.white,
               ),
       ),
-    );
-  }
-}
-
-class _TuningRing extends StatefulWidget {
-  const _TuningRing();
-
-  @override
-  State<_TuningRing> createState() => _TuningRingState();
-}
-
-class _TuningRingState extends State<_TuningRing>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2200),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppAnimator.prefersReducedMotion(context)) {
-      _controller.stop();
-      _controller.value = 0.5;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final pulse = Curves.easeInOut.transform(_controller.value);
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 128 + pulse * 12,
-              height: 128 + pulse * 12,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(
-                      alpha: 0.10 + pulse * 0.12,
-                    ),
-                    blurRadius: 34,
-                    spreadRadius: 2,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(
-              width: 136,
-              height: 136,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                strokeCap: StrokeCap.round,
-                color: AppColors.primaryBright,
-                backgroundColor: AppColors.borderStrong,
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }
@@ -763,14 +628,16 @@ class PlayerBufferingPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPaletteTheme.of(context);
     return IgnorePointer(
       child: Center(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.md,
+            vertical: Space.sm,
+          ),
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(Radii.pill),
+            color: Colors.black.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(Radii.md),
             border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
           ),
           child: Row(
@@ -781,16 +648,16 @@ class PlayerBufferingPill extends StatelessWidget {
                 height: 14,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: palette.primaryBright,
+                  color: context.palette.darkAccent,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Space.sm),
               const Text(
                 'Buffering…',
                 style: TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -814,65 +681,49 @@ class PlayerLoadingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: AppAnimator.duration(context, AppAnimator.slow),
-        curve: AppAnimator.standard,
-        builder: (context, value, child) => Opacity(
-          opacity: value,
-          child: Transform.scale(scale: 0.96 + (0.04 * value), child: child),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 136,
-                height: 136,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const _TuningRing(),
-                    Container(
-                      width: 104,
-                      height: 104,
-                      decoration: const BoxDecoration(
-                        color: AppColors.surfaceHigh,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: ChannelLogo(
-                        name: channel.name,
-                        logoUrl: channel.logoUrl,
-                        size: 72,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: Space.xl),
-              Text(
-                tryingBackup ? 'Trying a backup stream' : 'Tuning in',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: AppColors.textMuted,
-                  letterSpacing: 0.4,
-                ),
-              ),
-              const SizedBox(height: Space.xs),
-              Text(
-                channel.name,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.headlineSmall,
-              ),
-            ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ChannelLogo(
+            name: channel.name,
+            logoUrl: channel.logoUrl,
+            size: 64,
+            showPlate: channel.hasLogo,
+            onDarkSurface: true,
           ),
-        ),
+          const SizedBox(height: Space.lg),
+          Text(
+            channel.name,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: 'Sora',
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          Text(
+            tryingBackup ? 'Trying backup stream…' : 'Connecting…',
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: Space.lg),
+          SizedBox(
+            width: 140,
+            child: LinearProgressIndicator(
+              minHeight: 2,
+              color: context.palette.darkAccent,
+              backgroundColor: Colors.white.withValues(alpha: 0.14),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -904,85 +755,87 @@ class PlayerErrorOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Colors.black.withValues(alpha: 0.72),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Container(
-            padding: const EdgeInsets.all(Space.xl),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(Radii.lg),
-              border: Border.all(color: AppColors.border),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  blurRadius: 40,
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: AppColors.danger.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.danger.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: const Icon(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        extensions: [AirlitColors.dark, AppPaletteTheme(context.palette)],
+      ),
+      child: ColoredBox(
+        color: Colors.black.withValues(alpha: 0.84),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Container(
+              margin: const EdgeInsets.all(Space.xl),
+              padding: const EdgeInsets.all(Space.xl),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(Radii.lg),
+                border: Border.all(color: AppColors.borderStrong),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
                     Icons.wifi_tethering_error_rounded,
                     color: AppColors.danger,
-                    size: 26,
+                    size: 28,
                   ),
-                ),
-                const SizedBox(height: Space.lg),
-                Text(
-                  'Stream unavailable',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: Space.sm),
-                Text(
-                  '$message\n${channel.name}',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: Space.xl),
-                Wrap(
-                  spacing: Space.md,
-                  runSpacing: Space.md,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    AppButton(
-                      label: 'Retry',
-                      icon: Icons.refresh_rounded,
-                      focusNode: retryFocusNode,
-                      autofocus: true,
-                      onPressed: onRetry,
+                  const SizedBox(height: Space.md),
+                  const Text(
+                    'Stream unavailable',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                     ),
-                    if (canGoNext)
+                  ),
+                  const SizedBox(height: Space.xs),
+                  Text(
+                    '$message\n${channel.name}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: Space.lg),
+                  Wrap(
+                    spacing: Space.sm,
+                    runSpacing: Space.sm,
+                    alignment: WrapAlignment.center,
+                    children: [
                       AppButton(
-                        label: 'Next channel',
-                        primary: false,
-                        onPressed: onNext,
+                        label: 'Retry',
+                        icon: Icons.refresh_rounded,
+                        focusNode: retryFocusNode,
+                        autofocus: true,
+                        onPressed: onRetry,
                       ),
-                    if (canTryBackup)
+                      if (canGoNext)
+                        AppButton(
+                          label: 'Next channel',
+                          primary: false,
+                          onPressed: onNext,
+                        ),
+                      if (canTryBackup)
+                        AppButton(
+                          label: 'Backup stream',
+                          primary: false,
+                          onPressed: onTryBackup ?? onRetry,
+                        ),
                       AppButton(
-                        label: 'Backup stream',
+                        label: 'Back',
                         primary: false,
-                        onPressed: onTryBackup ?? onRetry,
+                        onPressed: onBack,
                       ),
-                    AppButton(label: 'Back', primary: false, onPressed: onBack),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ).appScaleIn(begin: 0.94),
+          ),
         ),
       ),
     );
@@ -1005,23 +858,16 @@ class ZapToast extends StatelessWidget {
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 120),
+          padding: const EdgeInsets.only(bottom: 108),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.md,
+              vertical: Space.sm + 2,
+            ),
             decoration: BoxDecoration(
-              color: AppColors.surfaceHigh.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(Radii.lg),
-              border: Border.all(
-                color: AppPaletteTheme.of(context).primary
-                    .withValues(alpha: 0.3),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.45),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+              color: Colors.black.withValues(alpha: 0.86),
+              borderRadius: BorderRadius.circular(Radii.md),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1029,23 +875,34 @@ class ZapToast extends StatelessWidget {
                 ChannelLogo(
                   name: channel.name,
                   logoUrl: channel.logoUrl,
-                  size: 38,
+                  size: 36,
                   showPlate: channel.hasLogo,
+                  onDarkSurface: true,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: Space.md),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       channel.name,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                     Text(
                       channel.number == null
                           ? categoryName
-                          : 'CH ${channel.number}  •  $categoryName',
-                      style: Theme.of(context).textTheme.labelSmall,
+                          : 'CH ${channel.number} · $categoryName',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -1072,19 +929,23 @@ class ChannelDigitsOverlay extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(Space.xl),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.lg,
+                vertical: Space.sm,
+              ),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.7),
+                color: Colors.black.withValues(alpha: 0.80),
                 borderRadius: BorderRadius.circular(Radii.md),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
               ),
               child: Text(
                 digits,
                 style: const TextStyle(
                   fontFamily: 'Sora',
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 4,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 3,
+                  fontFeatures: [FontFeature.tabularFigures()],
                   color: Colors.white,
                 ),
               ),
@@ -1125,23 +986,15 @@ class _PlayerClockState extends State<_PlayerClock> {
   Widget build(BuildContext context) {
     final hour = _now.hour.toString().padLeft(2, '0');
     final minute = _now.minute.toString().padLeft(2, '0');
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(
-          Icons.schedule_rounded,
-          size: 14,
-          color: AppColors.textMuted,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          '$hour:$minute',
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: AppColors.textSecondary,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
+    return Text(
+      '$hour:$minute',
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+        color: AppColors.textSecondary,
+        fontFeatures: [FontFeature.tabularFigures()],
+      ),
     );
   }
 }

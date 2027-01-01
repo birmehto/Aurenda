@@ -6,7 +6,6 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../../../../core/logging/app_logger.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../catalog/domain/entities/channel.dart';
 import '../../catalog/domain/repositories/catalog_repository.dart';
@@ -45,8 +44,6 @@ class PlaybackController extends ChangeNotifier {
     _bindStreams();
     _playCurrent();
   }
-
-  static const _logger = AppLogger('player');
 
   final CatalogRepository repository;
   final bool preferHls;
@@ -146,11 +143,6 @@ class PlaybackController extends ChangeNotifier {
     _attempt = 0;
     _notify();
 
-    _logger.info(
-      'Tuning channel',
-      detail:
-          '${current.name} · ${current.number == null ? 'no channel number' : 'channel ${current.number}'} · ${_index + 1} of ${queue.length}',
-    );
     onChannelChanged(current);
 
     try {
@@ -202,14 +194,8 @@ class PlaybackController extends ChangeNotifier {
       if (keepScreenAwake) {
         unawaited(WakelockPlus.enable().catchError((Object _) {}));
       }
-      _logger.info(
-        'Playback started',
-        detail:
-            '${current.name}${resolutionLabel == null ? '' : ' · $resolutionLabel'}',
-      );
     } catch (error) {
       if (generation != _generation || _disposed) return;
-      _logger.warn('Stream initialisation failed', error: error);
       _handlePlaybackFailure('$error', generation);
     }
   }
@@ -263,7 +249,6 @@ class PlaybackController extends ChangeNotifier {
       }),
       _player.stream.error.listen((message) {
         if (_disposed) return;
-        _logger.warn('Player engine error', detail: message);
         _scheduleErrorConfirmation(message);
       }),
     ]);
@@ -317,21 +302,12 @@ class PlaybackController extends ChangeNotifier {
     if (_player.state.playing && !_player.state.buffering) return;
     _errorNotified = true;
     errorDetail = detail;
-    _logger.warn(
-      'Playback interrupted',
-      error: detail,
-      detail: 'attempt ${_attempt + 1} of ${_candidates.length}',
-    );
     if (_attempt + 1 < _candidates.length) {
       _attempt++;
       isTryingBackup = true;
       isLoading = true;
       isBuffering = true;
       _errorCheck?.cancel();
-      _logger.info(
-        'Trying the backup stream',
-        detail: '${_attempt + 1} of ${_candidates.length}',
-      );
       _notify();
       _openUrl(_candidates[_attempt], _generation);
       return;
@@ -342,7 +318,6 @@ class PlaybackController extends ChangeNotifier {
   void _fail(String message, int generation, {String? detail}) {
     if (generation != _generation || _disposed) return;
     _watchdog?.cancel();
-    _logger.warn('Playback failed', detail: [message, ?detail].join(' · '));
     errorMessage = message;
     errorDetail = detail;
     isLoading = false;
@@ -358,7 +333,6 @@ class PlaybackController extends ChangeNotifier {
       if (_streamOpened && (_player.state.playing || _videoHeight != null)) {
         return;
       }
-      _logger.warn('Stream timed out while tuning in');
       _handlePlaybackFailure('Stream timed out while tuning in.', generation);
     });
   }
@@ -370,10 +344,8 @@ class PlaybackController extends ChangeNotifier {
     }
     if (_player.state.playing) {
       await _player.pause();
-      _logger.info('Playback paused');
     } else {
       await _player.play();
-      _logger.info('Playback resumed');
     }
   }
 
@@ -399,7 +371,6 @@ class PlaybackController extends ChangeNotifier {
   Future<void> playByNumber(int number) async {
     final target = queue.indexWhere((channel) => channel.number == number);
     if (target < 0) {
-      _logger.debug('Channel number not in the current queue', '$number');
       return;
     }
     await playAt(target);
@@ -417,10 +388,6 @@ class PlaybackController extends ChangeNotifier {
     isLoading = true;
     errorMessage = null;
     _errorNotified = false;
-    _logger.info(
-      'Switching to the backup stream',
-      detail: '${_attempt + 1} of ${_candidates.length}',
-    );
     _notify();
     await _openUrl(_candidates[_attempt], _generation);
   }
@@ -429,13 +396,8 @@ class PlaybackController extends ChangeNotifier {
     try {
       await _player.setAudioTrack(track);
       selectedAudio = track;
-      _logger.info(
-        'Audio track selected',
-        detail: track.title ?? track.language ?? track.codec ?? 'unnamed',
-      );
       _notify();
     } catch (error) {
-      _logger.debug('Audio track selection failed', error);
       // Some streams expose a single fixed track; selection is best effort.
     }
   }
@@ -444,15 +406,8 @@ class PlaybackController extends ChangeNotifier {
     try {
       await _player.setSubtitleTrack(track);
       selectedSubtitle = track;
-      _logger.info(
-        'Subtitle track selected',
-        detail: track.id == 'no' || track.id == 'auto'
-            ? 'off'
-            : track.title ?? track.language ?? track.codec ?? 'unnamed',
-      );
       _notify();
     } catch (error) {
-      _logger.debug('Subtitle track selection failed', error);
       // Embedded subtitle support varies by container and decoder.
     }
   }
@@ -462,7 +417,6 @@ class PlaybackController extends ChangeNotifier {
   void cycleAspect() {
     aspectMode =
         AspectMode.values[(aspectMode.index + 1) % AspectMode.values.length];
-    _logger.info('Aspect mode changed', detail: aspectMode.label);
     _notify();
   }
 
@@ -479,8 +433,8 @@ class PlaybackController extends ChangeNotifier {
     _notify();
     try {
       await _player.setVolume(clamped);
-    } catch (error) {
-      _logger.debug('Volume update failed', error);
+    } catch (_) {
+      // Ignore transient backend volume errors.
     }
   }
 
@@ -492,7 +446,6 @@ class PlaybackController extends ChangeNotifier {
       _lastAudibleVolume = volume;
       await setVolume(0);
     }
-    _logger.info(isMuted ? 'Audio muted' : 'Audio unmuted');
   }
 
   /// Adjusts playback speed for progressive/catch-up streams.
@@ -502,9 +455,8 @@ class PlaybackController extends ChangeNotifier {
     _notify();
     try {
       await _player.setRate(clamped);
-      _logger.info('Playback rate changed', detail: '${clamped}x');
-    } catch (error) {
-      _logger.debug('Playback rate update failed', error);
+    } catch (_) {
+      // Ignore transient backend playback-rate errors.
     }
   }
 
@@ -517,10 +469,6 @@ class PlaybackController extends ChangeNotifier {
   Future<void> stopPlayback() async {
     if (_stopped) return;
     _stopped = true;
-    _logger.info(
-      'Playback stopping',
-      detail: _streamOpened ? current.name : 'no active stream',
-    );
     _disposed = true;
     _generation++;
     _watchdog?.cancel();

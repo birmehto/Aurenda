@@ -5,7 +5,7 @@ import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 import 'focusable_card.dart';
 
-/// Primary and secondary actions with consistent focus treatment.
+/// Flat, high-contrast button shared across screens and dialogs.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -30,15 +30,34 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPaletteTheme.of(context);
+    final colors = context.colors;
     final enabled = onPressed != null;
-    final foreground = !enabled
-        ? AppColors.textMuted
-        : destructive
-        ? AppColors.danger
-        : primary
-        ? palette.onButton
-        : AppColors.textPrimary;
+
+    final Color bg;
+    final Color fg;
+    final Color? border;
+
+    if (!enabled) {
+      bg = colors.surfaceHigh;
+      fg = colors.textMuted;
+      border = null;
+    } else if (destructive && primary) {
+      bg = colors.danger;
+      fg = Colors.white;
+      border = null;
+    } else if (destructive) {
+      bg = Colors.transparent;
+      fg = colors.danger;
+      border = colors.danger.withValues(alpha: 0.48);
+    } else if (primary) {
+      bg = context.accentButtonColor;
+      fg = context.onAccentButton;
+      border = null;
+    } else {
+      bg = colors.surface;
+      fg = colors.textPrimary;
+      border = colors.borderStrong;
+    }
 
     final labelText = Text(
       label,
@@ -50,18 +69,19 @@ class AppButton extends StatelessWidget {
         fontSize: 14,
         fontWeight: FontWeight.w600,
         letterSpacing: 0,
-        color: foreground,
+        color: fg,
       ),
     );
+
     final content = Row(
       mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 18, color: foreground),
-          const SizedBox(width: 8),
+          Icon(icon, size: 18, color: fg),
+          const SizedBox(width: Space.sm),
         ],
-        if (expanded) Flexible(child: labelText) else labelText,
+        Flexible(child: labelText),
       ],
     );
 
@@ -70,54 +90,24 @@ class AppButton extends StatelessWidget {
       autofocus: autofocus,
       focusNode: focusNode,
       borderRadius: Radii.md,
-      scale: 1.03,
       semanticLabel: label,
       enabled: enabled,
-      focusBorderColor: destructive
-          ? AppColors.danger
-          : primary && enabled
-          ? palette.primaryBright
-          : null,
-      child: AnimatedContainer(
-        duration: Motion.base,
-        curve: Motion.emphasized,
-        padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: 14),
+      focusBorderColor: destructive ? colors.danger : context.accentColor,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: 12),
         decoration: BoxDecoration(
-          gradient: !enabled || destructive
-              ? null
-              : primary
-              ? palette.buttonGradient
-              : AppColors.surfaceLift,
-          color: !enabled
-              ? AppColors.surfaceHigh
-              : destructive
-              ? AppColors.danger.withValues(alpha: 0.10)
-              : null,
+          color: bg,
           borderRadius: BorderRadius.circular(Radii.md),
-          border: Border.all(
-            color: destructive
-                ? AppColors.danger.withValues(alpha: 0.40)
-                : primary && enabled
-                ? Colors.white.withValues(alpha: 0.14)
-                : AppColors.borderStrong,
-          ),
-          boxShadow: primary && enabled && !destructive
-              ? [
-                  BoxShadow(
-                    color: palette.button.withValues(alpha: 0.32),
-                    blurRadius: 22,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : null,
+          border: border != null ? Border.all(color: border) : null,
         ),
-        child: content,
+        child: expanded
+            ? Center(child: content)
+            : Center(widthFactor: 1, child: content),
       ),
     );
 
-    if (expanded) {
-      return SizedBox(width: double.infinity, child: button);
-    }
+    if (expanded) return SizedBox(width: double.infinity, child: button);
     return button;
   }
 }

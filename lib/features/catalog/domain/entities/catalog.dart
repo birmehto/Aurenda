@@ -3,6 +3,11 @@ import 'package:meta/meta.dart';
 import 'channel.dart';
 import 'category.dart';
 
+final Expando<Map<String, Category>> _categoryIndex =
+    Expando<Map<String, Category>>('catalog-categories');
+final Expando<Map<String, Channel>> _channelIndex =
+    Expando<Map<String, Channel>>('catalog-channels');
+
 /// An immutable snapshot of a provider's live catalogue.
 @immutable
 class Catalog {
@@ -20,21 +25,30 @@ class Catalog {
 
   bool get isEmpty => channels.isEmpty;
 
-  Category? categoryById(String id) {
-    for (final category in categories) {
-      if (category.id == id) return category;
+  Map<String, Category> get _categoriesById {
+    var map = _categoryIndex[this];
+    if (map == null) {
+      map = {for (final category in categories) category.id: category};
+      _categoryIndex[this] = map;
     }
-    return null;
+    return map;
   }
 
-  String categoryName(String id) => categoryById(id)?.name ?? 'Uncategorised';
-
-  Channel? channelById(String id) {
-    for (final channel in channels) {
-      if (channel.id == id) return channel;
+  Map<String, Channel> get _channelsById {
+    var map = _channelIndex[this];
+    if (map == null) {
+      map = {for (final channel in channels) channel.id: channel};
+      _channelIndex[this] = map;
     }
-    return null;
+    return map;
   }
+
+  Category? categoryById(String id) => _categoriesById[id];
+
+  String categoryName(String id) =>
+      _categoriesById[id]?.name ?? 'Uncategorised';
+
+  Channel? channelById(String id) => _channelsById[id];
 
   List<Channel> channelsIn(String? categoryId) {
     if (categoryId == null) return channels;

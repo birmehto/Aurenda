@@ -169,16 +169,19 @@ void main() {
     expect(find.text('Refresh library'), findsOneWidget);
     expect(find.text('Change connection'), findsOneWidget);
     expect(find.text('Playback'), findsOneWidget);
-    expect(find.text('Experience'), findsOneWidget);
+    expect(find.text('Experience'), findsNothing);
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Theme mode'), findsOneWidget);
+    expect(find.text('Accent color'), findsOneWidget);
+    expect(find.text('Channel view'), findsOneWidget);
     expect(find.text('Data'), findsOneWidget);
-    expect(find.text('Support'), findsOneWidget);
+    expect(find.text('Support'), findsNothing);
     expect(find.text('About'), findsOneWidget);
-    expect(find.text('Accent theme'), findsOneWidget);
     expect(find.text('Grid density'), findsOneWidget);
 
-    // Only tappable rows receive a chevron: four Data actions, the
-    // diagnostics log, and open-source licences.
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(6));
+    // Only tappable rows receive a chevron: four Data actions and open-source
+    // licences.
+    expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(5));
     expect(tester.takeException(), isNull);
   });
 
@@ -197,11 +200,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(container.read(settingsProvider).preferHls, isFalse);
 
+    await tester.ensureVisible(find.text('Light'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Light'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(container.read(settingsProvider).themeMode, AppThemeMode.light);
+
     await tester.ensureVisible(find.byTooltip('Emerald'));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byTooltip('Emerald'));
     await tester.pump(const Duration(milliseconds: 350));
     expect(container.read(settingsProvider).palette, AppPalette.emerald);
+
+    await tester.ensureVisible(find.text('Grid'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Grid'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(container.read(settingsProvider).liveViewMode, LiveViewMode.grid);
 
     await tester.ensureVisible(find.text('Compact'));
     await tester.pump(const Duration(milliseconds: 200));
@@ -257,6 +272,7 @@ void main() {
     );
 
     expect(find.text('Nova Streams TV'), findsOneWidget);
+    expect(find.text('Non-interruptive ads'), findsOneWidget);
     await tester.ensureVisible(find.text('Privacy'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);

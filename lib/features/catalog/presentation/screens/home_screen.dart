@@ -3,30 +3,26 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../favorites/favorites_controller.dart';
-import '../../../history/history_controller.dart';
-import '../../../settings/application/settings_controller.dart';
-import '../../application/catalog_providers.dart';
 import '../../../../core/navigation/playback_navigation.dart';
-import '../../../../core/theme/app_animator.dart';
+import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/app_layout.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_states.dart';
-import '../../../../core/widgets/appear.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/category_strip.dart';
-import '../../../../core/widgets/focusable_card.dart';
 import '../../../../core/widgets/skeleton.dart';
-import '../../../ads/presentation/ad_banner.dart';
+import '../../../ads/presentation/inline_native_ad.dart';
+import '../../../favorites/favorites_controller.dart';
+import '../../../history/history_controller.dart';
+import '../../../settings/application/settings_controller.dart';
+import '../../application/catalog_providers.dart';
 import '../../data/catalog_builder.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/entities/channel.dart';
 import '../widgets/channel_rail.dart';
 import '../widgets/featured_hero.dart';
-import '../../../../core/routes/app_routes.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -39,7 +35,7 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: catalogState.when(
-          loading: () => const _HomeSkeleton(),
+          loading: () => _HomeSkeleton(layout: layout),
           error: (error, _) => _HomeError(
             error: error,
             onRetry: () => ref.read(catalogProvider.notifier).refresh(),
@@ -59,6 +55,7 @@ class _HomeContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
     final (reduceMotion, showChannelNumbers) = ref.watch(
       settingsProvider.select(
         (settings) => (settings.reduceMotion, settings.showChannelNumbers),
@@ -78,6 +75,9 @@ class _HomeContent extends ConsumerWidget {
       for (final id in historyIds) catalog.channelById(id),
     ].whereType<Channel>().toList(growable: false);
 
+    final heroResumeId = historyChannels.isNotEmpty
+        ? historyChannels.first.id
+        : null;
     final featured = historyChannels.isEmpty
         ? featuredBase
         : [
@@ -86,7 +86,14 @@ class _HomeContent extends ConsumerWidget {
               (channel) => channel.id != historyChannels.first.id,
             ),
           ].take(featuredBase.length).toList(growable: false);
-    final allCategories = categoriesFor(catalog);
+
+    // Avoid showing a lonely single-card "Continue watching" rail that repeats
+    // the exact channel already highlighted in the hero directly above.
+    final railHistory = historyChannels.length > 1
+        ? historyChannels
+        : const <Channel>[];
+
+    final allCategories = ref.watch(catalogCategoriesProvider);
     final categoryRows = allCategories
         .where(
           (category) => (catalog.byCategory[category.id]?.length ?? 0) >= 3,
@@ -95,187 +102,173 @@ class _HomeContent extends ConsumerWidget {
         .toList(growable: false);
 
     final railWidth = layout.isCompact
-        ? 184.0
-        : (layout.isTelevisionFriendly ? 260.0 : 232.0);
+        ? 176.0
+        : (layout.isTelevisionFriendly ? 248.0 : 212.0);
     final gutter = layout.gutter;
 
-    return Column(
-      children: [
-        Expanded(
-          child: RefreshIndicator(
-            color: AppPaletteTheme.of(context).primaryBright,
-            backgroundColor: AppColors.surfaceElevated,
-            onRefresh: () => ref.read(catalogProvider.notifier).refresh(),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: layout.maxContentWidth),
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.only(bottom: Space.huge),
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        gutter,
-                        Space.md,
-                        gutter,
-                        Space.lg,
-                      ),
-                      child: _HomeHeader(
-                        catalog: catalog,
-                        layout: layout,
-                      ).appFadeIn(),
-                    ),
-                    FeaturedHero(
-                      channels: featured,
-                      catalog: catalog,
-                      reduceMotion: reduceMotion,
-                      isFavorite: (channel) => favorites.contains(channel.id),
-                      onToggleFavorite: (channel) => ref
-                          .read(favoritesProvider.notifier)
-                          .toggle(channel.id),
-                      onSelect: (channel) => openChannel(
-                        context,
-                        ref,
-                        channel,
-                        featured,
-                        label: 'Featured',
-                      ),
-                      onBrowseCategory: (category) =>
-                          _openLive(context, ref, categoryId: category.id),
-                      resumeChannelId: historyChannels.isNotEmpty
-                          ? historyChannels.first.id
-                          : null,
-                    ).appHeroReveal(delay: const Duration(milliseconds: 50)),
-                    const SizedBox(height: Space.lg),
-                    Appear(
-                      delay: const Duration(milliseconds: 80),
-                      child: CategoryStrip(
-                        items: [
-                          for (final category in allCategories.take(
-                            layout.isCompact ? 10 : 14,
-                          ))
-                            CategoryStripItem(
-                              id: category.id,
-                              label: category.name,
-                              count:
-                                  catalog.byCategory[category.id]?.length ?? 0,
-                            ),
-                        ],
-                        selectedId: null,
-                        onSelect: (id) =>
-                            _openLive(context, ref, categoryId: id),
-                      ),
-                    ),
-                    const SizedBox(height: Space.xl),
-                    if (historyChannels.isNotEmpty)
-                      Appear(
-                        delay: const Duration(milliseconds: 110),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: gutter),
-                          child: ChannelRail(
-                            title: 'Continue watching',
-                            channels: historyChannels,
-                            catalog: catalog,
-                            tileWidth: railWidth,
-                            showNumbers: showChannelNumbers,
-                            onSelect: (channel) => openChannel(
-                              context,
-                              ref,
-                              channel,
-                              historyChannels,
-                              label: 'Recently watched',
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (historyChannels.isNotEmpty)
-                      SizedBox(height: layout.isCompact ? Space.xl : Space.xxl),
-                    if (favoriteChannels.isNotEmpty) ...[
-                      Appear(
-                        delay: const Duration(milliseconds: 140),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: gutter),
-                          child: ChannelRail(
-                            title: 'Your favourites',
-                            subtitle: '${favoriteChannels.length} saved',
-                            channels: favoriteChannels,
-                            catalog: catalog,
-                            tileWidth: railWidth,
-                            showNumbers: showChannelNumbers,
-                            onSelect: (channel) => openChannel(
-                              context,
-                              ref,
-                              channel,
-                              favoriteChannels,
-                              label: 'Favourites',
-                            ),
-                            onSeeAll: () => context.goFavorites(),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: layout.isCompact ? Space.xl : Space.xxl),
-                    ],
-                    for (final category in categoryRows) ...[
-                      Appear(
-                        delay: const Duration(milliseconds: 180),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: gutter),
-                          child: ChannelRail(
-                            title: category.name,
-                            subtitle:
-                                '${catalog.byCategory[category.id]?.length ?? 0} channels',
-                            channels:
-                                catalog.byCategory[category.id] ?? const [],
-                            catalog: catalog,
-                            tileWidth: railWidth,
-                            showNumbers: showChannelNumbers,
-                            onSelect: (channel) => openChannel(
-                              context,
-                              ref,
-                              channel,
-                              catalog.byCategory[category.id] ?? const [],
-                              label: category.name,
-                            ),
-                            onSeeAll: () => _openLive(
-                              context,
-                              ref,
-                              categoryId: category.id,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: layout.isCompact ? Space.xl : Space.xxl),
-                    ],
-                    if (favoriteChannels.isEmpty)
-                      Appear(
-                        delay: const Duration(milliseconds: 200),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: gutter),
-                          child: _FavoritesPrompt(
-                            onBrowse: () => _openLive(context, ref),
-                          ),
-                        ),
-                      ),
-                    if (favoriteChannels.isEmpty)
-                      SizedBox(height: layout.isCompact ? Space.xl : Space.xxl),
-                    Appear(
-                      delay: const Duration(milliseconds: 220),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: gutter),
-                        child: _BrowseAllBanner(
-                          catalog: catalog,
-                          onBrowse: () => _openLive(context, ref),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    final sections = <Widget>[
+      Padding(
+        padding: EdgeInsets.fromLTRB(gutter, Space.md, gutter, Space.md),
+        child: _HomeHeader(catalog: catalog, layout: layout),
+      ),
+      FeaturedHero(
+        channels: featured,
+        catalog: catalog,
+        reduceMotion: reduceMotion,
+        isFavorite: (channel) => favorites.contains(channel.id),
+        onToggleFavorite: (channel) =>
+            ref.read(favoritesProvider.notifier).toggle(channel.id),
+        onSelect: (channel) =>
+            openChannel(context, ref, channel, featured, label: 'Featured'),
+        onBrowseCategory: (category) =>
+            _openLive(context, ref, categoryId: category.id),
+        resumeChannelId: heroResumeId,
+      ),
+      const SizedBox(height: Space.lg),
+      CategoryStrip(
+        items: [
+          for (final category in allCategories.take(layout.isCompact ? 10 : 14))
+            CategoryStripItem(
+              id: category.id,
+              label: category.name,
+              count: catalog.byCategory[category.id]?.length ?? 0,
             ),
+        ],
+        selectedId: null,
+        onSelect: (id) => _openLive(context, ref, categoryId: id),
+      ),
+      const SizedBox(height: Space.xxl),
+      if (railHistory.isNotEmpty) ...[
+        ChannelRail(
+          title: 'Continue watching',
+          channels: railHistory,
+          catalog: catalog,
+          tileWidth: railWidth,
+          showNumbers: showChannelNumbers,
+          headerPadding: EdgeInsets.symmetric(horizontal: gutter),
+          onSelect: (channel) => openChannel(
+            context,
+            ref,
+            channel,
+            railHistory,
+            label: 'Recently watched',
           ),
         ),
-        const AdBanner(placement: 'home'),
+        const SizedBox(height: Space.xxl),
       ],
+      if (favoriteChannels.isNotEmpty) ...[
+        ChannelRail(
+          title: 'Saved channels',
+          subtitle: '${favoriteChannels.length} saved',
+          channels: favoriteChannels,
+          catalog: catalog,
+          tileWidth: railWidth,
+          showNumbers: showChannelNumbers,
+          headerPadding: EdgeInsets.symmetric(horizontal: gutter),
+          onSelect: (channel) => openChannel(
+            context,
+            ref,
+            channel,
+            favoriteChannels,
+            label: 'Saved',
+          ),
+          onSeeAll: () => context.goFavorites(),
+        ),
+        const SizedBox(height: Space.xxl),
+      ],
+    ];
+
+    final footer = Padding(
+      padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 0),
+      child: InkWell(
+        onTap: () => _openLive(context, ref),
+        borderRadius: BorderRadius.circular(Radii.lg),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.lg,
+            vertical: Space.md + 2,
+          ),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(Radii.lg),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Browse all ${catalog.channels.length} channels',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_rounded,
+                size: 18,
+                color: context.accentColor,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final adSlot = InlineNativeAd(
+      placement: 'home_inline',
+      padding: EdgeInsets.fromLTRB(gutter, 0, gutter, Space.xxl),
+    );
+    final trailingCount = categoryRows.length + 2; // rails + ad + footer
+
+    return RefreshIndicator(
+      color: context.accentColor,
+      backgroundColor: colors.surface,
+      onRefresh: () => ref.read(catalogProvider.notifier).refresh(),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: layout.maxContentWidth),
+          child: ListView.builder(
+            addAutomaticKeepAlives: false,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(640),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: Space.xxxl),
+            itemCount: sections.length + trailingCount,
+            itemBuilder: (context, index) {
+              if (index < sections.length) return sections[index];
+              final rel = index - sections.length;
+              final adPos = categoryRows.length >= 2 ? 2 : categoryRows.length;
+              if (rel == adPos) return adSlot;
+              if (rel == trailingCount - 1) return footer;
+              final catIdx = rel > adPos ? rel - 1 : rel;
+              final category = categoryRows[catIdx];
+              final channels = catalog.byCategory[category.id] ?? const [];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: Space.xxl),
+                child: RepaintBoundary(
+                  child: ChannelRail(
+                    title: category.name,
+                    subtitle: '${channels.length} channels',
+                    channels: channels,
+                    catalog: catalog,
+                    tileWidth: railWidth,
+                    showNumbers: showChannelNumbers,
+                    headerPadding: EdgeInsets.symmetric(horizontal: gutter),
+                    onSelect: (channel) => openChannel(
+                      context,
+                      ref,
+                      channel,
+                      channels,
+                      label: category.name,
+                    ),
+                    onSeeAll: () =>
+                        _openLive(context, ref, categoryId: category.id),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }
@@ -293,61 +286,26 @@ class _HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final meta = catalog.session.isDemo
+        ? 'Demo · ${catalog.channels.length}'
+        : '${catalog.channels.length} live';
+
     return Row(
       children: [
-        Expanded(
-          child: Row(
-            children: [
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: const BrandMark(),
-                ),
-              ),
-              if (catalog.session.isDemo) ...[
-                const SizedBox(width: 12),
-                FocusableCard(
-                  onSelect: () => context.goSettings(),
-                  borderRadius: Radii.sm,
-                  scale: 1.03,
-                  semanticLabel: 'Demo library, open settings',
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceHigh,
-                      borderRadius: BorderRadius.circular(Radii.sm),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Text(
-                      'Demo',
-                      maxLines: 1,
-                      style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(color: AppColors.textSecondary),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+        const BrandMark(size: 26),
+        const Spacer(),
         if (!layout.isCompact) ...[
           const _LiveClock(),
           const SizedBox(width: Space.lg),
         ],
-        FocusIconButton(
-          icon: Icons.search_rounded,
-          tooltip: 'Search channels',
-          onPressed: () => context.goSearch(),
-        ),
-        const SizedBox(width: Space.sm),
-        FocusIconButton(
-          icon: Icons.settings_outlined,
-          tooltip: 'Settings',
-          onPressed: () => context.goSettings(),
+        Text(
+          meta,
+          maxLines: 1,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: colors.textMuted,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ],
     );
@@ -369,7 +327,9 @@ class _LiveClockState extends State<_LiveClock> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+      if (mounted && TickerMode.valuesOf(context).enabled) {
+        setState(() => _now = DateTime.now());
+      }
     });
   }
 
@@ -391,225 +351,38 @@ class _LiveClockState extends State<_LiveClock> {
       _time,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontFeatures: const [FontFeature.tabularFigures()],
-        color: AppColors.textMuted,
+        color: context.colors.textMuted,
       ),
-    );
-  }
-}
-
-class _FavoritesPrompt extends StatelessWidget {
-  const _FavoritesPrompt({required this.onBrowse});
-
-  final VoidCallback onBrowse;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = AppPaletteTheme.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 560;
-        final copy = Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: palette.primary.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(Radii.md),
-                border: Border.all(
-                  color: palette.primary.withValues(alpha: 0.26),
-                ),
-              ),
-              child: Icon(
-                Icons.favorite_border_rounded,
-                color: palette.primaryBright,
-                size: 19,
-              ),
-            ),
-            const SizedBox(width: Space.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('No favourites yet', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Tap the heart on any channel to keep it one tap away.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-
-        final action = AppButton(
-          label: 'Browse live TV',
-          icon: Icons.live_tv_rounded,
-          primary: false,
-          onPressed: onBrowse,
-        );
-
-        return Container(
-          padding: EdgeInsets.all(compact ? Space.md : Space.lg),
-          decoration: BoxDecoration(
-            gradient: AppColors.panelGradient,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: AppColors.border),
-            boxShadow: Elevation.card,
-          ),
-          child: compact
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    copy,
-                    const SizedBox(height: Space.md),
-                    action,
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: copy),
-                    const SizedBox(width: Space.lg),
-                    action,
-                  ],
-                ),
-        );
-      },
-    );
-  }
-}
-
-class _BrowseAllBanner extends StatelessWidget {
-  const _BrowseAllBanner({required this.catalog, required this.onBrowse});
-
-  final Catalog catalog;
-  final VoidCallback onBrowse;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPaletteTheme.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final stack = constraints.maxWidth < 480;
-        final copy = Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                gradient: palette.buttonGradient,
-                borderRadius: BorderRadius.circular(Radii.md),
-                boxShadow: [
-                  BoxShadow(
-                    color: palette.button.withValues(alpha: 0.30),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.live_tv_rounded,
-                size: 20,
-                color: palette.onButton,
-              ),
-            ),
-            const SizedBox(width: Space.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Browse all channels',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${catalog.channels.length} channels across ${catalog.populatedCategories.length} categories.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-        final action = AppButton(
-          label: 'Open Live TV',
-          icon: Icons.play_arrow_rounded,
-          onPressed: onBrowse,
-        );
-        return Container(
-          padding: EdgeInsets.all(stack ? Space.lg : Space.xl),
-          decoration: BoxDecoration(
-            gradient: AppColors.panelGradientRaised,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: AppColors.borderStrong),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x4D000000),
-                blurRadius: 26,
-                offset: Offset(0, 12),
-              ),
-            ],
-          ),
-          child: stack
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    copy,
-                    const SizedBox(height: Space.lg),
-                    action,
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: copy),
-                    const SizedBox(width: Space.lg),
-                    action,
-                  ],
-                ),
-        );
-      },
     );
   }
 }
 
 class _HomeSkeleton extends StatelessWidget {
-  const _HomeSkeleton();
+  const _HomeSkeleton({required this.layout});
+
+  final AppLayout layout;
 
   @override
   Widget build(BuildContext context) {
-    final layout = AppLayout.of(context);
-    return Shimmer(
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(layout.gutter, Space.lg, layout.gutter, 0),
-        children: [
-          Row(
-            children: [
-              const SkeletonBox(width: 100, height: 32, radius: Radii.sm),
-              const Spacer(),
-              SkeletonBox(width: 80, height: 20, radius: Radii.sm),
-              const SizedBox(width: 12),
-              SkeletonBox(width: 40, height: 40, radius: Radii.md),
-            ],
-          ),
-          const SizedBox(height: Space.xl),
-          SkeletonBox(height: layout.heroHeight, radius: Radii.lg),
-          const SizedBox(height: Space.xxl),
-          const SkeletonBox(width: 180, height: 22),
-          const SizedBox(height: Space.lg),
-          const ChannelRailSkeleton(tileWidth: 232),
-          const SizedBox(height: Space.xxl),
-          const SkeletonBox(width: 140, height: 22),
-          const SizedBox(height: Space.lg),
-          const ChannelRailSkeleton(tileWidth: 232),
-        ],
-      ),
+    return ListView(
+      padding: EdgeInsets.fromLTRB(layout.gutter, Space.md, layout.gutter, 0),
+      children: [
+        const Row(
+          children: [
+            SkeletonBox(width: 84, height: 24, radius: Radii.xs),
+            Spacer(),
+            SkeletonBox(width: 72, height: 14, radius: Radii.xs),
+          ],
+        ),
+        const SizedBox(height: Space.lg),
+        SkeletonBox(height: layout.isCompact ? 216 : 256, radius: Radii.lg),
+        const SizedBox(height: Space.lg),
+        const SkeletonBox(height: 36, radius: Radii.sm),
+        const SizedBox(height: Space.xl),
+        const SkeletonBox(width: 140, height: 18, radius: Radii.xs),
+        const SizedBox(height: Space.sm),
+        ChannelRailSkeleton(tileWidth: layout.isCompact ? 176 : 212),
+      ],
     );
   }
 }
@@ -624,10 +397,10 @@ class _HomeError extends StatelessWidget {
   Widget build(BuildContext context) {
     final message = error is Exception
         ? '$error'
-        : 'Something went wrong while loading your channels.';
+        : 'Could not load your channels right now.';
     return Center(
       child: ErrorState(
-        title: 'We could not load your library',
+        title: 'Channel library unavailable',
         message: message
             .replaceFirst('Exception: ', '')
             .replaceFirst('ApiException', '')

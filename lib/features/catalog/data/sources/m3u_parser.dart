@@ -1,3 +1,5 @@
+import 'dart:convert' show LineSplitter;
+
 import '../../domain/entities/category.dart';
 import '../../domain/entities/channel.dart';
 import '../../../player/domain/playback_request.dart';
@@ -28,7 +30,7 @@ ParsedPlaylist parseM3uPlaylist(String content) {
   final cleanedContent = content.startsWith('\uFEFF')
       ? content.substring(1)
       : content;
-  for (final rawLine in cleanedContent.split(RegExp(r'\r?\n'))) {
+  for (final rawLine in LineSplitter.split(cleanedContent)) {
     final line = rawLine.trim();
     if (line.isEmpty) continue;
     lineNumber++;
@@ -140,12 +142,13 @@ class _PlaylistEntry {
   String? group;
 }
 
+final RegExp _durationPattern = RegExp(r'^-?\d+(?:\.\d+)?\s*');
 final RegExp _attributePattern = RegExp(r'([A-Za-z0-9_-]+)=("[^"]*"|[^\s]+)');
 
 _PlaylistEntry _parseExtInf(String line, int lineNumber) {
   var rest = line.substring('#EXTINF:'.length).trimLeft();
   // Drop the duration token, e.g. "-1" or "10.5".
-  final durationMatch = RegExp(r'^-?\d+(?:\.\d+)?\s*').firstMatch(rest);
+  final durationMatch = _durationPattern.firstMatch(rest);
   if (durationMatch != null) rest = rest.substring(durationMatch.end);
 
   final commaIndex = _firstUnquotedComma(rest);

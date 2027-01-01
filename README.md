@@ -20,7 +20,7 @@ Most IPTV clients make you hunt for a provider before you can watch anything. Ai
 - **Smooth motion & loading** — centralized `AppAnimator` utility built on `flutter_animate` (respects OS and app reduced-motion settings), `shimmer` skeleton loaders, and persistent disk/memory logo caching via `cached_network_image`.
 - **Adaptive layouts & focus** — thumb-reach bottom bar on phones, remote-driven sidebar on Android TV, and a resizable Linux desktop workspace with crisp pointer/keyboard focus handling.
 - **Fast on large playlists** — M3U playlists over 32 KB parse on a background isolate via `compute`, with 6 h on-disk catalog caching, `RepaintBoundary` isolation, and a capped decoded logo cache.
-- **Google AdMob (Android mobile only)** — compact adaptive banners and frequency-capped interstitials with UMP consent and Google test units by default. Automatically disabled on Android TV and Linux.
+- **Google AdMob (Android mobile only, non-interruptive)** — compact dismissible anchored banners and clearly labelled dark-themed native sponsored cards while browsing, with UMP consent and Google test units by default. Full-screen interstitials are off by default so playback and channel switching are never interrupted. Automatically disabled on Android TV and Linux.
 
 ## Screenshots
 
@@ -104,17 +104,18 @@ Workflows live in [.github/workflows](.github/workflows):
 
 ### Google AdMob
 
-Out of the box the app uses Google's sample **test** unit IDs. Pass real IDs at build time to go live:
+Out of the box the app uses Google's sample **test** unit IDs with strictly non-interruptive placements (dismissible anchored banners + scroll-with-content native sponsored cards). Full-screen interstitials stay **disabled** by default so live TV playback and channel zapping are never interrupted. Pass real IDs at build time to go live:
 
 ```bash
 flutter build appbundle --release \
   --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-XXXXXXXX/YYYYYYYY \
-  --dart-define=ADMOB_ANDROID_INTERSTITIAL_ID=ca-app-pub-XXXXXXXX/ZZZZZZZZ \
+  --dart-define=ADMOB_ANDROID_NATIVE_ID=ca-app-pub-XXXXXXXX/NNNNNNNN \
   -PadmobAppId=ca-app-pub-XXXXXXXX~WWWWWWWW
 ```
 
 - `ADMOB_APP_ID` is also read from the environment by `android/app/build.gradle.kts`.
 - Disable all ad requests with `--dart-define=ADMOB_ENABLED=false`.
+- Toggle individual formats with `--dart-define=ADMOB_BANNER_ENABLED=false`, `--dart-define=ADMOB_NATIVE_ENABLED=false`, or opt into interstitials with `--dart-define=ADMOB_INTERSTITIALS_ENABLED=true` and `ADMOB_ANDROID_INTERSTITIAL_ID`.
 
 ## Player controls & shortcuts
 
@@ -161,7 +162,7 @@ lib/
     ├── history/           watch history / continue watching
     ├── player/            PlaybackController, PlayerOverlayController, PlayerScreen, dialogs
     ├── search/            recent search history
-    └── settings/          Connect flow, Settings, Diagnostics log viewer
+    └── settings/          Connect flow and Settings
 ```
 
 ## Testing
@@ -180,6 +181,7 @@ flutter test integration_test -d <device>  # end-to-end flow
 | Empty channel list | Check connectivity; refresh the library from **Settings** |
 | Video looks cropped | Toggle **Fit / Zoom / Stretch** inside the player |
 | Linux build fails | Install `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev libsecret-1-dev` |
+| Android `libmpv` download times out | `android/gradle.properties` sets `-Djava.net.preferIPv4Stack=true`; if a network still stalls, fetch the `v1.1.7` jars into `build/media_kit_libs_android_video/v1.1.7/` via `curl -4 -fL` |
 | Linux software video | `media_kit` automatically falls back to S/W rendering if EGL is unavailable |
 
 ## Security

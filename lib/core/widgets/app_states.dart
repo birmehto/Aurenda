@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
-import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 import 'app_button.dart';
 
+/// Plain, scannable section heading used across Home, Search, and Settings.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -19,10 +19,12 @@ class SectionHeader extends StatelessWidget {
   final String? subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final theme = Theme.of(context);
     return Padding(
       padding: padding,
       child: Row(
@@ -31,29 +33,27 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 16,
-                      height: 3,
-                      margin: const EdgeInsets.only(right: 9),
-                      decoration: BoxDecoration(
-                        gradient: AppColors.signalGradient,
-                        borderRadius: BorderRadius.circular(Radii.pill),
-                      ),
-                    ),
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ),
-                  ],
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineSmall,
+                  ),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 3),
-                  Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.textMuted,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -66,7 +66,7 @@ class SectionHeader extends StatelessWidget {
                 children: [
                   Text(actionLabel!),
                   const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right_rounded, size: 17),
+                  const Icon(Icons.chevron_right_rounded, size: 16),
                 ],
               ),
             ),
@@ -76,7 +76,7 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// A calm empty state with an optional single action.
+/// Calm, single-action empty state.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -97,51 +97,36 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: Space.xl,
-          vertical: compact ? Space.xl : Space.huge,
+          vertical: compact ? Space.xl : Space.xxxl,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: compact ? 48 : 56,
-              height: compact ? 48 : 56,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.borderStrong),
-              ),
-              child: Icon(
-                icon,
-                size: compact ? 21 : 24,
-                color: AppPaletteTheme.of(context).primaryBright,
-              ),
-            ),
-            SizedBox(height: compact ? Space.md : Space.lg),
+            Icon(icon, size: compact ? 28 : 34, color: colors.textMuted),
+            const SizedBox(height: Space.md),
             Text(
               title,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(height: Space.sm),
+            const SizedBox(height: Space.xs),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 360),
               child: Text(
                 message,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: colors.textMuted),
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: Space.xl),
-              AppButton(
-                label: actionLabel!,
-                icon: Icons.arrow_forward_rounded,
-                onPressed: onAction,
-              ),
+              const SizedBox(height: Space.lg),
+              AppButton(label: actionLabel!, onPressed: onAction),
             ],
           ],
         ),
@@ -178,7 +163,7 @@ class ErrorState extends StatelessWidget {
   }
 }
 
-/// Quiet metadata label used for format, category and counts.
+/// Quiet metadata tag used inside the video player overlay.
 class MetaChip extends StatelessWidget {
   const MetaChip({super.key, required this.label, this.icon, this.tint});
 
@@ -192,9 +177,9 @@ class MetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        gradient: AppColors.chipIdle,
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: AppColors.border),
+        color: Colors.black.withValues(alpha: 0.56),
+        borderRadius: BorderRadius.circular(Radii.xs),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -209,7 +194,7 @@ class MetaChip extends StatelessWidget {
               fontFamily: 'Inter',
               fontSize: 11,
               fontWeight: FontWeight.w500,
-              letterSpacing: 0.1,
+              fontFeatures: const [FontFeature.tabularFigures()],
               color: color,
             ),
           ),

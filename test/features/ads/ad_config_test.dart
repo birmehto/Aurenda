@@ -7,39 +7,75 @@ void main() {
   group('AdConfig', () {
     const config = AdConfig(
       enabled: true,
+      bannerEnabled: true,
+      nativeEnabled: true,
+      interstitialsEnabled: true,
       androidBannerId: 'android-banner',
+      androidNativeId: 'android-native',
       androidInterstitialId: 'android-interstitial',
       iosBannerId: 'ios-banner',
+      iosNativeId: 'ios-native',
       iosInterstitialId: 'ios-interstitial',
     );
 
+    test('defaults to strictly non-interruptive ad placements', () {
+      const defaults = AdConfig();
+      expect(defaults.enabled, isTrue);
+      expect(defaults.bannerEnabled, isTrue);
+      expect(defaults.nativeEnabled, isTrue);
+      expect(defaults.interstitialsEnabled, isFalse);
+    });
+
     test('uses configured IDs per platform', () {
       expect(config.bannerUnitId(TargetPlatform.android), 'android-banner');
+      expect(config.nativeUnitId(TargetPlatform.android), 'android-native');
       expect(
         config.interstitialUnitId(TargetPlatform.android),
         'android-interstitial',
       );
       expect(config.bannerUnitId(TargetPlatform.iOS), 'ios-banner');
+      expect(config.nativeUnitId(TargetPlatform.iOS), 'ios-native');
       expect(config.interstitialUnitId(TargetPlatform.iOS), 'ios-interstitial');
       expect(config.usesTestUnits(TargetPlatform.android), isFalse);
     });
 
     test('falls back to Google test units when no ID is supplied', () {
       const empty = AdConfig();
-      final banner = empty.bannerUnitId(TargetPlatform.android);
-      final interstitial = empty.interstitialUnitId(TargetPlatform.android);
-      expect(banner, AdTestIds.androidBanner);
-      expect(interstitial, AdTestIds.androidInterstitial);
+      expect(
+        empty.bannerUnitId(TargetPlatform.android),
+        AdTestIds.androidBanner,
+      );
+      expect(
+        empty.nativeUnitId(TargetPlatform.android),
+        AdTestIds.androidNative,
+      );
+      expect(
+        empty.interstitialUnitId(TargetPlatform.android),
+        AdTestIds.androidInterstitial,
+      );
       expect(empty.usesTestUnits(TargetPlatform.android), isTrue);
     });
 
     test('ignores whitespace-only overrides', () {
-      const spaced = AdConfig(androidBannerId: '   ');
+      const spaced = AdConfig(androidBannerId: '   ', androidNativeId: '\t');
       expect(
         spaced.bannerUnitId(TargetPlatform.android),
         AdTestIds.androidBanner,
       );
+      expect(
+        spaced.nativeUnitId(TargetPlatform.android),
+        AdTestIds.androidNative,
+      );
       expect(spaced.usesTestUnits(TargetPlatform.android), isTrue);
+    });
+
+    test('ignores empty interstitial ID when interstitials are disabled', () {
+      const nonInterruptive = AdConfig(
+        androidBannerId: 'live-banner',
+        androidNativeId: 'live-native',
+        interstitialsEnabled: false,
+      );
+      expect(nonInterruptive.usesTestUnits(TargetPlatform.android), isFalse);
     });
   });
 

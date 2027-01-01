@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../../../core/di/providers.dart';
-import '../../../../core/logging/app_logger.dart';
 import '../../../../core/theme/app_animator.dart';
 import '../../../../core/utils/app_layout.dart';
 import '../../../../core/widgets/app_states.dart';
@@ -60,8 +59,6 @@ class _VideoSurface extends StatelessWidget {
 }
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
-  static const _logger = AppLogger('player');
-
   final FocusNode _rootFocus = FocusNode(debugLabel: 'player-root');
   final FocusNode _playFocus = FocusNode(debugLabel: 'player-play');
   final FocusNode _retryFocus = FocusNode(debugLabel: 'player-retry');
@@ -77,7 +74,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   void _logClosed() {
     if (_closedLogged) return;
     _closedLogged = true;
-    _logger.info('Player closed');
   }
 
   PlayerOverlayController get _overlay =>
@@ -104,7 +100,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final repository = ref.read(catalogRepositoryProvider);
     final request = widget.request;
     if (repository == null || request == null) {
-      _logger.warn('Player opened without a playback request');
       return;
     }
 
@@ -118,11 +113,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     );
     _controller = controller;
     _lastChannel = controller.current;
-    _logger.info(
-      'Player opened',
-      detail:
-          '${request.queue.length} channels in queue · starting at ${request.index + 1}',
-    );
     controller.addListener(_handleControllerChange);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -235,7 +225,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Future<void> _openGuide() async {
     final controller = _controller;
     if (controller == null) return;
-    _logger.debug('Channel guide opened');
     final catalog = ref.read(catalogProvider).value;
     _overlay.cancelHide();
     await showChannelGuide(context, controller, (index) {
@@ -248,7 +237,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Future<void> _openTracks() async {
     final controller = _controller;
     if (controller == null) return;
-    _logger.debug('Audio track picker opened');
     _overlay.cancelHide();
     await showTrackSelection(context, controller);
     _restorePlayerFocus();
@@ -257,7 +245,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Future<void> _openSpeed() async {
     final controller = _controller;
     if (controller == null) return;
-    _logger.debug('Playback speed picker opened');
     _overlay.cancelHide();
     await showSpeedSelection(context, controller);
     _restorePlayerFocus();
@@ -500,8 +487,9 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
                   ),
                 AnimatedSwitcher(
                   duration: AppAnimator.duration(context, AppAnimator.fast),
-                  transitionBuilder: AppAnimator.hudTransition,
-                  child: !showLoading &&
+                  transitionBuilder: AppAnimator.fadeTransition,
+                  child:
+                      !showLoading &&
                           !showError &&
                           controller.isBuffering &&
                           controller.isPlaying
@@ -622,7 +610,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             ),
           AnimatedSwitcher(
             duration: AppAnimator.duration(context, AppAnimator.fast),
-            transitionBuilder: AppAnimator.hudTransition,
+            transitionBuilder: AppAnimator.fadeTransition,
             child: _doubleTapForward == null
                 ? const SizedBox.shrink()
                 : PlayerDoubleTapHud(
@@ -632,7 +620,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
           ),
           AnimatedSwitcher(
             duration: AppAnimator.duration(context, AppAnimator.fast),
-            transitionBuilder: AppAnimator.hudTransition,
+            transitionBuilder: AppAnimator.fadeTransition,
             child: _showVolumeHud
                 ? PlayerVolumeHud(
                     key: const ValueKey('vol-hud'),
@@ -644,7 +632,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
             duration: AppAnimator.duration(context, AppAnimator.normal),
             switchInCurve: AppAnimator.emphasized,
             switchOutCurve: AppAnimator.exit,
-            transitionBuilder: AppAnimator.fadeSlideTransition,
+            transitionBuilder: AppAnimator.fadeTransition,
             child: zapChannel == null
                 ? const SizedBox.shrink()
                 : ZapToast(

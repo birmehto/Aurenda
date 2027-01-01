@@ -1,14 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/focusable_card.dart';
 
-/// A labelled text field used by the Xtream and M3U forms.
+/// Labelled text input for the Xtream and M3U provider forms.
 class ConnectField extends StatelessWidget {
   const ConnectField({
     super.key,
@@ -33,23 +32,21 @@ class ConnectField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: 6),
+          padding: const EdgeInsets.only(bottom: 6),
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: AppColors.textMuted),
+                ?.copyWith(color: colors.textSecondary),
           ),
         ),
         Focus(
           canRequestFocus: false,
           skipTraversal: true,
-          // Text fields swallow directional focus traversal on their own, so
-          // up/down must move between form rows explicitly for D-pad and
-          // keyboard users.
           onKeyEvent: (node, event) {
             if (event is! KeyDownEvent) return KeyEventResult.ignored;
             if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
@@ -70,7 +67,7 @@ class ConnectField extends StatelessWidget {
             onSubmitted: onSubmitted,
             autocorrect: false,
             enableSuggestions: false,
-            style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 14.5, color: colors.textPrimary),
             decoration: InputDecoration(hintText: hint, suffixIcon: trailing),
           ),
         ),
@@ -79,7 +76,7 @@ class ConnectField extends StatelessWidget {
   }
 }
 
-/// One of the three source methods (public directory, Xtream, M3U).
+/// Segment inside the flat provider source selector (`Public | Xtream | M3U`).
 class SourceMethodTab extends StatelessWidget {
   const SourceMethodTab({
     super.key,
@@ -98,35 +95,29 @@ class SourceMethodTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPaletteTheme.of(context);
+    final colors = context.colors;
+    final accent = context.accentColor;
     return FocusableCard(
       onSelect: onSelect,
       autofocus: autofocus,
       borderRadius: Radii.sm,
-      scale: 1.02,
       semanticLabel: '$label provider',
-      child: AnimatedContainer(
-        duration: Motion.base,
-        curve: Motion.emphasized,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+      semanticToggled: selected,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
         decoration: BoxDecoration(
-          color: selected ? palette.primaryDeep : AppColors.surfaceElevated,
+          color: selected ? colors.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(Radii.sm),
           border: Border.all(
-            color: selected
-                ? palette.primary.withValues(alpha: 0.7)
-                : AppColors.border,
+            color: selected ? colors.borderStrong : Colors.transparent,
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? palette.primaryBright : AppColors.textMuted,
-            ),
-            const SizedBox(width: 5),
+            Icon(icon, size: 16, color: selected ? accent : colors.textMuted),
+            const SizedBox(width: 6),
             Flexible(
               child: Text(
                 label,
@@ -134,11 +125,9 @@ class SourceMethodTab extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 12.5,
+                  fontSize: 13.5,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
+                  color: selected ? colors.textPrimary : colors.textSecondary,
                 ),
               ),
             ),
@@ -149,8 +138,7 @@ class SourceMethodTab extends StatelessWidget {
   }
 }
 
-/// A labelled select field. Tapping it opens the picker sheet, which keeps the
-/// long country list out of the form body.
+/// Labelled select field opening the searchable picker dialog.
 class ConnectSelector extends StatelessWidget {
   const ConnectSelector({
     super.key,
@@ -168,49 +156,50 @@ class ConnectSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: 6),
+          padding: const EdgeInsets.only(bottom: 6),
           child: Text(
             label,
             style: theme.textTheme.labelMedium?.copyWith(
-              color: AppColors.textMuted,
+              color: colors.textSecondary,
             ),
           ),
         ),
         FocusableCard(
           onSelect: onTap,
           borderRadius: Radii.md,
-          scale: 1.01,
           semanticLabel: '$label: $value',
           child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(
               horizontal: Space.md,
-              vertical: 13,
+              vertical: 12,
             ),
             decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(Radii.md),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: colors.border),
             ),
             child: Row(
               children: [
-                Icon(icon, size: 17, color: AppColors.textMuted),
+                Icon(icon, size: 18, color: colors.textMuted),
                 const SizedBox(width: Space.sm),
                 Expanded(
                   child: Text(
                     value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.bodyLarge?.copyWith(fontSize: 14.5),
                   ),
                 ),
-                const Icon(
-                  Icons.expand_more_rounded,
-                  size: 20,
-                  color: AppColors.textMuted,
+                Icon(
+                  Icons.unfold_more_rounded,
+                  size: 18,
+                  color: colors.textMuted,
                 ),
               ],
             ),
@@ -221,114 +210,46 @@ class ConnectSelector extends StatelessWidget {
   }
 }
 
-/// The wide-layout pitch panel shown beside the form.
+/// Quiet wide-layout overview column shown beside the Connect form.
 class ConnectPitch extends StatelessWidget {
   const ConnectPitch({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.colors;
     const points = [
       (
         Icons.public_rounded,
         'Public directory',
-        'iptv-org channels, no account required.',
+        'Community-maintained iptv-org lists with no account required.',
       ),
       (
         Icons.dns_outlined,
         'Your own provider',
-        'Xtream Codes or a direct M3U playlist.',
+        'Connect any Xtream Codes login or direct M3U playlist URL.',
       ),
       (
         Icons.lock_outline_rounded,
-        'Local credentials',
-        'Stored in this device’s keystore.',
+        'Private storage',
+        'Credentials remain in this device’s keystore.',
       ),
     ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const BrandMark(),
-        const SizedBox(height: Space.xxl),
+        const BrandMark(size: 30),
+        const SizedBox(height: Space.xxxl),
         Text(
-          'Live TV,\nwithout the set-top box.',
-          style: theme.textTheme.displayMedium,
+          'Live television without the clutter.',
+          style: theme.textTheme.displayLarge,
         ),
         const SizedBox(height: Space.md),
         Text(
-          'Airlit browses your provider and plays the channel you choose. Nothing else.',
-          style: theme.textTheme.bodyMedium,
-        ),
-        const SizedBox(height: Space.xl),
-        Container(
-          padding: const EdgeInsets.all(Space.md),
-          decoration: BoxDecoration(
-            gradient: AppColors.surfaceLift,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: AppColors.border),
-            boxShadow: Elevation.card,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  gradient: AppPaletteTheme.of(context).signalGradient,
-                  borderRadius: BorderRadius.circular(Radii.md),
-                ),
-                child: Icon(
-                  Icons.live_tv_rounded,
-                  color: AppPaletteTheme.of(context).onButton,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Live television', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Public channels on the air now',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.live.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(Radii.pill),
-                  border: Border.all(
-                    color: AppColors.live.withValues(alpha: 0.28),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 5,
-                      height: 5,
-                      decoration: const BoxDecoration(
-                        color: AppColors.live,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      'LIVE',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: AppColors.textPrimary,
-                        letterSpacing: 0.7,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          'Browse open public channels immediately, or sign in with your own provider.',
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: colors.textSecondary,
           ),
         ),
         const SizedBox(height: Space.xxl),
@@ -336,18 +257,9 @@ class ConnectPitch extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceHigh,
-                  borderRadius: BorderRadius.circular(Radii.sm),
-                ),
-                child: Icon(
-                  points[i].$1,
-                  size: 16,
-                  color: AppColors.textSecondary,
-                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(points[i].$1, size: 18, color: colors.textMuted),
               ),
               const SizedBox(width: Space.md),
               Expanded(
@@ -361,15 +273,15 @@ class ConnectPitch extends StatelessWidget {
                 ),
               ),
             ],
-          ).appStagger(i + 2),
-          const SizedBox(height: Space.lg),
+          ),
+          if (i < points.length - 1) const SizedBox(height: Space.lg),
         ],
       ],
     );
   }
 }
 
-/// Inline validation/connection failure, announced to assistive tech.
+/// Inline validation or connection error notice.
 class ConnectErrorBanner extends StatelessWidget {
   const ConnectErrorBanner({super.key, required this.message});
 
@@ -377,30 +289,30 @@ class ConnectErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(Space.md),
-      decoration: BoxDecoration(
-        color: AppColors.danger.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Radii.sm),
-        border: Border.all(color: AppColors.danger.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            size: 17,
-            color: AppColors.danger,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.danger),
+    final colors = context.colors;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(Space.md),
+        decoration: BoxDecoration(
+          color: colors.danger.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(color: colors.danger.withValues(alpha: 0.36)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline_rounded, size: 18, color: colors.danger),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: colors.danger),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

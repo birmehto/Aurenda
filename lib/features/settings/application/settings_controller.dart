@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
-import '../../../core/logging/app_logger.dart';
 import '../../../core/theme/app_palette.dart';
 import '../domain/app_settings.dart';
 
@@ -10,8 +9,6 @@ final settingsProvider = NotifierProvider<SettingsController, AppSettings>(
 );
 
 class SettingsController extends Notifier<AppSettings> {
-  static const _logger = AppLogger('settings');
-
   @override
   AppSettings build() {
     return AppSettings.fromJson(
@@ -20,26 +17,8 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   void update(AppSettings settings) {
-    final previous = state;
     state = settings;
     ref.read(appPreferencesProvider).writeSettings(settings.toJson());
-    final changes = <String>[
-      if (previous.reduceMotion != settings.reduceMotion)
-        'reduce motion ${settings.reduceMotion ? 'on' : 'off'}',
-      if (previous.showChannelNumbers != settings.showChannelNumbers)
-        'channel numbers ${settings.showChannelNumbers ? 'on' : 'off'}',
-      if (previous.preferHls != settings.preferHls)
-        'HLS preference ${settings.preferHls ? 'on' : 'off'}',
-      if (previous.keepScreenAwake != settings.keepScreenAwake)
-        'wake lock ${settings.keepScreenAwake ? 'on' : 'off'}',
-      if (previous.gridDensity != settings.gridDensity)
-        'grid ${settings.gridDensity.name}',
-      if (previous.palette != settings.palette)
-        'theme ${settings.palette.name}',
-    ];
-    if (changes.isNotEmpty) {
-      _logger.info('Preferences updated', detail: changes.join(' · '));
-    }
   }
 
   void setReduceMotion(bool value) =>
@@ -53,4 +32,8 @@ class SettingsController extends Notifier<AppSettings> {
       update(state.copyWith(gridDensity: density));
   void setPalette(AppPalette palette) =>
       update(state.copyWith(palette: palette));
+  void setThemeMode(AppThemeMode mode) =>
+      update(state.copyWith(themeMode: mode));
+  void setLiveViewMode(LiveViewMode mode) =>
+      update(state.copyWith(liveViewMode: mode));
 }

@@ -2,143 +2,141 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// Type scale for Airlit. Sora carries the editorial voice — large, tight
-/// headlines like a streaming title card — and Inter keeps dense functional
-/// text legible. Hierarchy comes from size and colour; weights stay between
-/// 400 and 600 so nothing shouts.
+/// Restrained broadcast typography scale.
+///
+/// `Sora` is reserved for brand/display headlines and digit tuning.
+/// `Inter` handles dense functional lists, channel names, and controls with
+/// tabular numerals for aligned numbers, counts, and clocks.
 abstract final class AppTypography {
   static const String displayFamily = 'Sora';
   static const String bodyFamily = 'Inter';
 
-  static const TextStyle brandMark = TextStyle(
+  static TextStyle brandMark(Color color) => TextStyle(
     fontFamily: displayFamily,
-    fontSize: 19,
+    fontSize: 17,
     fontWeight: FontWeight.w600,
-    letterSpacing: 0.4,
-    height: 1,
-    color: AppColors.textPrimary,
+    letterSpacing: -0.2,
+    height: 1.0,
+    color: color,
   );
 
-  static const TextTheme textTheme = TextTheme(
+  static TextTheme textTheme(AirlitColors colors) => TextTheme(
     displayLarge: TextStyle(
       fontFamily: displayFamily,
-      fontSize: 44,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -1.4,
-      height: 1.04,
-      color: AppColors.textPrimary,
-    ),
-    displayMedium: TextStyle(
-      fontFamily: displayFamily,
-      fontSize: 34,
+      fontSize: 32,
       fontWeight: FontWeight.w600,
       letterSpacing: -0.9,
       height: 1.08,
-      color: AppColors.textPrimary,
+      color: colors.textPrimary,
+    ),
+    displayMedium: TextStyle(
+      fontFamily: displayFamily,
+      fontSize: 28,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.7,
+      height: 1.12,
+      color: colors.textPrimary,
     ),
     displaySmall: TextStyle(
       fontFamily: displayFamily,
-      fontSize: 29,
+      fontSize: 24,
       fontWeight: FontWeight.w600,
-      letterSpacing: -0.7,
-      height: 1.1,
-      color: AppColors.textPrimary,
+      letterSpacing: -0.5,
+      height: 1.16,
+      color: colors.textPrimary,
     ),
     headlineLarge: TextStyle(
       fontFamily: displayFamily,
-      fontSize: 24,
+      fontSize: 20,
       fontWeight: FontWeight.w600,
-      letterSpacing: -0.4,
-      height: 1.16,
-      color: AppColors.textPrimary,
+      letterSpacing: -0.3,
+      height: 1.2,
+      color: colors.textPrimary,
     ),
     headlineMedium: TextStyle(
       fontFamily: displayFamily,
-      fontSize: 20,
+      fontSize: 18,
       fontWeight: FontWeight.w600,
       letterSpacing: -0.2,
-      height: 1.2,
-      color: AppColors.textPrimary,
+      height: 1.24,
+      color: colors.textPrimary,
     ),
     headlineSmall: TextStyle(
-      fontFamily: displayFamily,
-      fontSize: 17,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -0.1,
-      height: 1.26,
-      color: AppColors.textPrimary,
-    ),
-    titleLarge: TextStyle(
-      fontFamily: displayFamily,
+      fontFamily: bodyFamily,
       fontSize: 16,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0,
+      letterSpacing: -0.1,
+      height: 1.28,
+      color: colors.textPrimary,
+    ),
+    titleLarge: TextStyle(
+      fontFamily: bodyFamily,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.1,
       height: 1.3,
-      color: AppColors.textPrimary,
+      color: colors.textPrimary,
     ),
     titleMedium: TextStyle(
       fontFamily: bodyFamily,
       fontSize: 14.5,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0.1,
-      height: 1.35,
-      color: AppColors.textPrimary,
+      letterSpacing: 0,
+      height: 1.32,
+      color: colors.textPrimary,
     ),
     titleSmall: TextStyle(
       fontFamily: bodyFamily,
-      fontSize: 13,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.1,
-      height: 1.35,
-      color: AppColors.textPrimary,
+      fontSize: 13.5,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0,
+      height: 1.32,
+      color: colors.textPrimary,
     ),
     bodyLarge: TextStyle(
       fontFamily: bodyFamily,
       fontSize: 15,
       fontWeight: FontWeight.w400,
-      letterSpacing: 0.1,
-      height: 1.45,
-      color: AppColors.textPrimary,
+      height: 1.44,
+      color: colors.textPrimary,
     ),
     bodyMedium: TextStyle(
       fontFamily: bodyFamily,
-      fontSize: 13.5,
+      fontSize: 14,
       fontWeight: FontWeight.w400,
-      letterSpacing: 0.1,
-      height: 1.45,
-      color: AppColors.textSecondary,
+      height: 1.42,
+      color: colors.textSecondary,
     ),
     bodySmall: TextStyle(
       fontFamily: bodyFamily,
       fontSize: 12.5,
       fontWeight: FontWeight.w400,
-      letterSpacing: 0.1,
-      height: 1.4,
-      color: AppColors.textMuted,
+      height: 1.38,
+      color: colors.textMuted,
     ),
     labelLarge: TextStyle(
       fontFamily: bodyFamily,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0.2,
+      letterSpacing: 0,
       height: 1.2,
-      color: AppColors.textPrimary,
+      color: colors.textPrimary,
     ),
     labelMedium: TextStyle(
       fontFamily: bodyFamily,
-      fontSize: 11,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.9,
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0.1,
       height: 1.2,
-      color: AppColors.textMuted,
+      color: colors.textMuted,
     ),
     labelSmall: TextStyle(
       fontFamily: bodyFamily,
-      fontSize: 10,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 1.1,
+      fontSize: 11,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0.2,
       height: 1.2,
-      color: AppColors.textMuted,
+      color: colors.textMuted,
     ),
   );
 }

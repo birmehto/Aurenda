@@ -1,119 +1,100 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Selectable accent themes for Airlit's dark obsidian canvas.
+/// Selectable accent themes for Airlit. Every fill color is calibrated for
+/// ≥ 5.0:1 contrast with white label text and crisp visibility against both
+/// dark obsidian and light paper surfaces.
 enum AppPalette {
   coral(
     label: 'Airlit',
-    primary: Color(0xFFFE5F41),
-    primaryBright: Color(0xFFFF8B73),
-    primaryDeep: Color(0xFF3D1A13),
-    button: Color(0xFFE84B2E),
-    buttonEnd: Color(0xFFFE5F41),
-    onButton: Color(0xFFFFFFFF),
-    ambientWarm: Color(0xFFFE5F41),
-    ambientCool: Color(0xFF3B2230),
+    darkAccent: Color(0xFFF27457),
+    darkButton: Color(0xFFC93E22),
+    darkContainer: Color(0xFF331812),
+    lightAccent: Color(0xFFB93218),
+    lightButton: Color(0xFFC4371B),
+    lightContainer: Color(0xFFFBEAE6),
   ),
   azure(
     label: 'Azure',
-    primary: Color(0xFF4F8EFF),
-    primaryBright: Color(0xFF82B4FF),
-    primaryDeep: Color(0xFF16305E),
-    button: Color(0xFF2563EB),
-    buttonEnd: Color(0xFF3B82F6),
-    onButton: Color(0xFFF8FAFC),
-    ambientWarm: Color(0xFF2563EB),
-    ambientCool: Color(0xFF06B6D4),
+    darkAccent: Color(0xFF6BA3FF),
+    darkButton: Color(0xFF2563EB),
+    darkContainer: Color(0xFF142442),
+    lightAccent: Color(0xFF1D4ED8),
+    lightButton: Color(0xFF1D4ED8),
+    lightContainer: Color(0xFFE8F0FE),
   ),
   emerald(
     label: 'Emerald',
-    primary: Color(0xFF34D399),
-    primaryBright: Color(0xFF6EE7B7),
-    primaryDeep: Color(0xFF0D382B),
-    button: Color(0xFF059669),
-    buttonEnd: Color(0xFF10B981),
-    onButton: Color(0xFFF8FAFC),
-    ambientWarm: Color(0xFF059669),
-    ambientCool: Color(0xFF0EA5E9),
+    darkAccent: Color(0xFF34D399),
+    darkButton: Color(0xFF047857),
+    darkContainer: Color(0xFF0E2C22),
+    lightAccent: Color(0xFF047857),
+    lightButton: Color(0xFF047857),
+    lightContainer: Color(0xFFE6F6F0),
   ),
   violet(
     label: 'Violet',
-    primary: Color(0xFFA78BFA),
-    primaryBright: Color(0xFFC4B5FD),
-    primaryDeep: Color(0xFF2B1D52),
-    button: Color(0xFF7C3AED),
-    buttonEnd: Color(0xFF8B5CF6),
-    onButton: Color(0xFFF8FAFC),
-    ambientWarm: Color(0xFF7C3AED),
-    ambientCool: Color(0xFF3B82F6),
+    darkAccent: Color(0xFFA78BFA),
+    darkButton: Color(0xFF6D28D9),
+    darkContainer: Color(0xFF23193F),
+    lightAccent: Color(0xFF6D28D9),
+    lightButton: Color(0xFF6D28D9),
+    lightContainer: Color(0xFFF0ECFE),
   ),
   rose(
     label: 'Rose',
-    primary: Color(0xFFFB7185),
-    primaryBright: Color(0xFFFDA4AF),
-    primaryDeep: Color(0xFF4A1824),
-    button: Color(0xFFE11D48),
-    buttonEnd: Color(0xFFF43F5E),
-    onButton: Color(0xFFF8FAFC),
-    ambientWarm: Color(0xFFE11D48),
-    ambientCool: Color(0xFF8B5CF6),
+    darkAccent: Color(0xFFFB7185),
+    darkButton: Color(0xFFBE123C),
+    darkContainer: Color(0xFF381620),
+    lightAccent: Color(0xFFBE123C),
+    lightButton: Color(0xFFBE123C),
+    lightContainer: Color(0xFFFCE8EC),
   ),
   amber(
     label: 'Amber',
-    primary: Color(0xFFF5B454),
-    primaryBright: Color(0xFFFFCE84),
-    primaryDeep: Color(0xFF4A3210),
-    button: Color(0xFFD97706),
-    buttonEnd: Color(0xFFF59E0B),
-    onButton: Color(0xFF0B0D12),
-    ambientWarm: Color(0xFFD97706),
-    ambientCool: Color(0xFF3B82F6),
+    darkAccent: Color(0xFFF5B454),
+    darkButton: Color(0xFFB45309),
+    darkContainer: Color(0xFF33230D),
+    lightAccent: Color(0xFF92400E),
+    lightButton: Color(0xFF92400E),
+    lightContainer: Color(0xFFFEF3E2),
   );
 
   const AppPalette({
     required this.label,
-    required this.primary,
-    required this.primaryBright,
-    required this.primaryDeep,
-    required this.button,
-    required this.buttonEnd,
-    required this.onButton,
-    required this.ambientWarm,
-    required this.ambientCool,
+    required this.darkAccent,
+    required this.darkButton,
+    required this.darkContainer,
+    required this.lightAccent,
+    required this.lightButton,
+    required this.lightContainer,
   });
 
   final String label;
-  final Color primary;
-  final Color primaryBright;
-  final Color primaryDeep;
-  final Color button;
-  final Color buttonEnd;
-  final Color onButton;
-  final Color ambientWarm;
-  final Color ambientCool;
+  final Color darkAccent;
+  final Color darkButton;
+  final Color darkContainer;
+  final Color lightAccent;
+  final Color lightButton;
+  final Color lightContainer;
 
-  LinearGradient get buttonGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [buttonEnd, button],
-  );
+  /// Foreground color used for text, icons, focus rings, and links against
+  /// the current surface brightness.
+  Color accentFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkAccent : lightAccent;
 
-  LinearGradient get signalGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [primaryBright, button],
-  );
+  /// Solid high-contrast fill for primary buttons and active controls.
+  Color buttonFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkButton : lightButton;
 
-  LinearGradient get railSheen => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      ambientWarm.withValues(alpha: 0.14),
-      ambientCool.withValues(alpha: 0.0),
-    ],
-  );
+  /// Subtle tinted surface for selected states.
+  Color containerFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkContainer : lightContainer;
+
+  /// White passes ≥ 5.0:1 against every button color in both themes.
+  Color get onButton => const Color(0xFFFFFFFF);
 }
 
-/// Exposes the active [AppPalette] to widgets via [ThemeData.extensions].
+/// Exposes the active [AppPalette] through [ThemeData.extensions].
 @immutable
 class AppPaletteTheme extends ThemeExtension<AppPaletteTheme> {
   const AppPaletteTheme(this.palette);
@@ -133,4 +114,15 @@ class AppPaletteTheme extends ThemeExtension<AppPaletteTheme> {
     if (other is! AppPaletteTheme) return this;
     return t < 0.5 ? this : other;
   }
+}
+
+/// Convenience resolver so widgets read brightness-aware accent tokens cleanly
+/// with one call.
+extension AppPaletteContextX on BuildContext {
+  AppPalette get palette => AppPaletteTheme.of(this);
+  Brightness get brightness => Theme.of(this).brightness;
+  Color get accentColor => palette.accentFor(brightness);
+  Color get accentButtonColor => palette.buttonFor(brightness);
+  Color get accentContainerColor => palette.containerFor(brightness);
+  Color get onAccentButton => palette.onButton;
 }

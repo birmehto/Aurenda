@@ -6,7 +6,7 @@ import '../theme/app_tokens.dart';
 import '../utils/app_layout.dart';
 import 'focusable_card.dart';
 
-/// One entry in a [CategoryStrip]. A null [id] is the "All channels" entry.
+/// One entry in a [CategoryStrip]. A null [id] represents "All".
 class CategoryStripItem {
   const CategoryStripItem({
     required this.id,
@@ -19,128 +19,97 @@ class CategoryStripItem {
   final int count;
 }
 
-/// Horizontal category tabs with an underline tally on the selection. Used by
-/// Home (navigate to a category) and Live TV (filter in place) so both read as
-/// the same control, edge fade included.
+/// Horizontal underline category bar inspired by editorial TV guides.
+/// Avoids floating pill clutter while making the active filter unmistakable
+/// via both accent color, font weight, and a 2px bottom indicator bar.
 class CategoryStrip extends StatelessWidget {
   const CategoryStrip({
     super.key,
     required this.items,
     required this.selectedId,
     required this.onSelect,
-    this.fadeTrailing = true,
+    this.showBottomDivider = true,
   });
 
   final List<CategoryStripItem> items;
   final String? selectedId;
   final ValueChanged<String?> onSelect;
-  final bool fadeTrailing;
+  final bool showBottomDivider;
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     final layout = AppLayout.of(context);
-    final palette = AppPaletteTheme.of(context);
-    final strip = ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.symmetric(horizontal: layout.gutter),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(width: Space.sm),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final selected = item.id == selectedId;
-        return Align(
-          alignment: Alignment.center,
-          child: FocusableCard(
-            onSelect: () => onSelect(item.id),
-            borderRadius: Radii.pill,
-            scale: 1.03,
-            showIdleBorder: false,
-            semanticLabel: '${item.label}, ${item.count} channels',
-            child: AnimatedContainer(
-              duration: Motion.fast,
-              curve: Motion.emphasized,
-              height: 42,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                gradient: selected ? palette.buttonGradient : null,
-                color: selected ? null : AppColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(Radii.pill),
-                border: Border.all(
-                  color: selected
-                      ? Colors.white.withValues(alpha: 0.16)
-                      : AppColors.border,
-                ),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: palette.button.withValues(alpha: 0.24),
-                          blurRadius: 16,
-                          offset: const Offset(0, 5),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedDefaultTextStyle(
-                    duration: Motion.fast,
-                    curve: Motion.curve,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      letterSpacing: 0,
-                      color: selected
-                          ? palette.onButton
-                          : AppColors.textSecondary,
-                    ),
-                    child: Text(item.label),
-                  ),
-                  const SizedBox(width: 7),
-                  AnimatedDefaultTextStyle(
-                    duration: Motion.fast,
-                    curve: Motion.curve,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: selected
-                          ? palette.onButton.withValues(alpha: 0.76)
-                          : AppColors.textFaint,
-                    ),
-                    child: Text('${item.count}'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
+    final colors = context.colors;
+    final accent = context.accentColor;
 
-    return SizedBox(
-      height: 48,
-      child: fadeTrailing
-          ? ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Colors.transparent,
-                  Colors.white,
-                  Colors.white,
-                  Colors.transparent,
-                ],
-                stops: [0, 0.025, 0.94, 1],
-              ).createShader(bounds),
-              child: strip,
-            )
-          : strip,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: showBottomDivider
+            ? Border(bottom: BorderSide(color: colors.border))
+            : null,
+      ),
+      child: SizedBox(
+        height: 44,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: layout.gutter),
+          itemCount: items.length,
+          separatorBuilder: (_, _) => const SizedBox(width: Space.xs),
+          itemBuilder: (context, index) {
+            final item = items[index];
+            final selected = item.id == selectedId;
+            return FocusableCard(
+              onSelect: () => onSelect(item.id),
+              borderRadius: Radii.sm,
+              semanticLabel: '${item.label}, ${item.count} channels',
+              semanticToggled: selected,
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: Space.md),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: selected ? accent : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      item.label,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: selected
+                            ? colors.textPrimary
+                            : colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${item.count}',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: selected ? accent : colors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

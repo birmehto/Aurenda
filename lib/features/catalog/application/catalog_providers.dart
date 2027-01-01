@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_env.dart';
 import '../../../core/di/providers.dart';
-import '../../../core/logging/app_logger.dart';
 import '../../favorites/favorites_controller.dart';
 import '../../history/history_controller.dart';
+import '../data/catalog_builder.dart';
 import '../data/catalog_cache.dart';
 import '../data/repositories/demo_catalog_repository.dart';
 import '../data/repositories/remote_catalog_repository.dart';
@@ -13,10 +13,10 @@ import '../data/sources/iptv_source.dart';
 import '../data/sources/m3u_source.dart';
 import '../data/sources/xtream_source.dart';
 import '../domain/entities/catalog.dart';
+import '../domain/entities/category.dart';
 import '../domain/entities/channel.dart';
 import '../domain/entities/iptv_credentials.dart';
 import '../domain/repositories/catalog_repository.dart';
-import '../domain/usecases/search_channels.dart';
 
 final catalogCacheProvider = Provider<CatalogCache>((ref) => CatalogCache());
 
@@ -42,17 +42,11 @@ class ProviderRevisionController extends Notifier<int> {
 }
 
 class CredentialsController extends AsyncNotifier<IptvCredentials?> {
-  static const _logger = AppLogger('provider');
-
   @override
   Future<IptvCredentials?> build() async {
     if (AppEnv.forceDemo) return IptvCredentials.demo();
     final stored = await ref.watch(secureStoreProvider).read();
     if (stored != null) {
-      _logger.info(
-        'Restored saved provider',
-        detail: '${stored.kind.name} · ${stored.displayHost}',
-      );
       return stored;
     }
     final publicUrl = ref.read(appPreferencesProvider).readPublicProviderUrl();
@@ -61,14 +55,9 @@ class CredentialsController extends AsyncNotifier<IptvCredentials?> {
         kind: ProviderKind.m3u,
         m3uUrl: publicUrl.trim(),
       );
-      _logger.info(
-        'Restored saved playlist',
-        detail: restored.displayHost,
-      );
       return restored;
     }
     if (AppEnv.hasXtreamCredentials) {
-      _logger.info('Using build-time Xtream credentials');
       return IptvCredentials(
         kind: ProviderKind.xtream,
         serverUrl: AppEnv.baseUrl,
@@ -77,25 +66,19 @@ class CredentialsController extends AsyncNotifier<IptvCredentials?> {
       );
     }
     if (AppEnv.hasM3uPlaylist) {
-      _logger.info('Using build-time M3U playlist');
       return IptvCredentials(kind: ProviderKind.m3u, m3uUrl: AppEnv.m3uUrl);
     }
-    _logger.info('No provider configured yet');
     return null;
   }
 
   Future<void> connect(IptvCredentials credentials) async {
-    _logger.info(
-      'Saving provider credentials',
-      detail: '${credentials.kind.name} · ${credentials.displayHost}',
-    );
     final store = ref.read(secureStoreProvider);
     final prefs = ref.read(appPreferencesProvider);
     final cache = ref.read(catalogCacheProvider);
     try {
       await store.save(credentials);
-    } catch (error) {
-      _logger.warn('Platform keystore unavailable', error: error);
+    } catch (_) {
+      // Keystore unavailable on some desktop/emulator setups; keep in memory.
     }
     // Never store Xtream passwords in SharedPreferences; persist only
     // non-secret M3U playlist URLs so relaunches go straight to Home.
@@ -120,14 +103,13 @@ class CredentialsController extends AsyncNotifier<IptvCredentials?> {
   Future<void> useDemo() => connect(IptvCredentials.demo());
 
   Future<void> disconnect() async {
-    _logger.info('Provider credentials removed');
     final store = ref.read(secureStoreProvider);
     final prefs = ref.read(appPreferencesProvider);
     final cache = ref.read(catalogCacheProvider);
     try {
       await store.clear();
-    } catch (error) {
-      _logger.warn('Platform keystore clear failed', error: error);
+    } catch (_) {
+      // Ignore keystore clear failures so disconnect still resets session state.
     }
     await prefs.clearPublicProviderUrl();
     await cache.clear();
@@ -171,8 +153,6 @@ final catalogProvider = AsyncNotifierProvider<CatalogController, Catalog>(
 );
 
 class CatalogController extends AsyncNotifier<Catalog> {
-  static const _logger = AppLogger('catalog');
-
   @override
   Future<Catalog> build() async {
     ref.watch(providerRevisionProvider);
@@ -194,10 +174,8 @@ class CatalogController extends AsyncNotifier<Catalog> {
   Future<bool> refresh() async {
     final repository = ref.read(catalogRepositoryProvider);
     if (repository == null) {
-      _logger.warn('Refresh requested without a provider');
       return false;
     }
-    _logger.info('Channel library refresh started');
     final refreshing = ref.read(catalogRefreshingProvider.notifier);
     refreshing.start();
     try {
@@ -210,16 +188,6 @@ class CatalogController extends AsyncNotifier<Catalog> {
           identical(ref.read(catalogRepositoryProvider), repository)) {
         state = result;
       }
-      result.when(
-        data: (catalog) => _logger.info(
-          'Channel library refreshed',
-          detail:
-              '${catalog.channels.length} channels · ${catalog.categories.length} categories',
-        ),
-        error: (error, _) =>
-            _logger.warn('Channel library refresh failed', error: error),
-        loading: () {},
-      );
       return !result.hasError;
     } finally {
       if (ref.mounted) refreshing.stop();
@@ -280,13 +248,44 @@ final searchQueryProvider = NotifierProvider<SearchQueryController, String>(
   SearchQueryController.new,
 );
 
-final searchResultsProvider = Provider<List<Channel>>((ref) {
-  final query = ref.watch(searchQueryProvider);
-  if (query.trim().isEmpty) return const [];
+final catalogCategoriesProvider = Provider<List<Category>>((ref) {
   final catalog = ref.watch(catalogProvider.select((state) => state.value));
   if (catalog == null) return const [];
-  final categoryNames = {
-    for (final category in catalog.categories) category.id: category.name,
+  return categoriesFor(catalog);
+});
+
+final catalogCategoryNamesProvider = Provider<Map<String, String>>((ref) {
+  final catalog = ref.watch(catalogProvider.select((state) => state.value));
+  if (catalog == null) return const {};
+  return {
+    for (final category in catalog.categories)
+      category.id: category.name.toLowerCase(),
   };
-  return searchChannels(catalog.channels, query, categoryNames: categoryNames);
+});
+
+final catalogSearchNamesProvider = Provider<List<String>>((ref) {
+  final catalog = ref.watch(catalogProvider.select((state) => state.value));
+  if (catalog == null) return const [];
+  return [for (final channel in catalog.channels) channel.name.toLowerCase()];
+});
+
+final searchResultsProvider = Provider<List<Channel>>((ref) {
+  final term = ref.watch(searchQueryProvider).trim().toLowerCase();
+  if (term.isEmpty) return const [];
+  final catalog = ref.watch(catalogProvider.select((state) => state.value));
+  if (catalog == null) return const [];
+  final categoryNames = ref.watch(catalogCategoryNamesProvider);
+  final channelNames = ref.watch(catalogSearchNamesProvider);
+  final channels = catalog.channels;
+  final number = int.tryParse(term);
+  final matches = <Channel>[];
+  for (var i = 0; i < channels.length; i++) {
+    final channel = channels[i];
+    if (channelNames[i].contains(term) ||
+        (categoryNames[channel.categoryId]?.contains(term) ?? false) ||
+        (number != null && channel.number == number)) {
+      matches.add(channel);
+    }
+  }
+  return matches;
 });

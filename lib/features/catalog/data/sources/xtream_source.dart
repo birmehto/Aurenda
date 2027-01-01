@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
-import '../../../../core/logging/app_logger.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_factory.dart';
 import '../../../../core/utils/url_utils.dart';
@@ -26,8 +25,6 @@ class XtreamSource implements IptvSource, RefreshableSource {
     : _dio = dio ?? DioFactory.create(),
       _base = normalizeServerUrl(credentials.serverUrl);
 
-  static const _logger = AppLogger('xtream');
-
   @override
   final IptvCredentials credentials;
   final Dio _dio;
@@ -48,7 +45,6 @@ class XtreamSource implements IptvSource, RefreshableSource {
 
   @override
   Future<ProviderSession> authenticate() async {
-    _logger.debug('Authenticating Xtream account', credentials.displayHost);
     final data = await _requestJson(null);
     final session = _parseAuth(data);
     _session = session;
@@ -57,7 +53,6 @@ class XtreamSource implements IptvSource, RefreshableSource {
       userInfo is Map ? userInfo['allowed_output_formats'] : null,
     );
     if (formats.isNotEmpty) _allowedFormats = formats;
-    _logger.debug('Xtream formats available', _allowedFormats.join(', '));
     return session;
   }
 
@@ -70,7 +65,6 @@ class XtreamSource implements IptvSource, RefreshableSource {
         .map((raw) => mapXtreamCategory(Map<String, dynamic>.from(raw)))
         .where((category) => category.name.isNotEmpty)
         .toList(growable: false);
-    _logger.debug('Xtream categories fetched', '${categories.length} found');
     return categories;
   }
 
@@ -83,7 +77,6 @@ class XtreamSource implements IptvSource, RefreshableSource {
         .map((raw) => mapXtreamChannel(Map<String, dynamic>.from(raw)))
         .where((channel) => channel.name.isNotEmpty)
         .toList(growable: false);
-    _logger.debug('Xtream channels fetched', '${channels.length} found');
     return channels;
   }
 
@@ -105,7 +98,6 @@ class XtreamSource implements IptvSource, RefreshableSource {
           .where((entry) => entry.title.isNotEmpty)
           .toList(growable: false);
     } catch (error) {
-      _logger.debug('Short EPG unavailable', error);
       return const [];
     }
   }
@@ -160,10 +152,6 @@ class XtreamSource implements IptvSource, RefreshableSource {
           final authValue = auth is num ? auth.toInt() : int.tryParse('$auth');
           if (authValue == 0) {
             final message = userInfo['message']?.toString();
-            _logger.warn(
-              'Xtream authentication rejected',
-              error: message?.isNotEmpty == true ? message : null,
-            );
             throw ApiException(
               ApiErrorKind.auth,
               message?.isNotEmpty == true
@@ -185,17 +173,10 @@ class XtreamSource implements IptvSource, RefreshableSource {
             (error.type == DioExceptionType.badResponse &&
                 (error.response?.statusCode ?? 0) >= 500);
         if (attempt == 0 && transient) {
-          _logger.debug('Retrying a transient Xtream request', error.type.name);
           continue;
         }
-        _logger.warn(
-          'Xtream request failed',
-          error:
-              '${error.type.name} · status ${error.response?.statusCode ?? 'none'}',
-        );
         throw ApiException.fromDio(error);
       } on FormatException catch (error) {
-        _logger.warn('Xtream returned an unreadable response', error: error);
         throw ApiException(
           ApiErrorKind.parse,
           'The provider returned an unreadable response.',
@@ -203,7 +184,6 @@ class XtreamSource implements IptvSource, RefreshableSource {
         );
       }
     }
-    _logger.warn('Xtream provider could not be reached', error: lastError);
     throw ApiException(
       ApiErrorKind.network,
       'The provider could not be reached.',

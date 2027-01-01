@@ -1,31 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:shimmer/shimmer.dart' as pkg;
 
-import '../../features/catalog/presentation/widgets/channel_tile.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 
-/// A smooth, low-contrast shimmer powered by the `shimmer` package.
-/// Disabled automatically when the platform asks for reduced motion.
-class Shimmer extends StatelessWidget {
-  const Shimmer({super.key, required this.child, this.enabled = true});
-
-  final Widget child;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (!enabled || reduce) return child;
-    return pkg.Shimmer.fromColors(
-      baseColor: AppColors.surfaceElevated,
-      highlightColor: AppColors.surfaceHighest,
-      period: const Duration(milliseconds: 1400),
-      child: child,
-    );
-  }
-}
-
+/// Calm flat tonal placeholder box used while initial data loads.
 class SkeletonBox extends StatelessWidget {
   const SkeletonBox({
     super.key,
@@ -44,41 +22,79 @@ class SkeletonBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: context.colors.surfaceElevated,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
       ),
     );
   }
 }
 
 class ChannelRailSkeleton extends StatelessWidget {
-  const ChannelRailSkeleton({super.key, this.tileWidth = 236, this.count = 4});
+  const ChannelRailSkeleton({super.key, this.tileWidth = 200, this.count = 4});
 
   final double tileWidth;
   final int count;
 
   @override
   Widget build(BuildContext context) {
-    return Shimmer(
-      child: SizedBox(
-        height: tileWidth * 3 / 4 + 12,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          itemCount: count,
-          separatorBuilder: (_, _) => const SizedBox(width: Space.md),
-          itemBuilder: (context, index) =>
-              SkeletonBox(width: tileWidth, height: tileWidth * 3 / 4),
+    return SizedBox(
+      height: tileWidth * 3 / 4,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        itemCount: count,
+        separatorBuilder: (_, _) => const SizedBox(width: Space.md),
+        itemBuilder: (_, _) => SkeletonBox(
+          width: tileWidth,
+          height: tileWidth * 3 / 4,
+          radius: Radii.md,
         ),
       ),
     );
   }
 }
 
-/// Placeholder for a screen whose channel grid is still loading: an optional
-/// title bar followed by a shimmering grid of tiles.
+class ChannelListSkeleton extends StatelessWidget {
+  const ChannelListSkeleton({super.key, this.itemCount = 10, this.padding});
+
+  final int itemCount;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ListView.separated(
+      padding: padding ?? EdgeInsets.zero,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: itemCount,
+      separatorBuilder: (_, _) =>
+          Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
+      itemBuilder: (_, _) => const Padding(
+        padding: EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
+        child: Row(
+          children: [
+            SkeletonBox(width: 28, height: 14, radius: Radii.xs),
+            SizedBox(width: Space.md),
+            SkeletonBox(width: 40, height: 40, radius: Radii.sm),
+            SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBox(width: 140, height: 14, radius: Radii.xs),
+                  SizedBox(height: 6),
+                  SkeletonBox(width: 80, height: 11, radius: Radii.xs),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ChannelGridSkeleton extends StatelessWidget {
   const ChannelGridSkeleton({
     super.key,
@@ -95,33 +111,35 @@ class ChannelGridSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Shimmer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (titleWidth != null) ...[
-            Padding(
-              padding: padding ?? EdgeInsets.zero,
-              child: SkeletonBox(width: titleWidth!, height: 30),
-            ),
-            const SizedBox(height: Space.lg),
-          ],
-          Expanded(
-            child: GridView.builder(
-              padding: padding ?? EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: crossAxisCount,
-                crossAxisSpacing: Space.md,
-                mainAxisSpacing: Space.md,
-                childAspectRatio: 4 / 3,
-              ),
-              itemCount: itemCount,
-              itemBuilder: (_, _) => const ChannelTileSkeleton(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (titleWidth != null) ...[
+          Padding(
+            padding: padding ?? EdgeInsets.zero,
+            child: SkeletonBox(
+              width: titleWidth!,
+              height: 24,
+              radius: Radii.xs,
             ),
           ),
+          const SizedBox(height: Space.md),
         ],
-      ),
+        Expanded(
+          child: GridView.builder(
+            padding: padding ?? EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: Space.sm,
+              mainAxisSpacing: Space.sm,
+              childAspectRatio: 4 / 3,
+            ),
+            itemCount: itemCount,
+            itemBuilder: (_, _) => const SkeletonBox(radius: Radii.md),
+          ),
+        ),
+      ],
     );
   }
 }

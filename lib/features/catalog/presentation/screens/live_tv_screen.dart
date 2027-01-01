@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../application/catalog_providers.dart';
-import '../../../../core/theme/app_animator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
@@ -12,12 +10,14 @@ import '../../../../core/widgets/category_strip.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../../../core/widgets/page_header.dart';
 import '../../../../core/widgets/skeleton.dart';
-import '../../../ads/presentation/ad_banner.dart';
-import '../../data/catalog_builder.dart';
+import '../../../ads/presentation/inline_native_ad.dart';
+import '../../../settings/application/settings_controller.dart';
+import '../../../settings/domain/app_settings.dart';
+import '../../application/catalog_providers.dart';
 import '../../domain/entities/catalog.dart';
 import '../../domain/entities/category.dart';
 import '../widgets/channel_grid.dart';
-import '../../../../core/routes/app_routes.dart';
+import '../widgets/channel_list.dart';
 
 class LiveTvScreen extends ConsumerWidget {
   const LiveTvScreen({super.key});
@@ -25,20 +25,18 @@ class LiveTvScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalogState = ref.watch(catalogProvider);
+    final layout = AppLayout.of(context);
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: catalogState.when(
-          loading: () => Builder(
-            builder: (context) {
-              final layout = AppLayout.of(context);
-              return ChannelGridSkeleton(
-                titleWidth: 150,
-                crossAxisCount: layout.isWide ? 4 : 2,
-                padding: EdgeInsets.all(layout.gutter),
-              );
-            },
-          ),
+          loading: () => layout.isWide
+              ? ChannelGridSkeleton(
+                  titleWidth: 140,
+                  crossAxisCount: 4,
+                  padding: EdgeInsets.all(layout.gutter),
+                )
+              : const ChannelListSkeleton(),
           error: (error, _) => ErrorState(
             title: 'Live TV is unavailable',
             message: '$error',
@@ -58,11 +56,19 @@ class _LiveContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
     final layout = AppLayout.of(context);
     final selected = ref.watch(liveCategoryFilterProvider);
-    final categories = categoriesFor(catalog);
-    // A refresh can remove the selected category; fall back to All without a
-    // build-time state mutation.
+    final viewMode = ref.watch(
+      settingsProvider.select((settings) => settings.liveViewMode),
+    );
+    final useGrid = switch (viewMode) {
+      LiveViewMode.grid => true,
+      LiveViewMode.list => false,
+      LiveViewMode.auto => true,
+    };
+
+    final categories = ref.watch(catalogCategoriesProvider);
     final validSelected =
         selected != null && categories.any((c) => c.id == selected)
         ? selected
@@ -71,33 +77,54 @@ class _LiveContent extends ConsumerWidget {
     final category = validSelected == null
         ? null
         : catalog.categoryById(validSelected);
+    final label = category?.name ?? 'Live TV';
+    const emptyState = EmptyState(
+      icon: Icons.live_tv_rounded,
+      title: 'No channels here',
+      message: 'This category has no live channels right now.',
+    );
 
-    final grid = ChannelGrid(
-      channels: channels,
-      catalog: catalog,
-      label: category?.name ?? 'Live TV',
-      autofocusFirst: layout.isTelevisionFriendly,
-      padding: EdgeInsets.only(
-        left: layout.isWide ? 0 : layout.gutter,
-        right: layout.gutter,
-        top: Space.sm,
-        bottom: Space.huge,
-      ),
-      emptyState: const EmptyState(
-        icon: Icons.live_tv_rounded,
-        title: 'Nothing here yet',
-        message: 'This category has no live channels right now.',
+    final inlineAd = InlineNativeAd(
+      placement: 'live_inline',
+      padding: EdgeInsets.symmetric(
+        horizontal: useGrid ? 0 : layout.gutter,
+        vertical: Space.md,
       ),
     );
 
-    // Phones and tablets pull down to refetch the playlist, matching Home.
-    final scrollableGrid = layout.isTelevisionFriendly
-        ? grid
+    final directory = useGrid
+        ? ChannelGrid(
+            channels: channels,
+            catalog: catalog,
+            label: label,
+            autofocusFirst: layout.isTelevisionFriendly,
+            inlineAd: inlineAd,
+            inlineAdAfterCount: 12,
+            padding: EdgeInsets.only(
+              left: layout.isWide ? 0 : layout.gutter,
+              right: layout.gutter,
+              top: Space.md,
+              bottom: Space.huge,
+            ),
+            emptyState: emptyState,
+          )
+        : ChannelList(
+            channels: channels,
+            catalog: catalog,
+            label: label,
+            autofocusFirst: layout.isTelevisionFriendly,
+            inlineAd: inlineAd,
+            inlineAdAfterCount: 12,
+            emptyState: emptyState,
+          );
+
+    final scrollableDirectory = layout.isTelevisionFriendly
+        ? directory
         : RefreshIndicator(
-            color: AppPaletteTheme.of(context).primary,
-            backgroundColor: AppColors.surfaceElevated,
+            color: context.accentColor,
+            backgroundColor: colors.surface,
             onRefresh: () => ref.read(catalogProvider.notifier).refresh(),
-            child: grid,
+            child: directory,
           );
 
     return Column(
@@ -107,34 +134,35 @@ class _LiveContent extends ConsumerWidget {
           title: 'Live TV',
           subtitle:
               '${channels.length} channels'
-              '${category != null ? ' in ${category.name}' : ' across ${categories.length} categories'}',
+              '${category != null ? ' in ${category.name}' : ' · ${categories.length} categories'}',
           actions: [
             FocusIconButton(
-              icon: Icons.search_rounded,
-              tooltip: 'Search channels',
-              onPressed: () => context.goSearch(),
+              icon: useGrid ? Icons.view_list_rounded : Icons.grid_view_rounded,
+              tooltip: useGrid ? 'Switch to list view' : 'Switch to grid view',
+              onPressed: () => ref
+                  .read(settingsProvider.notifier)
+                  .setLiveViewMode(
+                    useGrid ? LiveViewMode.list : LiveViewMode.grid,
+                  ),
             ),
           ],
-        ).appFadeIn(),
+        ),
         Expanded(
           child: layout.isWide
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: EdgeInsets.only(left: layout.gutter),
-                      child: _CategoryRail(
-                        catalog: catalog,
-                        categories: categories,
-                        selected: validSelected,
-                        autofocusSelected: channels.isEmpty,
-                        onSelect: (id) => ref
-                            .read(liveCategoryFilterProvider.notifier)
-                            .select(id),
-                      ),
+                    _CategoryRail(
+                      catalog: catalog,
+                      categories: categories,
+                      selected: validSelected,
+                      autofocusSelected: channels.isEmpty,
+                      onSelect: (id) => ref
+                          .read(liveCategoryFilterProvider.notifier)
+                          .select(id),
                     ),
-                    const SizedBox(width: Space.xl),
-                    Expanded(child: scrollableGrid),
+                    const SizedBox(width: Space.lg),
+                    Expanded(child: scrollableDirectory),
                   ],
                 )
               : Column(
@@ -146,11 +174,11 @@ class _LiveContent extends ConsumerWidget {
                           label: 'All',
                           count: catalog.channels.length,
                         ),
-                        for (final category in categories)
+                        for (final cat in categories)
                           CategoryStripItem(
-                            id: category.id,
-                            label: category.name,
-                            count: catalog.byCategory[category.id]?.length ?? 0,
+                            id: cat.id,
+                            label: cat.name,
+                            count: catalog.byCategory[cat.id]?.length ?? 0,
                           ),
                       ],
                       selectedId: validSelected,
@@ -158,12 +186,10 @@ class _LiveContent extends ConsumerWidget {
                           .read(liveCategoryFilterProvider.notifier)
                           .select(id),
                     ),
-                    const SizedBox(height: Space.sm),
-                    Expanded(child: scrollableGrid),
+                    Expanded(child: scrollableDirectory),
                   ],
                 ),
         ),
-        const AdBanner(placement: 'live'),
       ],
     );
   }
@@ -186,49 +212,36 @@ class _CategoryRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 196,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final colors = context.colors;
+    return Container(
+      width: 204,
+      decoration: BoxDecoration(
+        border: Border(right: BorderSide(color: colors.border)),
+      ),
+      child: ListView(
+        addAutomaticKeepAlives: false,
+        padding: const EdgeInsets.fromLTRB(
+          Space.md,
+          Space.sm,
+          Space.md,
+          Space.lg,
+        ),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 10, bottom: Space.sm),
-            child: Text(
-              'Categories',
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: AppColors.textMuted),
-            ),
+          _CategoryRow(
+            label: 'All channels',
+            count: catalog.channels.length,
+            selected: selected == null,
+            autofocus: autofocusSelected && selected == null,
+            onSelect: () => onSelect(null),
           ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: Space.md, right: 4),
-              children: [
-                _CategoryRow(
-                  label: 'All channels',
-                  count: catalog.channels.length,
-                  selected: selected == null,
-                  autofocus: autofocusSelected && selected == null,
-                  onSelect: () => onSelect(null),
-                ),
-                for (final category in categories)
-                  _CategoryRow(
-                    label: category.name,
-                    count: catalog.byCategory[category.id]?.length ?? 0,
-                    selected: selected == category.id,
-                    autofocus: autofocusSelected && selected == category.id,
-                    onSelect: () => onSelect(category.id),
-                  ),
-              ],
+          for (final category in categories)
+            _CategoryRow(
+              label: category.name,
+              count: catalog.byCategory[category.id]?.length ?? 0,
+              selected: selected == category.id,
+              autofocus: autofocusSelected && selected == category.id,
+              onSelect: () => onSelect(category.id),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, Space.sm, 4, Space.lg),
-            child: Text(
-              '${catalog.channels.length} channels  ·  ${categories.length} categories',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.textFaint),
-            ),
-          ),
         ],
       ),
     );
@@ -252,38 +265,28 @@ class _CategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPaletteTheme.of(context);
+    final colors = context.colors;
+    final accent = context.accentColor;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: FocusableCard(
         onSelect: onSelect,
         autofocus: autofocus,
         borderRadius: Radii.sm,
-        scale: 1.01,
         semanticLabel: '$label, $count channels',
-        showIdleBorder: false,
-        child: AnimatedContainer(
-          duration: Motion.fast,
-          curve: Motion.emphasized,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        semanticToggled: selected,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.md,
+            vertical: Space.sm,
+          ),
           decoration: BoxDecoration(
-            color: selected
-                ? palette.primary.withValues(alpha: 0.14)
-                : Colors.transparent,
+            color: selected ? context.accentContainerColor : null,
             borderRadius: BorderRadius.circular(Radii.sm),
           ),
           child: Row(
             children: [
-              AnimatedContainer(
-                duration: Motion.fast,
-                width: 2.5,
-                height: 15,
-                margin: const EdgeInsets.only(right: 9),
-                decoration: BoxDecoration(
-                  color: selected ? palette.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
               Expanded(
                 child: Text(
                   label,
@@ -291,23 +294,21 @@ class _CategoryRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 12.5,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
+                    fontSize: 13.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: selected ? colors.textPrimary : colors.textSecondary,
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: Space.sm),
               Text(
                 '$count',
                 style: TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 10.5,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w500,
                   fontFeatures: const [FontFeature.tabularFigures()],
-                  color: selected ? palette.primaryBright : AppColors.textFaint,
+                  color: selected ? accent : colors.textMuted,
                 ),
               ),
             ],

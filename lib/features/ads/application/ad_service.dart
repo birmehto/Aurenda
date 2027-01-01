@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-import '../../../core/logging/app_logger.dart';
 import '../domain/ad_config.dart';
 
 /// Owns Google Mobile Ads initialization, UMP consent and interstitial
@@ -15,8 +14,6 @@ class AdService {
     this.policy = const AdImpressionPolicy(),
     DateTime Function()? clock,
   }) : _now = clock ?? DateTime.now;
-
-  static const _logger = AppLogger('ads');
 
   final AdConfig config;
   final AdImpressionPolicy policy;
@@ -39,9 +36,12 @@ class AdService {
 
   bool get isReady => ready.value;
   String get bannerUnitId => config.bannerUnitId(defaultTargetPlatform);
+  String get nativeUnitId => config.nativeUnitId(defaultTargetPlatform);
   String get interstitialUnitId =>
       config.interstitialUnitId(defaultTargetPlatform);
   bool get usesTestUnits => config.usesTestUnits(defaultTargetPlatform);
+  bool get bannerEnabled => config.enabled && config.bannerEnabled;
+  bool get nativeEnabled => config.enabled && config.nativeEnabled;
 
   Future<void> initialize() {
     final existing = _initFuture;
@@ -56,9 +56,8 @@ class AdService {
     try {
       await _requestConsent();
       await _startSdkIfConsentAllows();
-    } catch (error, stack) {
-      _logger.warn('Google Mobile Ads initialization failed', error: error);
-      _logger.debug('Ad initialization stack', stack);
+    } catch (_) {
+      // Ad SDK failures should never block app startup.
     }
   }
 
@@ -70,20 +69,15 @@ class AdService {
         if (!updated.isCompleted) updated.complete();
       },
       (error) {
-        _logger.debug('Consent info update failed', error.message);
         if (!updated.isCompleted) updated.complete();
       },
     );
     await updated.future.timeout(const Duration(seconds: 8), onTimeout: () {});
 
     try {
-      await ConsentForm.loadAndShowConsentFormIfRequired((error) {
-        if (error != null) {
-          _logger.debug('Consent form error', error.message);
-        }
-      });
-    } catch (error) {
-      _logger.debug('Consent form unavailable', error);
+      await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
+    } catch (_) {
+      // Consent form errors fall back to non-personalized or test behavior.
     }
   }
 
@@ -92,33 +86,27 @@ class AdService {
     var canRequestAds = false;
     try {
       canRequestAds = await ConsentInformation.instance.canRequestAds();
-    } catch (error) {
-      _logger.debug('Consent check failed', error);
+    } catch (_) {
+      // Platform consent status unavailable; canRequestAds stays false.
     }
     if (!canRequestAds && !usesTestUnits) {
-      _logger.info('Ads paused until consent is granted');
       return;
-    }
-    if (!canRequestAds && usesTestUnits) {
-      _logger.info(
-        'UMP consent unavailable; continuing with Google test units',
-      );
     }
     if (_disposed) return;
     await MobileAds.instance.initialize();
     if (_disposed) return;
     _sdkInitialized = true;
     ready.value = true;
-    _logger.info(
-      'Google Mobile Ads initialized',
-      detail:
-          '${usesTestUnits ? 'test' : 'live'} units · ${defaultTargetPlatform.name}',
-    );
     _preloadInterstitial();
   }
 
   void _scheduleInterstitialRetry() {
-    if (_disposed || !_sdkInitialized || !config.enabled) return;
+    if (_disposed ||
+        !_sdkInitialized ||
+        !config.enabled ||
+        !config.interstitialsEnabled) {
+      return;
+    }
     _interstitialRetryTimer?.cancel();
     _interstitialRetryTimer = Timer(_interstitialRetryDelay, () {
       if (!_disposed) _preloadInterstitial();
@@ -129,6 +117,7 @@ class AdService {
     if (_disposed ||
         !_sdkInitialized ||
         !config.enabled ||
+        !config.interstitialsEnabled ||
         _loadingInterstitial ||
         _interstitial != null) {
       return;
@@ -149,17 +138,14 @@ class AdService {
               return;
             }
             _interstitial = ad;
-            _logger.debug('Interstitial ad loaded');
           },
           onAdFailedToLoad: (error) {
             _loadingInterstitial = false;
-            _logger.debug('Interstitial ad failed to load', error.message);
             _scheduleInterstitialRetry();
           },
         ),
       ).catchError((Object error) {
         _loadingInterstitial = false;
-        _logger.debug('Interstitial ad request failed', error);
         _scheduleInterstitialRetry();
       }),
     );
@@ -170,7 +156,9 @@ class AdService {
   /// ad to be dismissed so navigation happens afterwards. Any failure fails
   /// open to normal playback.
   Future<void> maybeShowInterstitial() async {
-    if (!_sdkInitialized || !config.enabled) return;
+    if (!_sdkInitialized || !config.enabled || !config.interstitialsEnabled) {
+      return;
+    }
     _opensSinceLastInterstitial++;
     final ad = _interstitial;
     if (ad == null) {
@@ -192,9 +180,7 @@ class AdService {
     }
 
     ad.fullScreenContentCallback = FullScreenContentCallback<InterstitialAd>(
-      onAdShowedFullScreenContent: (ad) {
-        _logger.info('Interstitial ad shown');
-      },
+      onAdShowedFullScreenContent: (ad) {},
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
         _interstitial = null;
@@ -202,7 +188,6 @@ class AdService {
         finish();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
-        _logger.debug('Interstitial ad failed to show', error.message);
         ad.dispose();
         _interstitial = null;
         _preloadInterstitial();
@@ -216,7 +201,6 @@ class AdService {
     try {
       await ad.show();
     } catch (error) {
-      _logger.debug('Interstitial ad show threw', error);
       ad.dispose();
       _interstitial = null;
       _preloadInterstitial();
@@ -238,7 +222,6 @@ class AdService {
           .getPrivacyOptionsRequirementStatus();
       return status == PrivacyOptionsRequirementStatus.required;
     } catch (error) {
-      _logger.debug('Privacy options status unavailable', error);
       return false;
     }
   }
@@ -250,16 +233,13 @@ class AdService {
     try {
       if (!await privacyOptionsRequired()) return false;
       await ConsentForm.showPrivacyOptionsForm((error) {
-        if (error != null) {
-          _logger.debug('Privacy options form error', error.message);
-        }
+        if (error != null) {}
       });
       if (!_sdkInitialized) {
         await _startSdkIfConsentAllows();
       }
       return true;
     } catch (error) {
-      _logger.warn('Could not show privacy options form', error: error);
       return false;
     }
   }

@@ -18,14 +18,36 @@ abstract final class AppEnv {
     'ADMOB_ENABLED',
     defaultValue: true,
   );
+
+  /// Non-interruptive defaults: banners and inline native sponsored cards are
+  /// enabled while browsing; full-screen interstitials stay disabled so
+  /// channel tuning and playback are never interrupted.
+  static const bool admobBannerEnabled = bool.fromEnvironment(
+    'ADMOB_BANNER_ENABLED',
+    defaultValue: true,
+  );
+  static const bool admobNativeEnabled = bool.fromEnvironment(
+    'ADMOB_NATIVE_ENABLED',
+    defaultValue: true,
+  );
+  static const bool admobInterstitialsEnabled = bool.fromEnvironment(
+    'ADMOB_INTERSTITIALS_ENABLED',
+    defaultValue: false,
+  );
   static const String admobAndroidBannerId = String.fromEnvironment(
     'ADMOB_ANDROID_BANNER_ID',
+  );
+  static const String admobAndroidNativeId = String.fromEnvironment(
+    'ADMOB_ANDROID_NATIVE_ID',
   );
   static const String admobAndroidInterstitialId = String.fromEnvironment(
     'ADMOB_ANDROID_INTERSTITIAL_ID',
   );
   static const String admobIosBannerId = String.fromEnvironment(
     'ADMOB_IOS_BANNER_ID',
+  );
+  static const String admobIosNativeId = String.fromEnvironment(
+    'ADMOB_IOS_NATIVE_ID',
   );
   static const String admobIosInterstitialId = String.fromEnvironment(
     'ADMOB_IOS_INTERSTITIAL_ID',

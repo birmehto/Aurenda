@@ -1,141 +1,161 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The colour language of Airlit: a deep midnight-obsidian canvas, cool slate
-/// tonal surfaces, and a single crisp electric-azure accent.
-///
-/// Zero muddy browns or clashing cream buttons: functional surfaces stay calm
-/// and monochrome while azure marks active selection, focus, and primary
-/// actions with high WCAG contrast.
+/// Static dark cinema palette tokens (used for system chrome, the always-black
+/// video player, and contrast tests). Adaptive screens should read semantic
+/// colors through [AirlitColors.of] so light and dark modes stay consistent.
 abstract final class AppColors {
-  // Canvas — deep obsidian matching the Airlit mark so coral & artwork pop.
-  static const Color background = Color(0xFF0A090E);
-  static const Color surface = Color(0xFF100F16);
-  static const Color surfaceElevated = Color(0xFF15141D);
-  static const Color surfaceHigh = Color(0xFF1E1D28);
-  static const Color surfaceHighest = Color(0xFF292836);
+  static const Color background = Color(0xFF09090C);
+  static const Color surface = Color(0xFF131318);
+  static const Color surfaceElevated = Color(0xFF1B1B23);
+  static const Color surfaceHigh = Color(0xFF252530);
+  static const Color border = Color(0xFF262632);
+  static const Color borderStrong = Color(0xFF3A3A4A);
 
-  /// The signal: selection, active focus, switches, and progress indicators.
-  static const Color primary = Color(0xFFFE5F41);
-  static const Color primaryBright = Color(0xFFFF8B73);
-  static const Color primaryDeep = Color(0xFF3D1A13);
+  static const Color textPrimary = Color(0xFFF5F5F8);
+  static const Color textSecondary = Color(0xFFBCBCC8);
+  static const Color textMuted = Color(0xFF8F8FA0);
 
-  /// Primary action button fill & label.
-  static const Color paper = Color(0xFFE84B2E);
-  static const Color onPaper = Color(0xFFFFFFFF);
+  static const Color live = Color(0xFFE5484D);
+  static const Color success = Color(0xFF30A46C);
+  static const Color warning = Color(0xFFE5A00D);
+  static const Color danger = Color(0xFFE5484D);
 
-  /// Neutral studio-white plate for channel logos so dark artwork stays crisp
-  /// without picking up the accent button color.
-  static const Color logoPlate = Color(0xFFF3F5F8);
-  static const Color logoPlateDark = Color(0xFF1A2230);
-
-  static const Color accent = primary;
-  static const Color live = Color(0xFFFF4D6A);
-  static const Color warning = Color(0xFFFBBF24);
-  static const Color danger = Color(0xFFFF6B6B);
-  static const Color success = Color(0xFF34D399);
-
-  static const Color ink = Color(0xFF0A090E);
-
-  static const Color textPrimary = Color(0xFFF3F6FB);
-  static const Color textSecondary = Color(0xFFB9C5D6);
-  static const Color textMuted = Color(0xFF8D9BB0);
-  static const Color textFaint = Color(0xFF6F7E93);
-
-  static const Color border = Color(0x1CFFFFFF);
-  static const Color borderStrong = Color(0x36FFFFFF);
-  static const Color scrim = Color(0xE60A090E);
-
-  /// Subtle ambient light used only by the backdrop.
-  static const Color ambientCool = Color(0xFF3B2230);
-  static const Color ambientWarm = Color(0xFFFE5F41);
-
-  /// Unified coral primary button gradient.
-  static const LinearGradient paperGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFFE5F41), Color(0xFFE84B2E)],
-  );
-
-  static const LinearGradient signalGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFFF8B73), Color(0xFFE84B2E)],
-  );
-
-  /// A barely-there top highlight that gives flat cards a crisp edge.
-  static const LinearGradient surfaceGloss = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0x0DFFFFFF), Color(0x00FFFFFF)],
-    stops: [0, 0.55],
-  );
-
-  static const LinearGradient surfaceLift = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF1A1924), Color(0xFF100F16)],
-  );
-
-  /// Primary panel fill: slightly more luminous than the canvas so cards read
-  /// as distinct surfaces without needing heavy borders.
-  static const LinearGradient panelGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF181722), Color(0xFF100F16)],
-  );
-
-  /// Raised panel fill for hero and provider cards.
-  static const LinearGradient panelGradientRaised = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF1F1E2B), Color(0xFF100F16)],
-  );
-
-  static const LinearGradient focusWash = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0x26FE5F41), Color(0x00FE5F41), Color(0x12FE5F41)],
-    stops: [0, 0.55, 1],
-  );
-
-  static const LinearGradient chipIdle = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF22212E), Color(0xFF15141D)],
-  );
-
-  static const LinearGradient railSheen = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0x1FFE5F41), Color(0x003B2230)],
-  );
-
-  /// Functional scrim over artwork so captions stay legible.
-  static const LinearGradient bottomScrim = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0x000A090E), Color(0x000A090E), Color(0xE60A090E)],
-    stops: [0, 0.45, 1],
-  );
-
-  /// Hero scrim: deep obsidian bottom for text readability.
-  static const LinearGradient heroScrim = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xCC0D0C13), Color(0x730A090E), Color(0xF20A090E)],
-    stops: [0, 0.55, 1],
-  );
-
-  /// Palette used to give logo-less channels a stable identity. Each entry is
-  /// a deep base and a legible tint rather than a decorative gradient.
+  /// Stable, refined channel identity palettes (rich dark stage base + crisp
+  /// tint accent) used for spotlight ambient bleed, artwork stages, and
+  /// logo-less monograms.
   static const List<List<Color>> channelPalettes = [
-    [Color(0xFF162447), Color(0xFF7FB0FF)],
-    [Color(0xFF0C2B3A), Color(0xFF5EEAD4)],
-    [Color(0xFF2B1C3D), Color(0xFFC4B5FD)],
-    [Color(0xFF142A3A), Color(0xFF7DD3FC)],
-    [Color(0xFF1E2442), Color(0xFF93C5FD)],
-    [Color(0xFF2E1A2B), Color(0xFFF0ABFC)],
-    [Color(0xFF102A26), Color(0xFF6EE7B7)],
-    [Color(0xFF271F3A), Color(0xFFA5B4FC)],
+    [Color(0xFF16243D), Color(0xFF6FA0EC)],
+    [Color(0xFF122C30), Color(0xFF5DC2B8)],
+    [Color(0xFF291B3D), Color(0xFFA98DE8)],
+    [Color(0xFF142938), Color(0xFF69B9E0)],
+    [Color(0xFF271F3A), Color(0xFF9AA8E5)],
+    [Color(0xFF361928), Color(0xFFE08CB8)],
+    [Color(0xFF142C24), Color(0xFF66C99E)],
+    [Color(0xFF332417), Color(0xFFE2AE70)],
   ];
+}
+
+/// Semantic surface, hairline, text, and status colors provided via [ThemeData]
+/// for both Dark (default) and Light broadcast themes.
+@immutable
+class AirlitColors extends ThemeExtension<AirlitColors> {
+  const AirlitColors({
+    required this.background,
+    required this.surface,
+    required this.surfaceElevated,
+    required this.surfaceHigh,
+    required this.border,
+    required this.borderStrong,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textMuted,
+    required this.live,
+    required this.success,
+    required this.warning,
+    required this.danger,
+  });
+
+  final Color background;
+  final Color surface;
+  final Color surfaceElevated;
+  final Color surfaceHigh;
+  final Color border;
+  final Color borderStrong;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color textMuted;
+  final Color live;
+  final Color success;
+  final Color warning;
+  final Color danger;
+
+  static const AirlitColors dark = AirlitColors(
+    background: AppColors.background,
+    surface: AppColors.surface,
+    surfaceElevated: AppColors.surfaceElevated,
+    surfaceHigh: AppColors.surfaceHigh,
+    border: AppColors.border,
+    borderStrong: AppColors.borderStrong,
+    textPrimary: AppColors.textPrimary,
+    textSecondary: AppColors.textSecondary,
+    textMuted: AppColors.textMuted,
+    live: AppColors.live,
+    success: AppColors.success,
+    warning: AppColors.warning,
+    danger: AppColors.danger,
+  );
+
+  static const AirlitColors light = AirlitColors(
+    background: Color(0xFFF3F3F7),
+    surface: Color(0xFFFFFFFF),
+    surfaceElevated: Color(0xFFECECF2),
+    surfaceHigh: Color(0xFFE2E2EC),
+    border: Color(0xFFDADAE5),
+    borderStrong: Color(0xFFB8B8CA),
+    textPrimary: Color(0xFF121217),
+    textSecondary: Color(0xFF454552),
+    textMuted: Color(0xFF626272),
+    live: Color(0xFFC93038),
+    success: Color(0xFF1F7A4D),
+    warning: Color(0xFF9A6700),
+    danger: Color(0xFFC93038),
+  );
+
+  static AirlitColors of(BuildContext context) =>
+      Theme.of(context).extension<AirlitColors>() ?? dark;
+
+  @override
+  AirlitColors copyWith({
+    Color? background,
+    Color? surface,
+    Color? surfaceElevated,
+    Color? surfaceHigh,
+    Color? border,
+    Color? borderStrong,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textMuted,
+    Color? live,
+    Color? success,
+    Color? warning,
+    Color? danger,
+  }) => AirlitColors(
+    background: background ?? this.background,
+    surface: surface ?? this.surface,
+    surfaceElevated: surfaceElevated ?? this.surfaceElevated,
+    surfaceHigh: surfaceHigh ?? this.surfaceHigh,
+    border: border ?? this.border,
+    borderStrong: borderStrong ?? this.borderStrong,
+    textPrimary: textPrimary ?? this.textPrimary,
+    textSecondary: textSecondary ?? this.textSecondary,
+    textMuted: textMuted ?? this.textMuted,
+    live: live ?? this.live,
+    success: success ?? this.success,
+    warning: warning ?? this.warning,
+    danger: danger ?? this.danger,
+  );
+
+  @override
+  AirlitColors lerp(ThemeExtension<AirlitColors>? other, double t) {
+    if (other is! AirlitColors) return this;
+    return AirlitColors(
+      background: Color.lerp(background, other.background, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
+      surfaceHigh: Color.lerp(surfaceHigh, other.surfaceHigh, t)!,
+      border: Color.lerp(border, other.border, t)!,
+      borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      textMuted: Color.lerp(textMuted, other.textMuted, t)!,
+      live: Color.lerp(live, other.live, t)!,
+      success: Color.lerp(success, other.success, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+    );
+  }
+}
+
+extension AirlitColorsContextX on BuildContext {
+  AirlitColors get colors => AirlitColors.of(this);
 }

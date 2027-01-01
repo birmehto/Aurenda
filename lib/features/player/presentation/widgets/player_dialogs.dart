@@ -11,6 +11,9 @@ import '../../../../core/widgets/focusable_card.dart';
 import '../../application/playback_controller.dart';
 import '../../domain/track_selection.dart';
 
+const _sheetBg = Color(0xFF101117);
+const _dialogBg = Color(0xFF14151E);
+
 Future<void> showChannelGuide(
   BuildContext context,
   PlaybackController controller,
@@ -21,7 +24,7 @@ Future<void> showChannelGuide(
     barrierDismissible: true,
     barrierLabel: 'Channel guide',
     barrierColor: Colors.black.withValues(alpha: 0.62),
-    transitionDuration: AppAnimator.duration(context, AppAnimator.overlay),
+    transitionDuration: AppAnimator.duration(context, Motion.overlay),
     pageBuilder: (context, animation, secondary) => _ChannelGuide(
       controller: controller,
       categoryNameFor: categoryNameFor,
@@ -30,15 +33,15 @@ Future<void> showChannelGuide(
     transitionBuilder: (context, animation, secondary, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: AppAnimator.emphasized,
-        reverseCurve: AppAnimator.exit,
+        curve: Motion.curve,
+        reverseCurve: Motion.exit,
       );
       return SlideTransition(
         position: Tween(
           begin: const Offset(1, 0),
           end: Offset.zero,
         ).animate(curved),
-        child: FadeTransition(opacity: curved, child: child),
+        child: child,
       );
     },
   );
@@ -62,17 +65,15 @@ class _ChannelGuide extends StatefulWidget {
 class _ChannelGuideState extends State<_ChannelGuide> {
   final _scroll = ScrollController();
   final _selectedNode = FocusNode(debugLabel: 'guide-selected');
-  double _rowHeight = 56;
+  double _rowHeight = 64;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scaler = MediaQuery.textScalerOf(context);
-    // Fixed row height keeps the list cheap and lets us jump straight to the
-    // playing channel even in very long queues.
     _rowHeight = math.max(
-      56.0,
-      18 + scaler.scale(13) * 1.35 + scaler.scale(11) * 1.35,
+      64.0,
+      20 + scaler.scale(14) * 1.25 + scaler.scale(11.5) * 1.25,
     );
   }
 
@@ -107,15 +108,19 @@ class _ChannelGuideState extends State<_ChannelGuide> {
 
   @override
   Widget build(BuildContext context) {
-    final width = math.min(420.0, MediaQuery.sizeOf(context).width * 0.9);
+    final width = math.min(410.0, MediaQuery.sizeOf(context).width * 0.88);
     final queue = widget.controller.queue;
     final initial = queue.isEmpty
         ? 0
         : widget.initialIndex.clamp(0, queue.length - 1);
+    final accent = context.palette.darkAccent;
+
     return Align(
       alignment: Alignment.centerRight,
       child: Material(
-        color: AppColors.surface,
+        color: _sheetBg,
+        elevation: 16,
+        shadowColor: Colors.black,
         child: SizedBox(
           width: width,
           height: double.infinity,
@@ -127,7 +132,7 @@ class _ChannelGuideState extends State<_ChannelGuide> {
                     Space.xl,
                     Space.lg,
                     Space.sm,
-                    Space.sm,
+                    Space.md,
                   ),
                   child: Row(
                     children: [
@@ -135,131 +140,173 @@ class _ChannelGuideState extends State<_ChannelGuide> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            const Text(
                               'Channel guide',
-                              style: Theme.of(context).textTheme.headlineSmall,
+                              style: TextStyle(
+                                fontFamily: 'Sora',
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.2,
+                                color: AppColors.textPrimary,
+                              ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 2),
                             Text(
-                              '${queue.length} channels in this list',
-                              style: Theme.of(context).textTheme.bodySmall,
+                              '${queue.length} live channels',
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                                color: AppColors.textMuted,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      FocusIconButton(
-                        icon: Icons.close_rounded,
+                      IconButton(
                         tooltip: 'Close guide',
                         autofocus: queue.isEmpty,
                         onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.border),
                 Expanded(
                   child: queue.isEmpty
-                      ? Center(
+                      ? const Center(
                           child: Text(
                             'No channels in this list',
-                            style: Theme.of(context).textTheme.bodyMedium,
+                            style: TextStyle(color: AppColors.textMuted),
                           ),
                         )
                       : ListView.builder(
                           controller: _scroll,
-                          itemExtent: _rowHeight,
+                          addAutomaticKeepAlives: false,
                           padding: const EdgeInsets.symmetric(
                             horizontal: Space.sm,
-                            vertical: Space.sm,
+                            vertical: Space.xs,
                           ),
+                          itemExtent: _rowHeight,
                           itemCount: queue.length,
                           itemBuilder: (context, index) {
                             final channel = queue[index];
                             final selected = index == initial;
-                            return FocusableCard(
-                              onSelect: () {
-                                Navigator.of(context).pop();
-                                widget.controller.playAt(index);
-                              },
-                              autofocus: selected,
-                              focusNode: selected ? _selectedNode : null,
-                              borderRadius: Radii.sm,
-                              scale: 1.0,
-                              semanticLabel: selected
-                                  ? '${channel.name}, playing'
-                                  : channel.name,
-                              child: Container(
+                            return RepaintBoundary(
+                              child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 9,
+                                  vertical: 2,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? AppColors.surfaceHigh
-                                      : null,
-                                  borderRadius: BorderRadius.circular(Radii.sm),
-                                ),
-                                child: Row(
-                                  children: [
-                                    ChannelLogo(
-                                      name: channel.name,
-                                      logoUrl: channel.logoUrl,
-                                      size: 38,
-                                      showPlate: channel.hasLogo,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            channel.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontFamily: 'Inter',
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: selected
-                                                  ? AppPaletteTheme.of(context)
-                                                        .primaryBright
-                                                  : AppColors.textPrimary,
-                                            ),
-                                          ),
-                                          Text(
-                                            widget.categoryNameFor(index),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelSmall,
-                                          ),
-                                        ],
+                                child: FocusableCard(
+                                  onSelect: () {
+                                    Navigator.of(context).pop();
+                                    widget.controller.playAt(index);
+                                  },
+                                  autofocus: selected,
+                                  focusNode: selected ? _selectedNode : null,
+                                  borderRadius: Radii.md,
+                                  focusBorderColor: accent,
+                                  semanticLabel: selected
+                                      ? '${channel.name}, playing'
+                                      : channel.name,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? accent.withValues(alpha: 0.14)
+                                          : null,
+                                      borderRadius: BorderRadius.circular(
+                                        Radii.md,
                                       ),
                                     ),
-                                    if (channel.number != null)
-                                      Text(
-                                        '${channel.number}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall
-                                            ?.copyWith(
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
-                                              ],
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 3,
+                                          height: selected ? 28 : 0,
+                                          decoration: BoxDecoration(
+                                            color: selected
+                                                ? accent
+                                                : Colors.transparent,
+                                            borderRadius:
+                                                const BorderRadius.only(
+                                                  topRight: Radius.circular(3),
+                                                  bottomRight: Radius.circular(
+                                                    3,
+                                                  ),
+                                                ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: Space.sm + 2),
+                                        ChannelLogo(
+                                          name: channel.name,
+                                          logoUrl: channel.logoUrl,
+                                          width: 56,
+                                          height: 36,
+                                          borderRadius: Radii.xs,
+                                          showPlate: channel.hasLogo,
+                                          onDarkSurface: true,
+                                          imagePaddingFactor: 0.14,
+                                        ),
+                                        const SizedBox(width: Space.md),
+                                        Expanded(
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                channel.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontFamily: 'Inter',
+                                                  fontSize: 14,
+                                                  fontWeight: selected
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w500,
+                                                  color: selected
+                                                      ? AppColors.textPrimary
+                                                      : AppColors.textSecondary,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 1),
+                                              Text(
+                                                [
+                                                  if (channel.number != null)
+                                                    '${channel.number}',
+                                                  widget.categoryNameFor(index),
+                                                ].join(' · '),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontFamily: 'Inter',
+                                                  fontSize: 11.5,
+                                                  fontFeatures: [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                  color: AppColors.textMuted,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (selected)
+                                          const Padding(
+                                            padding: EdgeInsets.only(
+                                              right: Space.md,
                                             ),
-                                      ),
-                                    if (selected) ...[
-                                      const SizedBox(width: 8),
-                                      const Icon(
-                                        Icons.graphic_eq_rounded,
-                                        size: 16,
-                                        color: AppColors.live,
-                                      ),
-                                    ],
-                                  ],
+                                            child: Icon(
+                                              Icons.graphic_eq_rounded,
+                                              size: 18,
+                                              color: AppColors.live,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             );
@@ -288,35 +335,53 @@ Future<void> showSpeedSelection(
       );
       final focusIndex = matched >= 0 ? matched : 0;
       return Dialog(
+        backgroundColor: _dialogBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+        ),
         insetPadding: const EdgeInsets.all(Space.xl),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
+          constraints: const BoxConstraints(maxWidth: 320),
           child: Padding(
-            padding: const EdgeInsets.all(Space.xl),
+            padding: const EdgeInsets.all(Space.sm),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Playback speed',
-                        style: Theme.of(context).textTheme.headlineSmall,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.md,
+                    Space.xs,
+                    0,
+                    Space.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Playback speed',
+                          style: TextStyle(
+                            fontFamily: 'Sora',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
                       ),
-                    ),
-                    FocusIconButton(
-                      icon: Icons.close_rounded,
-                      tooltip: 'Close',
-                      size: 38,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: Space.md),
                 for (var i = 0; i < rates.length; i++)
                   _TrackRow(
-                    label: rates[i] == 1.0 ? '1×  (Normal)' : '${rates[i]}×',
+                    label: rates[i] == 1.0 ? '1× (Normal)' : '${rates[i]}×',
                     selected: (controller.playbackRate - rates[i]).abs() < 0.01,
                     autofocus: i == focusIndex,
                     onSelect: () {
@@ -340,35 +405,51 @@ Future<void> showTrackSelection(
   return showDialog<void>(
     context: context,
     builder: (context) => Dialog(
+      backgroundColor: _dialogBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.lg),
+      ),
       insetPadding: const EdgeInsets.all(Space.xl),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 560),
+        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
         child: Padding(
-          padding: const EdgeInsets.all(Space.xl),
+          padding: const EdgeInsets.all(Space.sm),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Audio & subtitles',
-                      style: Theme.of(context).textTheme.headlineSmall,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.md,
+                  Space.xs,
+                  0,
+                  Space.xs,
+                ),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Audio & subtitles',
+                        style: TextStyle(
+                          fontFamily: 'Sora',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
                     ),
-                  ),
-                  FocusIconButton(
-                    icon: Icons.close_rounded,
-                    tooltip: 'Close',
-                    size: 38,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: Space.md),
               Flexible(
-                // Rebuild while the dialog is open so tracks that enumerate
-                // just after playback starts appear without reopening it.
                 child: ListenableBuilder(
                   listenable: controller,
                   builder: (context, _) {
@@ -401,6 +482,10 @@ Future<void> showTrackSelection(
                                     ? selectedSubtitleIndex
                                     : 0));
                     return SingleChildScrollView(
+                      padding: const EdgeInsets.only(
+                        top: Space.xs,
+                        bottom: Space.xs,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -427,7 +512,7 @@ Future<void> showTrackSelection(
                                   Navigator.of(context).pop();
                                 },
                               ),
-                          const SizedBox(height: Space.lg),
+                          const SizedBox(height: Space.md),
                           const _SectionLabel('Subtitles'),
                           _TrackRow(
                             label: 'Off',
@@ -440,8 +525,7 @@ Future<void> showTrackSelection(
                           ),
                           if (subtitleTracks.isEmpty)
                             const _TrackNote(
-                              'No embedded subtitle tracks in this stream. '
-                              'Burn-in captions still show.',
+                              'No embedded subtitle tracks in this stream.',
                             )
                           else
                             for (var i = 0; i < subtitleTracks.length; i++)
@@ -477,16 +561,23 @@ Future<void> showTrackSelection(
 
 class _TrackNote extends StatelessWidget {
   const _TrackNote(this.message);
-
   final String message;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.sm),
-      child: Text(message, style: Theme.of(context).textTheme.bodySmall),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: Space.md,
+      vertical: Space.sm,
+    ),
+    child: Text(
+      message,
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        color: AppColors.textMuted,
+      ),
+    ),
+  );
 }
 
 class _SectionLabel extends StatelessWidget {
@@ -494,12 +585,19 @@ class _SectionLabel extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.sm),
-      child: Text(label, style: Theme.of(context).textTheme.labelSmall),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Space.md, Space.xs, Space.md, Space.xs),
+    child: Text(
+      label.toUpperCase(),
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.7,
+        color: AppColors.textMuted,
+      ),
+    ),
+  );
 }
 
 class _TrackRow extends StatelessWidget {
@@ -517,23 +615,23 @@ class _TrackRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.palette.darkAccent;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(vertical: 1),
       child: FocusableCard(
         onSelect: onSelect,
         autofocus: autofocus,
-        borderRadius: Radii.sm,
-        scale: 1.0,
+        borderRadius: Radii.md,
+        focusBorderColor: accent,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          constraints: const BoxConstraints(minHeight: 46),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.md,
+            vertical: Space.sm,
+          ),
           decoration: BoxDecoration(
-            color: selected ? AppColors.surfaceHigh : Colors.transparent,
-            borderRadius: BorderRadius.circular(Radii.sm),
-            border: Border.all(
-              color: selected
-                  ? AppPaletteTheme.of(context).primary
-                  : Colors.transparent,
-            ),
+            color: selected ? accent.withValues(alpha: 0.14) : null,
+            borderRadius: BorderRadius.circular(Radii.md),
           ),
           child: Row(
             children: [
@@ -542,20 +640,13 @@ class _TrackRow extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: selected
-                        ? AppPaletteTheme.of(context).primaryBright
-                        : AppColors.textPrimary,
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: selected ? accent : AppColors.textPrimary,
                   ),
                 ),
               ),
-              if (selected)
-                Icon(
-                  Icons.check_rounded,
-                  size: 17,
-                  color: AppPaletteTheme.of(context).primaryBright,
-                ),
+              if (selected) Icon(Icons.check_rounded, size: 18, color: accent),
             ],
           ),
         ),

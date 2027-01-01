@@ -4,13 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 
-/// The single focus primitive used across Airlit.
+/// Shared interactive surface supporting touch, mouse hover, keyboard
+/// Enter/Space, and Android TV D-pad activation.
 ///
-/// It renders a visible amber tally ring, nudges the surface slightly, scrolls
-/// itself into view, and activates on touch, Enter/Space and the Android TV
-/// D-pad centre key.
+/// Uses flat tonal hover/press feedback and renders a crisp 2px accent border
+/// only in traditional keyboard/D-pad focus mode — no scale bounce or glow.
 class FocusableCard extends StatefulWidget {
   const FocusableCard({
     super.key,
@@ -19,14 +20,14 @@ class FocusableCard extends StatefulWidget {
     this.onFocusChange,
     this.borderRadius = Radii.md,
     this.autofocus = false,
-    this.scale = 1.012,
     this.focusNode,
     this.semanticLabel,
     this.semanticToggled,
     this.enabled = true,
     this.focusBorderColor,
-    this.showIdleBorder = true,
+    this.showIdleBorder = false,
     this.showFocusRing = true,
+    this.scale = 1.0,
   });
 
   final Widget child;
@@ -34,22 +35,16 @@ class FocusableCard extends StatefulWidget {
   final ValueChanged<bool>? onFocusChange;
   final double borderRadius;
   final bool autofocus;
-  final double scale;
   final FocusNode? focusNode;
   final String? semanticLabel;
   final bool? semanticToggled;
   final bool enabled;
-
-  /// Border colour when focused. Defaults to the active palette primary.
   final Color? focusBorderColor;
-
-  /// Whether a faint hairline is drawn while unfocused. Disable for items
-  /// inside a navigation bar where the bar itself provides the surface.
   final bool showIdleBorder;
-
-  /// Whether to paint the outer focus border & glow on keyboard/D-pad focus.
-  /// Disable for controls that already render their own selected state.
   final bool showFocusRing;
+
+  /// Retained for API compatibility; kept subtle or unused in flat surfaces.
+  final double scale;
 
   @override
   State<FocusableCard> createState() => _FocusableCardState();
@@ -109,8 +104,8 @@ class _FocusableCardState extends State<FocusableCard> {
         if (position == null) return;
         Scrollable.ensureVisible(
           context,
-          alignment: 0.55,
-          duration: const Duration(milliseconds: 180),
+          alignment: 0.5,
+          duration: Motion.base,
           curve: Motion.curve,
         );
       });
@@ -133,6 +128,7 @@ class _FocusableCardState extends State<FocusableCard> {
 
   void _activate() {
     if (!widget.enabled) return;
+    if (!_node.hasFocus) _node.requestFocus();
     if (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS) {
       HapticFeedback.selectionClick();
@@ -150,13 +146,27 @@ class _FocusableCardState extends State<FocusableCard> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.brightness == Brightness.dark;
     final interactive = widget.enabled && widget.onSelect != null;
     final traditionalFocus =
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     final highlighted =
         widget.showFocusRing && _focused && !_pointerFocus && traditionalFocus;
-    final primaryColor =
-        widget.focusBorderColor ?? Theme.of(context).colorScheme.primary;
+    final accent = widget.focusBorderColor ?? context.accentColor;
+
+    final overlayColor = !interactive
+        ? Colors.transparent
+        : _pressed
+        ? (isDark
+              ? Colors.white.withValues(alpha: 0.09)
+              : Colors.black.withValues(alpha: 0.07))
+        : _hovered && !highlighted
+        ? (isDark
+              ? Colors.white.withValues(alpha: 0.045)
+              : Colors.black.withValues(alpha: 0.035))
+        : Colors.transparent;
+
     return Semantics(
       button: interactive,
       toggled: widget.semanticToggled,
@@ -180,99 +190,31 @@ class _FocusableCardState extends State<FocusableCard> {
                 _pressed = true;
                 _pointerFocus = true;
               });
-              // Keep keyboard/D-pad focus in sync with the last touched card
-              // so a hybrid pointer + keyboard session continues from here.
-              if (!_node.hasFocus) _node.requestFocus();
             },
             onTapUp: (_) => setState(() => _pressed = false),
             onTapCancel: () => setState(() => _pressed = false),
             onTap: _activate,
-            child: AnimatedScale(
-              scale: _pressed ? 0.985 : (highlighted ? widget.scale : 1),
-              duration: _pressed ? Motion.instant : Motion.fast,
-              curve: Motion.emphasized,
-              child: AnimatedContainer(
-                duration: Motion.fast,
-                curve: Motion.emphasized,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(widget.borderRadius),
-                  boxShadow: highlighted
-                      ? [
-                          BoxShadow(
-                            color: primaryColor.withValues(alpha: 0.14),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : const [],
-                ),
-                child: Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(widget.borderRadius),
-                      child: widget.child,
-                    ),
-                    // Crisp, flat tonal hover tint (no blurry glow halo).
-                    if (interactive)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: AnimatedContainer(
-                            duration: Motion.instant,
-                            curve: Motion.curve,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(
-                                widget.borderRadius,
-                              ),
-                              color: _hovered && !highlighted
-                                  ? Colors.white.withValues(alpha: 0.055)
-                                  : Colors.transparent,
-                            ),
-                          ),
-                        ),
-                      ),
-                    // Soft directional wash only for keyboard / D-pad focus.
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              child: Stack(
+                children: [
+                  widget.child,
+                  if (overlayColor != Colors.transparent)
                     Positioned.fill(
                       child: IgnorePointer(
-                        child: AnimatedOpacity(
-                          duration: Motion.base,
-                          curve: Motion.emphasized,
-                          opacity: highlighted ? 1 : 0,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(
-                                widget.borderRadius,
-                              ),
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  primaryColor.withValues(alpha: 0.14),
-                                  Colors.transparent,
-                                  primaryColor.withValues(alpha: 0.06),
-                                ],
-                                stops: const [0, 0.55, 1],
-                              ),
-                            ),
-                          ),
-                        ),
+                        child: ColoredBox(color: overlayColor),
                       ),
                     ),
+                  if (highlighted || widget.showIdleBorder)
                     Positioned.fill(
                       child: IgnorePointer(
-                        child: AnimatedContainer(
-                          duration: Motion.fast,
+                        child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(
                               widget.borderRadius,
                             ),
                             border: Border.all(
-                              color: highlighted
-                                  ? primaryColor
-                                  : (_hovered && interactive
-                                        ? Colors.white.withValues(alpha: 0.18)
-                                        : (widget.showIdleBorder
-                                              ? AppColors.border
-                                              : Colors.transparent)),
+                              color: highlighted ? accent : colors.border,
                               width: highlighted ? 2 : 1,
                               strokeAlign: BorderSide.strokeAlignInside,
                             ),
@@ -280,8 +222,7 @@ class _FocusableCardState extends State<FocusableCard> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
           ),
@@ -291,8 +232,8 @@ class _FocusableCardState extends State<FocusableCard> {
   }
 }
 
-/// A compact icon button with the same focus behaviour, used in bars and
-/// player overlays.
+/// Compact focusable icon button with a minimum 48dp hit target when used in
+/// standard bars.
 class FocusIconButton extends StatelessWidget {
   const FocusIconButton({
     super.key,
@@ -305,6 +246,8 @@ class FocusIconButton extends StatelessWidget {
     this.focusNode,
     this.circular = false,
     this.iconColor,
+    this.backgroundColor,
+    this.borderColor,
   });
 
   final IconData icon;
@@ -316,10 +259,14 @@ class FocusIconButton extends StatelessWidget {
   final FocusNode? focusNode;
   final bool circular;
   final Color? iconColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final radius = circular ? size / 2 : Radii.md;
+    final hitSize = size < 40 ? size : 48.0;
     return Tooltip(
       message: tooltip ?? '',
       child: FocusableCard(
@@ -328,22 +275,27 @@ class FocusIconButton extends StatelessWidget {
         focusNode: focusNode,
         borderRadius: radius,
         semanticLabel: tooltip,
-        scale: 1.04,
-        child: Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: dense
-                ? Colors.transparent
-                : AppColors.surfaceElevated.withValues(alpha: 0.82),
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Icon(
-            icon,
-            size: size * 0.45,
-            color: iconColor ?? AppColors.textPrimary,
+        child: SizedBox(
+          width: hitSize,
+          height: hitSize,
+          child: Center(
+            child: Container(
+              width: size,
+              height: size,
+              alignment: Alignment.center,
+              decoration: dense
+                  ? null
+                  : BoxDecoration(
+                      color: backgroundColor ?? colors.surface,
+                      borderRadius: BorderRadius.circular(radius),
+                      border: Border.all(color: borderColor ?? colors.border),
+                    ),
+              child: Icon(
+                icon,
+                size: size * 0.48,
+                color: iconColor ?? colors.textPrimary,
+              ),
+            ),
           ),
         ),
       ),

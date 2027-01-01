@@ -2,6 +2,14 @@ import 'package:meta/meta.dart';
 
 import '../../../core/theme/app_palette.dart';
 
+enum GridDensity { comfortable, compact }
+
+enum AppThemeMode { dark, light, system }
+
+/// Controls how channel directories render. `auto` uses dense scannable rows
+/// on phones and visual grids on tablets, desktop, and Android TV.
+enum LiveViewMode { auto, list, grid }
+
 @immutable
 class AppSettings {
   const AppSettings({
@@ -11,6 +19,8 @@ class AppSettings {
     this.keepScreenAwake = true,
     this.gridDensity = GridDensity.comfortable,
     this.palette = AppPalette.coral,
+    this.themeMode = AppThemeMode.dark,
+    this.liveViewMode = LiveViewMode.auto,
   });
 
   final bool reduceMotion;
@@ -21,6 +31,8 @@ class AppSettings {
   final bool keepScreenAwake;
   final GridDensity gridDensity;
   final AppPalette palette;
+  final AppThemeMode themeMode;
+  final LiveViewMode liveViewMode;
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
     reduceMotion: json['reduceMotion'] as bool? ?? false,
@@ -31,6 +43,11 @@ class AppSettings {
         GridDensity.values.asNameMap()[json['gridDensity']] ??
         GridDensity.comfortable,
     palette: AppPalette.values.asNameMap()[json['palette']] ?? AppPalette.coral,
+    themeMode:
+        AppThemeMode.values.asNameMap()[json['themeMode']] ?? AppThemeMode.dark,
+    liveViewMode:
+        LiveViewMode.values.asNameMap()[json['liveViewMode']] ??
+        LiveViewMode.auto,
   );
 
   Map<String, dynamic> toJson() => {
@@ -40,6 +57,8 @@ class AppSettings {
     'keepScreenAwake': keepScreenAwake,
     'gridDensity': gridDensity.name,
     'palette': palette.name,
+    'themeMode': themeMode.name,
+    'liveViewMode': liveViewMode.name,
   };
 
   AppSettings copyWith({
@@ -49,6 +68,8 @@ class AppSettings {
     bool? keepScreenAwake,
     GridDensity? gridDensity,
     AppPalette? palette,
+    AppThemeMode? themeMode,
+    LiveViewMode? liveViewMode,
   }) => AppSettings(
     reduceMotion: reduceMotion ?? this.reduceMotion,
     showChannelNumbers: showChannelNumbers ?? this.showChannelNumbers,
@@ -56,7 +77,7 @@ class AppSettings {
     keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
     gridDensity: gridDensity ?? this.gridDensity,
     palette: palette ?? this.palette,
+    themeMode: themeMode ?? this.themeMode,
+    liveViewMode: liveViewMode ?? this.liveViewMode,
   );
 }
-
-enum GridDensity { comfortable, compact }

@@ -5,8 +5,8 @@ import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 import 'focusable_card.dart';
 
-/// Accent theme picker: circular gradient swatches with an optional label row
-/// so the active palette is readable without relying on the swatch alone.
+/// Flat accent theme picker with accessible 48dp touch targets and clear
+/// selected state (outer ring + check mark).
 class ThemePalettePicker extends StatelessWidget {
   const ThemePalettePicker({
     super.key,
@@ -23,69 +23,56 @@ class ThemePalettePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 24.0 : 30.0;
-    return Wrap(
-      spacing: showLabels ? Space.sm : (compact ? 0 : Space.sm),
-      runSpacing: showLabels ? Space.xs : (compact ? 0 : Space.sm),
-      children: [
-        for (final palette in AppPalette.values)
-          Tooltip(
-            message: palette.label,
-            child: FocusableCard(
-              onSelect: () => onSelected(palette),
-              borderRadius: showLabels ? Radii.md : Radii.pill,
-              scale: 1.04,
-              showIdleBorder: false,
-              semanticLabel: palette == selected
-                  ? '${palette.label} theme, selected'
-                  : '${palette.label} theme',
-              semanticToggled: palette == selected,
+    final colors = context.colors;
+    final brightness = context.brightness;
+    final swatchSize = compact ? 22.0 : 28.0;
+
+    final swatches = [
+      for (final palette in AppPalette.values)
+        Tooltip(
+          message: palette.label,
+          child: FocusableCard(
+            onSelect: () => onSelected(palette),
+            borderRadius: showLabels ? Radii.md : Radii.pill,
+            semanticLabel: palette == selected
+                ? '${palette.label} theme, selected'
+                : '${palette.label} theme',
+            semanticToggled: palette == selected,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: showLabels ? 6 : 0,
+                vertical: 4,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Keep a comfortable 44px touch target even when the swatch
-                  // itself is compact.
                   SizedBox(
-                    width: showLabels ? 56 : 44,
-                    height: 44,
+                    width: showLabels ? 48 : (compact ? 36 : 44),
+                    height: 40,
                     child: Center(
-                      child: AnimatedContainer(
-                        duration: Motion.base,
-                        curve: Motion.emphasized,
-                        padding: EdgeInsets.all(compact ? 3 : 4),
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.surface.withValues(alpha: 0.72),
                           border: Border.all(
                             color: palette == selected
-                                ? palette.primaryBright
-                                : AppColors.border,
-                            width: palette == selected ? 1.8 : 1,
+                                ? palette.accentFor(brightness)
+                                : Colors.transparent,
+                            width: 1.8,
                           ),
-                          boxShadow: palette == selected
-                              ? [
-                                  BoxShadow(
-                                    color: palette.primary.withValues(
-                                      alpha: 0.32,
-                                    ),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ]
-                              : null,
                         ),
                         child: Container(
-                          width: size,
-                          height: size,
+                          width: swatchSize,
+                          height: swatchSize,
                           decoration: BoxDecoration(
-                            gradient: palette.buttonGradient,
+                            color: palette.buttonFor(brightness),
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
                           child: palette == selected
                               ? Icon(
                                   Icons.check_rounded,
-                                  size: compact ? 13 : 16,
+                                  size: compact ? 13 : 15,
                                   color: palette.onButton,
                                 )
                               : null,
@@ -94,22 +81,20 @@ class ThemePalettePicker extends StatelessWidget {
                     ),
                   ),
                   if (showLabels) ...[
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 2),
                     Text(
                       palette.label,
                       maxLines: 1,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: palette == selected
                             ? FontWeight.w600
-                            : FontWeight.w500,
-                        letterSpacing: 0.1,
-                        height: 1.2,
+                            : FontWeight.w400,
                         color: palette == selected
-                            ? palette.primaryBright
-                            : AppColors.textMuted,
+                            ? colors.textPrimary
+                            : colors.textMuted,
                       ),
                     ),
                   ],
@@ -117,7 +102,17 @@ class ThemePalettePicker extends StatelessWidget {
               ),
             ),
           ),
-      ],
+        ),
+    ];
+
+    if (compact) {
+      return Row(mainAxisSize: MainAxisSize.min, children: swatches);
+    }
+
+    return Wrap(
+      spacing: showLabels ? Space.sm : 2,
+      runSpacing: showLabels ? Space.sm : 2,
+      children: swatches,
     );
   }
 }

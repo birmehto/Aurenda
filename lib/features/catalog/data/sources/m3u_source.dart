@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show compute;
 
-import '../../../../core/logging/app_logger.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_factory.dart';
 import '../../../player/domain/playback_request.dart';
@@ -16,8 +15,6 @@ import 'm3u_parser.dart';
 class M3uSource implements IptvSource, RefreshableSource {
   M3uSource({required this.credentials, Dio? dio})
     : _dio = dio ?? DioFactory.create();
-
-  static const _logger = AppLogger('m3u');
 
   @override
   final IptvCredentials credentials;
@@ -70,7 +67,6 @@ class M3uSource implements IptvSource, RefreshableSource {
   Future<ParsedPlaylist> _load() {
     final cached = _playlist;
     if (cached != null) {
-      _logger.debug('Using the parsed playlist already in memory');
       return Future.value(cached);
     }
     final active = _inFlight;
@@ -86,7 +82,6 @@ class M3uSource implements IptvSource, RefreshableSource {
   Future<ParsedPlaylist> _fetchPlaylist() async {
     final epoch = _cacheEpoch;
     try {
-      _logger.debug('Fetching M3U playlist', credentials.displayHost);
       final response = await _dio.get<String>(
         credentials.m3uUrl,
         options: Options(responseType: ResponseType.plain),
@@ -108,19 +103,10 @@ class M3uSource implements IptvSource, RefreshableSource {
           ? await compute(parseM3uPlaylist, body)
           : parseM3uPlaylist(body);
       if (epoch == _cacheEpoch) _playlist = parsed;
-      _logger.info(
-        'M3U playlist parsed',
-        detail:
-            '${parsed.channels.length} channels · ${parsed.categories.length} categories',
-      );
       return parsed;
     } on DioException catch (error) {
       if (error.response?.statusCode == 401 ||
           error.response?.statusCode == 403) {
-        _logger.warn(
-          'M3U playlist link was rejected',
-          error: 'status ${error.response?.statusCode}',
-        );
         throw ApiException(
           ApiErrorKind.auth,
           'The playlist link was rejected as unauthorised or expired.',
@@ -128,13 +114,10 @@ class M3uSource implements IptvSource, RefreshableSource {
           cause: error,
         );
       }
-      _logger.warn('M3U playlist request failed', error: error);
       throw ApiException.fromDio(error);
-    } on ApiException catch (error) {
-      _logger.warn('M3U playlist load failed', error: error.message);
+    } on ApiException {
       rethrow;
     } catch (error) {
-      _logger.warn('M3U playlist could not be parsed', error: error);
       throw ApiException(
         ApiErrorKind.parse,
         'The playlist could not be parsed.',

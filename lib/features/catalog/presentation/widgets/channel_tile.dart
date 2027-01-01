@@ -1,19 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/channel_identity.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/widgets/focusable_card.dart';
 import '../../domain/entities/channel.dart';
 
-/// Clean broadcast monitor card used across home rails, grids, and search.
+/// Artwork-first 16:9 borderless broadcast tile modeled after flagship TV apps
+/// (Apple TV / Plex / YouTube TV).
 ///
-/// The channel logo stays centered on a neutral studio plate, live status and
-/// channel number sit quietly in the top corners, and the title remains legible
-/// in every state (never hidden on focus).
-class ChannelTile extends StatefulWidget {
+/// The channel mark sits centered on a rich tonal stage with zero wireframe
+/// borders; title and channel metadata rest cleanly underneath.
+class ChannelTile extends StatelessWidget {
   const ChannelTile({
     super.key,
     required this.channel,
@@ -35,262 +34,142 @@ class ChannelTile extends StatefulWidget {
   final FocusNode? focusNode;
   final VoidCallback? onLongPress;
 
-  @override
-  State<ChannelTile> createState() => _ChannelTileState();
-}
+  Widget _buildBody(
+    BuildContext context,
+    AirlitColors colors,
+    bool isDark,
+    Color stageTint,
+    double tileWidth,
+  ) {
+    final number = channel.number;
+    final hasCategory = categoryName != null && categoryName!.isNotEmpty;
+    final stageHeight = tileWidth * 9 / 16;
+    final showLongNumber = tileWidth >= 150;
+    final numberText = number == null
+        ? null
+        : (showLongNumber ? 'CH $number' : '$number');
 
-class _ChannelTileState extends State<ChannelTile> {
-  bool _focused = false;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ChannelLogo(
+          name: channel.name,
+          logoUrl: channel.logoUrl,
+          width: tileWidth,
+          height: stageHeight,
+          borderRadius: Radii.md,
+          showPlate: channel.hasLogo,
+          stageTint: stageTint,
+          imagePaddingFactor: 0.16,
+        ),
+        const SizedBox(height: Space.sm),
+        Text(
+          channel.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: colors.textPrimary,
+            height: 1.25,
+          ),
+        ),
+        if (showNumber && numberText != null || hasCategory) ...[
+          const SizedBox(height: 1),
+          Row(
+            children: [
+              if (showNumber && numberText != null) ...[
+                Text(
+                  numberText,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: colors.textMuted,
+                    height: 1.2,
+                  ),
+                ),
+                if (hasCategory)
+                  Text(
+                    ' · ',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: colors.textMuted,
+                      height: 1.2,
+                    ),
+                  ),
+              ],
+              if (hasCategory)
+                Flexible(
+                  child: Text(
+                    categoryName!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w400,
+                      color: colors.textMuted,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final channel = widget.channel;
-    final palette = AppPaletteTheme.of(context);
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final identity = ChannelIdentity.palette(channel.name);
-    final scaler = MediaQuery.textScalerOf(context);
+    final stageTint = isDark
+        ? Color.lerp(colors.surfaceElevated, identity[0], 0.55)!
+        : Color.lerp(const Color(0xFFFFFFFF), identity[1], 0.14)!;
+    final number = channel.number;
+    final hasCategory = categoryName != null && categoryName!.isNotEmpty;
 
-    final tile = LayoutBuilder(
-      builder: (context, constraints) {
-        final tileWidth = constraints.maxWidth;
-        final logoRatio = tileWidth >= 240
-            ? 0.44
-            : (tileWidth >= 190 ? 0.42 : 0.40);
-        final logoSize = (tileWidth * logoRatio).clamp(36.0, 108.0);
-        // At very large text scales the caption keeps every spare pixel for
-        // the channel title and drops the secondary category line.
-        final showMeta = tileWidth >= 132 && scaler.scale(10.5) <= 16;
-        final showLongNumber = tileWidth >= 150;
-        final number = channel.number;
-
-        return AspectRatio(
-          aspectRatio: 4 / 3,
-          child: AnimatedContainer(
-            duration: Motion.fast,
-            curve: Motion.emphasized,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(
-                    AppColors.surfaceElevated,
-                    identity[0],
-                    _focused ? 0.58 : 0.40,
-                  )!,
-                  Color.lerp(
-                    AppColors.surface,
-                    identity[0],
-                    _focused ? 0.30 : 0.18,
-                  )!,
-                  AppColors.surfaceElevated,
-                ],
-                stops: const [0, 0.58, 1],
-              ),
-              borderRadius: BorderRadius.circular(Radii.lg),
+    final explicitWidth = width;
+    final tile = explicitWidth != null
+        ? _buildBody(context, colors, isDark, stageTint, explicitWidth)
+        : LayoutBuilder(
+            builder: (context, constraints) => _buildBody(
+              context,
+              colors,
+              isDark,
+              stageTint,
+              constraints.maxWidth.isFinite ? constraints.maxWidth : 180,
             ),
-            child: Stack(
-              fit: StackFit.expand,
-              clipBehavior: Clip.hardEdge,
-              children: [
-                // Broadcast glow behind the identity tile.
-                Positioned(
-                  top: -tileWidth * 0.28,
-                  right: -tileWidth * 0.18,
-                  width: tileWidth * 0.86,
-                  height: tileWidth * 0.86,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            identity[1].withValues(
-                              alpha: _focused ? 0.26 : 0.17,
-                            ),
-                            Colors.transparent,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                // Channel identity artwork, lifted clear of the caption.
-                Positioned.fill(
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: showMeta ? 30 : 18),
-                    child: Align(
-                      alignment: const Alignment(0, -0.12),
-                      child: AnimatedScale(
-                        scale: _focused ? 1.06 : 1,
-                        duration: Motion.fast,
-                        curve: Motion.emphasized,
-                        child: ChannelLogo(
-                          name: channel.name,
-                          logoUrl: channel.logoUrl,
-                          size: logoSize,
-                          showPlate: channel.hasLogo,
-                          lightPlate: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                // Top-left: channel number anchor.
-                if (widget.showNumber && number != null)
-                  Positioned(
-                    top: 8,
-                    left: 9,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.40),
-                        borderRadius: BorderRadius.circular(Radii.pill),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.10),
-                        ),
-                      ),
-                      child: Text(
-                        showLongNumber ? 'CH $number' : '$number',
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.25,
-                          height: 1.1,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                // Top-right: play badge on keyboard/D-pad focus.
-                if (_focused)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        gradient: palette.buttonGradient,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: palette.primary.withValues(alpha: 0.45),
-                            blurRadius: 12,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.play_arrow_rounded,
-                        size: 16,
-                        color: palette.onButton,
-                      ),
-                    ),
-                  ),
-                // Bottom scrim for legible overlaid captions.
-                Positioned.fill(
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: FractionallySizedBox(
-                      heightFactor: 0.64,
-                      widthFactor: 1,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                AppColors.ink.withValues(alpha: 0.72),
-                                AppColors.ink.withValues(alpha: 0.94),
-                              ],
-                              stops: const [0, 0.56, 1],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 12,
-                  right: 10,
-                  bottom: 9,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        channel.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.1,
-                          color: AppColors.textPrimary,
-                          height: 1.22,
-                        ),
-                      ),
-                      if (showMeta &&
-                          widget.categoryName != null &&
-                          widget.categoryName!.isNotEmpty) ...[
-                        const SizedBox(height: 1),
-                        Text(
-                          widget.categoryName!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textSecondary,
-                            height: 1.2,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+          );
 
     final content = GestureDetector(
-      onLongPress: widget.onLongPress,
+      onLongPress: onLongPress,
       child: FocusableCard(
-        onSelect: widget.onSelect,
-        autofocus: widget.autofocus,
-        focusNode: widget.focusNode,
-        borderRadius: Radii.lg,
-        scale: 1.0,
+        onSelect: onSelect,
+        autofocus: autofocus,
+        focusNode: focusNode,
+        borderRadius: Radii.md,
         semanticLabel:
-            '${widget.channel.name}${widget.categoryName == null ? '' : ', ${widget.categoryName}'}',
-        onFocusChange: (focused) {
-          if (_focused != focused) setState(() => _focused = focused);
-        },
+            '${channel.name}${hasCategory ? ', $categoryName' : ''}${number != null ? ', channel $number' : ''}',
         child: tile,
       ),
     );
 
-    if (widget.width != null) {
-      return SizedBox(width: widget.width, child: content);
+    if (explicitWidth != null) {
+      return SizedBox(width: explicitWidth, child: content);
     }
     return content;
   }
 }
 
-/// A placeholder tile that mirrors [ChannelTile]'s proportions.
+/// Placeholder tile matching [ChannelTile]'s 16:9 artwork + caption proportions.
 class ChannelTileSkeleton extends StatelessWidget {
   const ChannelTileSkeleton({super.key, this.width});
 
@@ -298,17 +177,31 @@ class ChannelTileSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tile = AspectRatio(
-      aspectRatio: 4 / 3,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: AppColors.border),
+    final colors = context.colors;
+    final body = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(
+          aspectRatio: 16 / 9,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(Radii.md),
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: Space.sm),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.surfaceElevated,
+            borderRadius: BorderRadius.circular(Radii.xs),
+          ),
+          child: const SizedBox(width: 96, height: 12),
+        ),
+      ],
     );
-    if (width != null) return SizedBox(width: width, child: tile);
-    return tile;
+    if (width != null) return SizedBox(width: width, child: body);
+    return body;
   }
 }

@@ -5,7 +5,6 @@ import 'package:meta/meta.dart';
 import '../../../../core/config/public_playlists.dart';
 import '../../../../core/di/providers.dart';
 import '../../catalog/application/catalog_providers.dart';
-import '../../../../core/logging/app_logger.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/utils/url_utils.dart';
 import '../../catalog/domain/entities/catalog.dart';
@@ -66,8 +65,6 @@ class ConnectFormState {
 /// stay a stateless [ConsumerWidget] and no widget-local flags drift out of
 /// sync with the connection in flight.
 class ConnectFormController extends Notifier<ConnectFormState> {
-  static const _logger = AppLogger('connect');
-
   @override
   ConnectFormState build() {
     final prefs = ref.read(appPreferencesProvider);
@@ -80,13 +77,11 @@ class ConnectFormController extends Notifier<ConnectFormState> {
   void selectMethod(SourceMethod method) {
     if (method == state.method) return;
     state = state.copyWith(method: method, clearError: true);
-    _logger.debug('Source method selected', method.name);
   }
 
   void selectCountry(String country) {
     state = state.copyWith(country: country, clearError: true);
     ref.read(appPreferencesProvider).writeConnectCountry(country);
-    _logger.debug('Region selected', country);
   }
 
   void selectCategory(String? category) {
@@ -122,14 +117,9 @@ class ConnectFormController extends Notifier<ConnectFormState> {
       playlist: playlist,
     );
     if (credentials == null) {
-      _logger.debug('Connection details failed validation');
       return false;
     }
 
-    _logger.info(
-      'Connecting to provider',
-      detail: '${credentials.kind.name} · ${credentials.displayHost}',
-    );
     state = state.copyWith(busy: true, clearError: true);
     final credentialsController = ref.read(credentialsProvider.notifier);
     try {
@@ -140,19 +130,13 @@ class ConnectFormController extends Notifier<ConnectFormState> {
       await credentialsController.connect(credentials);
       if (!ref.mounted) return false;
       state = state.copyWith(busy: false);
-      _logger.info(
-        'Provider connected',
-        detail: '${credentials.kind.name} · ${credentials.displayHost}',
-      );
       return true;
     } on ApiException catch (error) {
-      _logger.warn('Provider connection failed', error: error.message);
       if (ref.mounted) {
         state = state.copyWith(busy: false, error: error.message);
       }
       return false;
     } catch (error) {
-      _logger.error('Unexpected provider connection failure', error);
       if (ref.mounted) {
         state = state.copyWith(
           busy: false,

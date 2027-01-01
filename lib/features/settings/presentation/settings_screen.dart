@@ -5,16 +5,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_info.dart';
 import '../../../core/di/providers.dart';
-import '../../../core/logging/app_log.dart';
-import '../../../core/logging/app_logger.dart';
 import '../../../core/routes/app_routes.dart';
-import '../../../core/theme/app_animator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_layout.dart';
 import '../../../core/widgets/app_button.dart';
-import '../../../core/widgets/brand_mark.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/theme_palette_picker.dart';
 import '../../ads/application/ad_providers.dart';
@@ -23,24 +19,16 @@ import '../../catalog/domain/entities/catalog.dart';
 import '../../favorites/favorites_controller.dart';
 import '../../history/history_controller.dart';
 import '../../search/application/search_history_controller.dart';
-import '../../settings/domain/app_settings.dart';
 import '../application/settings_controller.dart';
+import '../domain/app_settings.dart';
 import 'widgets/settings_widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static const _logger = AppLogger('settings');
-
   Future<void> _refreshCatalog(BuildContext context, WidgetRef ref) async {
-    _logger.info('Manual channel library refresh requested');
     final refreshed = await ref.read(catalogProvider.notifier).refresh();
     if (!context.mounted) return;
-    _logger.info(
-      refreshed
-          ? 'Channel library refresh completed'
-          : 'Channel library refresh failed',
-    );
     _snack(
       context,
       refreshed
@@ -58,7 +46,6 @@ class SettingsScreen extends ConsumerWidget {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    _logger.info('Disconnecting the active provider');
     await ref.read(credentialsProvider.notifier).disconnect();
     if (!context.mounted) return;
     context.openConnect();
@@ -77,22 +64,21 @@ class SettingsScreen extends ConsumerWidget {
       children: [
         SettingsToggle(
           title: 'Prefer HLS streams',
-          subtitle:
-              'Use adaptive HLS when the provider offers both HLS and MPEG-TS.',
+          subtitle: 'Use adaptive HLS when both HLS and MPEG-TS are available.',
           icon: Icons.hd_outlined,
           value: settings.preferHls,
           onChanged: notifier.setPreferHls,
         ),
         SettingsToggle(
-          title: 'Keep the screen awake',
-          subtitle: 'Prevents sleep and screensavers while watching.',
+          title: 'Keep screen awake',
+          subtitle: 'Prevent sleep while watching live TV.',
           icon: Icons.light_mode_outlined,
           value: settings.keepScreenAwake,
           onChanged: notifier.setKeepScreenAwake,
         ),
         SettingsToggle(
           title: 'Show channel numbers',
-          subtitle: 'Display provider channel numbers on channel cards.',
+          subtitle: 'Display provider numbers beside channel names.',
           icon: Icons.tag_rounded,
           value: settings.showChannelNumbers,
           onChanged: notifier.setShowChannelNumbers,
@@ -101,14 +87,35 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _experienceSection(WidgetRef ref, AppSettings settings) {
+  Widget _appearanceSection(WidgetRef ref, AppSettings settings) {
     final notifier = ref.read(settingsProvider.notifier);
     return SettingsSection(
-      title: 'Experience',
+      title: 'Appearance',
       children: [
         SettingsStackedTile(
-          title: 'Accent theme',
-          subtitle: 'Pick the accent used for focus, selection and signals across Airlit.',
+          title: 'Theme mode',
+          subtitle:
+              'Video playback always stays black for comfortable viewing.',
+          icon: Icons.contrast_rounded,
+          child: SettingsChipGroup<AppThemeMode>(
+            values: AppThemeMode.values,
+            selected: settings.themeMode,
+            labelFor: (mode) => switch (mode) {
+              AppThemeMode.dark => 'Dark',
+              AppThemeMode.light => 'Light',
+              AppThemeMode.system => 'System',
+            },
+            iconFor: (mode) => switch (mode) {
+              AppThemeMode.dark => Icons.dark_mode_outlined,
+              AppThemeMode.light => Icons.light_mode_outlined,
+              AppThemeMode.system => Icons.brightness_auto_outlined,
+            },
+            onSelected: notifier.setThemeMode,
+          ),
+        ),
+        SettingsStackedTile(
+          title: 'Accent color',
+          subtitle: 'Used for primary actions, focus outlines, and selection.',
           icon: Icons.palette_outlined,
           child: ThemePalettePicker(
             selected: settings.palette,
@@ -116,16 +123,24 @@ class SettingsScreen extends ConsumerWidget {
             onSelected: notifier.setPalette,
           ),
         ),
-        SettingsToggle(
-          title: 'Reduce motion',
-          subtitle: 'Stops the featured carousel and ambient animations.',
-          icon: Icons.motion_photos_off_outlined,
-          value: settings.reduceMotion,
-          onChanged: notifier.setReduceMotion,
+        SettingsStackedTile(
+          title: 'Channel view',
+          subtitle: 'Auto uses rows on phones and grids on wide screens.',
+          icon: Icons.view_list_rounded,
+          child: SettingsChipGroup<LiveViewMode>(
+            values: LiveViewMode.values,
+            selected: settings.liveViewMode,
+            labelFor: (mode) => switch (mode) {
+              LiveViewMode.auto => 'Auto',
+              LiveViewMode.list => 'List',
+              LiveViewMode.grid => 'Grid',
+            },
+            onSelected: notifier.setLiveViewMode,
+          ),
         ),
         SettingsStackedTile(
           title: 'Grid density',
-          subtitle: 'How many channel cards fit on screen.',
+          subtitle: 'Controls card size when browsing in grid view.',
           icon: Icons.grid_view_rounded,
           child: SettingsChipGroup<GridDensity>(
             values: GridDensity.values,
@@ -137,6 +152,13 @@ class SettingsScreen extends ConsumerWidget {
                 : Icons.apps_rounded,
             onSelected: notifier.setGridDensity,
           ),
+        ),
+        SettingsToggle(
+          title: 'Reduce motion',
+          subtitle: 'Disable view transitions and carousel sliding.',
+          icon: Icons.motion_photos_off_outlined,
+          value: settings.reduceMotion,
+          onChanged: notifier.setReduceMotion,
         ),
       ],
     );
@@ -152,35 +174,32 @@ class SettingsScreen extends ConsumerWidget {
           icon: Icons.history_rounded,
           onTap: () {
             ref.read(historyProvider.notifier).clear();
-            _logger.info('Watch history cleared');
             _snack(context, 'Watch history cleared');
           },
         ),
         SettingsTile(
-          title: 'Clear favourites',
+          title: 'Clear saved channels',
           subtitle: 'Removes every saved channel on this device.',
           icon: Icons.favorite_border_rounded,
           onTap: () async {
             final confirmed = await confirmAction(
               context,
-              title: 'Clear favourites?',
-              message: 'All saved channels will be removed.',
+              title: 'Clear saved channels?',
+              message: 'All saved channels will be removed from this device.',
               confirmLabel: 'Clear',
               destructive: true,
             );
             if (!confirmed || !context.mounted) return;
             ref.read(favoritesProvider.notifier).clear();
-            _logger.info('Favourites cleared');
-            _snack(context, 'Favourites cleared');
+            _snack(context, 'Saved channels cleared');
           },
         ),
         SettingsTile(
           title: 'Clear recent searches',
-          subtitle: 'Removes the chips shown on the search screen.',
+          subtitle: 'Removes recent search suggestions.',
           icon: Icons.search_off_rounded,
           onTap: () {
             ref.read(searchHistoryProvider.notifier).clear();
-            _logger.info('Recent searches cleared');
             _snack(context, 'Recent searches cleared');
           },
         ),
@@ -191,7 +210,6 @@ class SettingsScreen extends ConsumerWidget {
           onTap: () {
             PaintingBinding.instance.imageCache.clear();
             PaintingBinding.instance.imageCache.clearLiveImages();
-            _logger.info('Image cache cleared');
             _snack(context, 'Image cache cleared');
           },
         ),
@@ -200,9 +218,28 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Widget _adsSection(BuildContext context, WidgetRef ref) {
+    final dismissedCount = ref.watch(
+      dismissedBannerPlacementsProvider.select((items) => items.length),
+    );
     return SettingsSection(
       title: 'Ads',
       children: [
+        const SettingsTile(
+          title: 'Non-interruptive ads',
+          subtitle: 'Single theme-matched sponsored cards tucked below content while browsing. No sticky bottom banners, and Saved, Search results, and playback stay ad-free.',
+          icon: Icons.verified_user_outlined,
+        ),
+        if (dismissedCount > 0)
+          SettingsTile(
+            title: 'Restore hidden sponsored cards',
+            subtitle:
+                '$dismissedCount ${dismissedCount == 1 ? 'card' : 'cards'} hidden for this session.',
+            icon: Icons.visibility_outlined,
+            onTap: () {
+              ref.read(dismissedBannerPlacementsProvider.notifier).restoreAll();
+              _snack(context, 'Sponsored cards restored');
+            },
+          ),
         SettingsTile(
           title: 'Ad privacy options',
           subtitle: 'Review your consent choices for Google AdMob ads.',
@@ -224,37 +261,6 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _supportSection(BuildContext context) {
-    return SettingsSection(
-      title: 'Support',
-      children: [
-        ListenableBuilder(
-          listenable: AppLog.instance,
-          builder: (context, _) {
-            final log = AppLog.instance;
-            final count = log.count;
-            final errors = log.countOf(AppLogLevel.error);
-            return SettingsTile(
-              title: 'Diagnostics log',
-              subtitle: count == 0
-                  ? 'App events and errors, useful when reporting a problem.'
-                  : '$count recent ${count == 1 ? 'event' : 'events'}'
-                        '${errors > 0 ? '  •  $errors ${errors == 1 ? 'error' : 'errors'}' : ''}'
-                        '  •  Tap to review or copy',
-              icon: Icons.receipt_long_outlined,
-              tint: errors > 0 ? AppColors.danger : null,
-              trailing: count == 0
-                  ? null
-                  : _LogCountBadge(count: count, hasErrors: errors > 0),
-              showChevron: true,
-              onTap: () => context.openLogs(),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
   Widget _aboutSection(
     BuildContext context, {
     required String versionLabel,
@@ -269,7 +275,7 @@ class SettingsScreen extends ConsumerWidget {
         SettingsTile(
           title: 'Airlit',
           subtitle: 'Version $versionLabel',
-          icon: Icons.play_circle_outline_rounded,
+          icon: Icons.info_outline_rounded,
         ),
         if (providerSite != null)
           SettingsTile(
@@ -286,7 +292,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         SettingsTile(
           title: 'Open source licences',
-          subtitle: 'Packages that make this app possible.',
+          subtitle: 'Third-party packages used by Airlit.',
           icon: Icons.description_outlined,
           onTap: () => showLicensePage(
             context: context,
@@ -334,7 +340,7 @@ class SettingsScreen extends ConsumerWidget {
     };
     final deviceSubtitle =
         '${profile.isTelevision && profile.platform == 'android' ? 'Android TV' : platformName}'
-        '  •  '
+        ' · '
         '${profile.isTelevision
             ? 'ten-foot layout'
             : !profile.isMobile
@@ -351,10 +357,9 @@ class SettingsScreen extends ConsumerWidget {
         '${package?.version ?? AppInfo.version} (${package?.buildNumber ?? AppInfo.buildNumber})';
 
     final playback = _playbackSection(ref, settings);
-    final experience = _experienceSection(ref, settings);
+    final appearance = _appearanceSection(ref, settings);
     final data = _dataSection(context, ref);
     final ads = adsSupported ? _adsSection(context, ref) : null;
-    final support = _supportSection(context);
     final about = _aboutSection(
       context,
       versionLabel: versionLabel,
@@ -369,10 +374,10 @@ class SettingsScreen extends ConsumerWidget {
         bottom: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final twoColumn = constraints.maxWidth >= 1040;
+            final twoColumn = constraints.maxWidth >= 960;
             return Center(
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: twoColumn ? 1200 : 920),
+                constraints: BoxConstraints(maxWidth: twoColumn ? 1120 : 800),
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
                     layout.gutter,
@@ -385,10 +390,9 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       const PageHeader(
                         title: 'Settings',
-                        subtitle: 'Provider, playback and device preferences.',
-                        padding: EdgeInsets.only(bottom: Space.xl),
-                      ).appFadeIn(),
-                      _ProviderCard(
+                        padding: EdgeInsets.only(bottom: Space.lg),
+                      ),
+                      _ProviderPanel(
                         session: session,
                         kindLabel: credentials?.kind.label ?? 'IPTV',
                         host: credentials?.displayHost ?? '',
@@ -400,7 +404,7 @@ class SettingsScreen extends ConsumerWidget {
                         onDisconnect: isDemo
                             ? null
                             : () => _disconnect(context, ref),
-                      ).appFadeSlide(delay: const Duration(milliseconds: 40)),
+                      ),
                       const SizedBox(height: Space.xxl),
                       if (twoColumn)
                         Row(
@@ -409,28 +413,25 @@ class SettingsScreen extends ConsumerWidget {
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [playback, experience],
+                                children: [playback, appearance],
                               ),
                             ),
                             const SizedBox(width: Space.xl),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [data, ?ads, support, about],
+                                children: [data, ?ads, about],
                               ),
                             ),
                           ],
                         )
                       else ...[
                         playback,
-                        experience,
+                        appearance,
                         data,
                         ?ads,
-                        support,
                         about,
                       ],
-                      const SizedBox(height: Space.sm),
-                      const _SettingsFooter(),
                     ],
                   ),
                 ),
@@ -443,80 +444,8 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-class _SettingsFooter extends StatelessWidget {
-  const _SettingsFooter();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const BrandMark(size: 24),
-        const SizedBox(height: 8),
-        Text(
-          AppInfo.tagline,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: AppColors.textFaint),
-        ),
-      ],
-    );
-  }
-}
-
-class _LogCountBadge extends StatelessWidget {
-  const _LogCountBadge({required this.count, required this.hasErrors});
-
-  final int count;
-  final bool hasErrors;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = hasErrors
-        ? AppColors.danger
-        : AppPaletteTheme.of(context).primary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: color.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.5),
-                  blurRadius: 7,
-                  spreadRadius: 1,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            '$count',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProviderCard extends StatelessWidget {
-  const _ProviderCard({
+class _ProviderPanel extends StatelessWidget {
+  const _ProviderPanel({
     required this.session,
     required this.kindLabel,
     required this.host,
@@ -541,8 +470,12 @@ class _ProviderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final palette = AppPaletteTheme.of(context);
+    final colors = context.colors;
     final active = session?.isActive ?? false;
+    final statusColor = isDemo
+        ? context.accentColor
+        : (active ? colors.success : colors.danger);
+    final statusLabel = isDemo ? 'Demo' : (active ? 'Active' : 'Check');
     final expires = session?.expiresAt;
     final expiresLabel = expires == null
         ? '—'
@@ -551,291 +484,162 @@ class _ProviderCard extends StatelessWidget {
         ? '—'
         : '${session!.activeConnections ?? 0} of ${session!.maxConnections ?? '—'}';
     final subtitle = isDemo
-        ? 'Explore the full experience with public test streams.'
+        ? 'Public test streams'
         : host == 'iptv-org.github.io'
-        ? 'Public library  •  iptv-org'
-        : '$kindLabel  •  ${host.isEmpty ? 'No server' : host}';
+        ? 'Public library · iptv-org'
+        : '$kindLabel · ${host.isEmpty ? 'No server' : host}';
+    final hasMeta =
+        !isDemo &&
+        (maskedUser.isNotEmpty ||
+            expires != null ||
+            session?.maxConnections != null);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 480;
-        final refreshButton = AppButton(
-          label: refreshing ? 'Refreshing…' : 'Refresh library',
-          icon: Icons.refresh_rounded,
-          expanded: compact,
-          onPressed: refreshing ? null : onRefresh,
-        );
-        final changeButton = AppButton(
-          label: 'Change connection',
-          icon: Icons.swap_horiz_rounded,
-          primary: false,
-          expanded: compact,
-          onPressed: onChange,
-        );
-        final disconnectButton = onDisconnect == null
+    return Container(
+      padding: const EdgeInsets.all(Space.xl),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        boxShadow: context.brightness == Brightness.dark
             ? null
-            : AppButton(
-                label: 'Disconnect',
-                icon: Icons.logout_rounded,
-                primary: false,
-                destructive: true,
-                expanded: compact,
-                onPressed: onDisconnect,
-              );
-
-        return Container(
-          padding: EdgeInsets.all(compact ? 20 : Space.xl),
-          decoration: BoxDecoration(
-            gradient: AppColors.panelGradientRaised,
-            borderRadius: BorderRadius.circular(Radii.xl),
-            border: Border.all(color: AppColors.borderStrong),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x66000000),
-                blurRadius: 34,
-                offset: Offset(0, 16),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      session?.providerName ??
+                          (isDemo ? 'Demo library' : 'Not connected'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.sm),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 46,
-                    height: 46,
+                    width: 6,
+                    height: 6,
                     decoration: BoxDecoration(
-                      gradient: palette.buttonGradient,
-                      borderRadius: BorderRadius.circular(Radii.md),
-                      boxShadow: [
-                        BoxShadow(
-                          color: palette.button.withValues(alpha: 0.3),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      isDemo ? Icons.science_outlined : Icons.dns_outlined,
-                      color: palette.onButton,
-                      size: 21,
+                      color: statusColor,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                session?.providerName ??
-                                    (isDemo ? 'Demo library' : 'Not connected'),
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontSize: 19,
-                                  height: 1.22,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _ProviderStatusBadge(
-                              isDemo: isDemo,
-                              active: active,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 12.5,
-                            height: 1.42,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
+                  const SizedBox(width: 6),
+                  Text(
+                    statusLabel,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
-              if (!isDemo &&
-                  (maskedUser.isNotEmpty ||
-                      expires != null ||
-                      session?.maxConnections != null)) ...[
-                const SizedBox(height: Space.lg),
-                _ProviderMetaStrip(
-                  account: maskedUser.isEmpty ? '—' : maskedUser,
-                  expires: expiresLabel,
-                  connections: connections,
+            ],
+          ),
+          if (hasMeta) ...[
+            const SizedBox(height: Space.md),
+            Divider(height: 1, color: colors.border),
+            const SizedBox(height: Space.md),
+            Wrap(
+              spacing: Space.xl,
+              runSpacing: Space.sm,
+              children: [
+                _MetaCell(
+                  label: 'ACCOUNT',
+                  value: maskedUser.isEmpty ? '—' : maskedUser,
                 ),
+                _MetaCell(label: 'EXPIRES', value: expiresLabel),
+                _MetaCell(label: 'CONNECTIONS', value: connections),
               ],
-              const SizedBox(height: Space.lg),
-              if (compact)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    refreshButton,
-                    const SizedBox(height: 10),
-                    changeButton,
-                    if (disconnectButton != null) ...[
-                      const SizedBox(height: 10),
-                      disconnectButton,
-                    ],
-                  ],
-                )
-              else
-                Row(
-                  children: [
-                    refreshButton,
-                    const SizedBox(width: 10),
-                    changeButton,
-                    if (disconnectButton != null) ...[
-                      const Spacer(),
-                      disconnectButton,
-                    ],
-                  ],
+            ),
+          ],
+          const SizedBox(height: Space.md),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              AppButton(
+                label: refreshing ? 'Refreshing…' : 'Refresh library',
+                icon: Icons.refresh_rounded,
+                onPressed: refreshing ? null : onRefresh,
+              ),
+              AppButton(
+                label: 'Change connection',
+                primary: false,
+                onPressed: onChange,
+              ),
+              if (onDisconnect != null)
+                TextButton(
+                  onPressed: onDisconnect,
+                  style: TextButton.styleFrom(foregroundColor: colors.danger),
+                  child: const Text('Disconnect'),
                 ),
             ],
           ),
-        );
-      },
-    );
-  }
-}
-
-class _ProviderStatusBadge extends StatelessWidget {
-  const _ProviderStatusBadge({required this.isDemo, required this.active});
-
-  final bool isDemo;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPaletteTheme.of(context);
-    final color = isDemo
-        ? palette.primary
-        : active
-        ? AppColors.success
-        : AppColors.danger;
-    final label = isDemo ? 'Demo' : (active ? 'Active' : 'Check');
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.65),
-                  blurRadius: 8,
-                  spreadRadius: 1,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.2,
-              color: color,
-            ),
-          ),
         ],
       ),
     );
   }
 }
 
-class _ProviderMetaStrip extends StatelessWidget {
-  const _ProviderMetaStrip({
-    required this.account,
-    required this.expires,
-    required this.connections,
-  });
-
-  final String account;
-  final String expires;
-  final String connections;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceHigh.withValues(alpha: 0.42),
-        borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Wrap(
-        spacing: Space.md,
-        runSpacing: Space.md,
-        children: [
-          _ProviderMeta(label: 'Account', value: account),
-          _ProviderMeta(label: 'Expires', value: expires),
-          _ProviderMeta(label: 'Connections', value: connections),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProviderMeta extends StatelessWidget {
-  const _ProviderMeta({required this.label, required this.value});
+class _MetaCell extends StatelessWidget {
+  const _MetaCell({required this.label, required this.value});
 
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          label.toUpperCase(),
-          style: const TextStyle(
+          label,
+          style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 9.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.8,
-            height: 1.2,
-            color: AppColors.textMuted,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.4,
+            color: colors.textMuted,
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 2),
         Text(
           value,
-          maxLines: 2,
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 12.5,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
-            height: 1.25,
-            color: AppColors.textPrimary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: colors.textPrimary,
           ),
         ),
       ],
