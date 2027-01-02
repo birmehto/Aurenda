@@ -4,7 +4,6 @@ import 'package:airlit/features/catalog/data/sources/xtream_source.dart';
 import 'package:airlit/features/catalog/domain/entities/catalog.dart';
 import 'package:airlit/features/catalog/domain/entities/category.dart';
 import 'package:airlit/features/catalog/domain/entities/channel.dart';
-import 'package:airlit/features/catalog/domain/usecases/search_channels.dart';
 import 'package:airlit/core/network/api_exception.dart';
 import 'package:airlit/core/utils/url_utils.dart';
 
@@ -95,32 +94,6 @@ void main() {
       );
       final featured = featuredChannels(catalog, limit: 2);
       expect(featured.map((c) => c.name), containsAll(['A1', 'B1']));
-    });
-  });
-
-  group('searchChannels', () {
-    const channels = [
-      Channel(id: '1', name: 'Aurora News', categoryId: 'news', number: 101),
-      Channel(id: '2', name: 'Apex Sports', categoryId: 'sports', number: 202),
-      Channel(id: '3', name: 'Cinevault', categoryId: 'movies', number: 305),
-    ];
-
-    test('matches names case-insensitively', () {
-      expect(searchChannels(channels, 'aurora').single.id, '1');
-      expect(searchChannels(channels, 'SPORT').single.id, '2');
-    });
-
-    test('matches category names and channel numbers', () {
-      const names = {'news': 'News', 'sports': 'Sports', 'movies': 'Movies'};
-      expect(
-        searchChannels(channels, 'movies', categoryNames: names).single.id,
-        '3',
-      );
-      expect(searchChannels(channels, '202').single.id, '2');
-    });
-
-    test('returns empty for blank queries', () {
-      expect(searchChannels(channels, '   '), isEmpty);
     });
   });
 

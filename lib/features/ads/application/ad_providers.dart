@@ -21,6 +21,13 @@ final adsSupportedProvider = Provider<bool>((ref) {
   return config.enabled && profile.isMobile && !profile.isTelevision;
 });
 
+/// True only when Google UMP requires a user-accessible entry point to
+/// revisit ad privacy choices (e.g. EEA, UK, and certain US states).
+final privacyOptionsRequiredProvider = FutureProvider.autoDispose<bool>((ref) {
+  if (!ref.watch(adsSupportedProvider)) return false;
+  return ref.watch(adServiceProvider).privacyOptionsRequired();
+});
+
 /// Tracks bottom banner placements collapsed by the viewer for the current
 /// session so banners always stay polite and dismissible.
 class DismissedBannerPlacementsController extends Notifier<Set<String>> {

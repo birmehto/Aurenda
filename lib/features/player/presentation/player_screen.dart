@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../../core/di/providers.dart';
 import '../../../../core/theme/app_animator.dart';
@@ -53,12 +54,16 @@ class _VideoSurface extends StatelessWidget {
         fit: fit,
         fill: Colors.black,
         controls: NoVideoControls,
+        // Wakelock is managed explicitly by PlayerScreen so pausing, buffering,
+        // or switching channels never lets the screen dim or sleep unexpectedly.
+        wakelock: false,
       ),
     );
   }
 }
 
-class _PlayerScreenState extends ConsumerState<PlayerScreen> {
+class _PlayerScreenState extends ConsumerState<PlayerScreen>
+    with WidgetsBindingObserver {
   final FocusNode _rootFocus = FocusNode(debugLabel: 'player-root');
   final FocusNode _playFocus = FocusNode(debugLabel: 'player-play');
   final FocusNode _retryFocus = FocusNode(debugLabel: 'player-retry');
@@ -80,13 +85,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       ref.read(playerOverlayProvider.notifier);
 
   bool get _isMobilePlatform =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  void _setWakelock(bool enable) {
+    if (enable) {
+      unawaited(WakelockPlus.enable().catchError((Object _) {}));
+    } else {
+      unawaited(WakelockPlus.disable().catchError((Object _) {}));
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _isTelevision = ref.read(deviceProfileProvider).isTelevision;
     if (_isMobilePlatform) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -97,6 +109,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       ]);
     }
     _settings = ref.read(settingsProvider);
+    if (_settings.keepScreenAwake) {
+      _setWakelock(true);
+    }
     final repository = ref.read(catalogRepositoryProvider);
     final request = widget.request;
     if (repository == null || request == null) {
@@ -250,11 +265,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _restorePlayerFocus();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_leaving || !_settings.keepScreenAwake) return;
+    if (state == AppLifecycleState.resumed) {
+      _setWakelock(true);
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _setWakelock(false);
+    }
+  }
+
   /// Hands the screen back to the app: audio stops, chrome returns and the
   /// device rotates upright again before the player is gone.
   Future<void> _exit() async {
     if (_leaving) return;
     _leaving = true;
+    _setWakelock(false);
     _logClosed();
     _overlay.cancelHide();
     unawaited(_controller?.stopPlayback() ?? Future<void>.value());
@@ -268,6 +295,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Future<void> _onPopped() async {
     if (_leaving) return;
     _leaving = true;
+    _setWakelock(false);
     _logClosed();
     _overlay.cancelHide();
     unawaited(_controller?.stopPlayback() ?? Future<void>.value());
@@ -292,6 +320,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _setWakelock(false);
     _controller?.removeListener(_handleControllerChange);
     unawaited(_controller?.stopPlayback() ?? Future<void>.value());
     unawaited(_restoreChrome());

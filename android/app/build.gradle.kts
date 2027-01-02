@@ -3,16 +3,33 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
-val hasReleaseKeystore = keystorePropertiesFile.isFile
-if (hasReleaseKeystore) {
-    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+fun loadProperties(file: java.io.File): Properties = Properties().apply {
+    if (file.isFile) FileInputStream(file).use { load(it) }
 }
+
+fun readDotEnv(file: java.io.File, key: String): String? {
+    if (!file.isFile) return null
+    return file.useLines { lines ->
+        lines.map { it.trim() }
+            .firstOrNull { it.startsWith("$key=") }
+            ?.substringAfter("=")
+            ?.trim()
+            ?.removeSurrounding("\"")
+            ?.removeSurrounding("'")
+            ?.takeIf { it.isNotEmpty() }
+    }
+}
+
+val keystoreProps = loadProperties(rootProject.file("key.properties"))
+val hasReleaseKeystore = rootProject.file("key.properties").isFile
+val admobAppId =
+    (project.findProperty("admobAppId") as String?)?.takeIf { it.isNotBlank() }
+        ?: System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
+        ?: readDotEnv(rootProject.projectDir.parentFile.resolve(".env"), "ADMOB_APP_ID")
+        ?: ""
 
 android {
     namespace = "com.bir.airlit"
@@ -26,48 +43,29 @@ android {
 
     defaultConfig {
         applicationId = "com.bir.airlit"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // AdMob app ID for the AndroidManifest meta-data. Provide the real ID
-        // with -PadmobAppId=ca-app-pub-... or ADMOB_APP_ID; otherwise the
-        // sample test app ID is used.
-        manifestPlaceholders["admobAppId"] =
-            (project.findProperty("admobAppId") as String?)
-                ?: System.getenv("ADMOB_APP_ID")
-                ?: "ca-app-pub-3940256099942544~3347511713"
+        manifestPlaceholders["admobAppId"] = admobAppId
     }
 
     signingConfigs {
         if (hasReleaseKeystore) {
             create("release") {
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
-                storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
-                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+                storeFile = keystoreProps.getProperty("storeFile")?.let { file(it) }
+                storePassword = keystoreProps.getProperty("storePassword")
             }
         }
     }
 
     buildTypes {
         release {
-            // Uses android/key.properties when present; falls back to debug
-            // keys so local `flutter run --release` builds still work.
-            signingConfig = if (hasReleaseKeystore) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = true
-            // AGP 9 / R8 9.3 resource shrinking fails on --split-per-abi with
-            // missing linked-resources-proto-format-*.ap_.
+            // AGP 9 / R8 9.3 fails resource shrinking with --split-per-abi.
             isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -87,96 +85,44 @@ flutter {
     source = "../.."
 }
 
-// Flutter 3.50 omits `dev_dependency` plugins (such as integration_test) from
-// release builds, but debug tooling regenerates the shared
-// GeneratedPluginRegistrant.java with those plugins included. When a debug
-// session is active during a release build, javac can otherwise see a stale
-// registrant that references a plugin deliberately left off the release
-// classpath. Strip dev-only registrations immediately before release javac.
-val releasePluginRegistrant = layout.projectDirectory
-    .file("src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java")
-    .asFile
-val flutterPluginsMetadata = rootProject.projectDir.parentFile
-    .resolve(".flutter-plugins-dependencies")
-
-val releaseAdmobAppId =
-    (project.findProperty("admobAppId") as String?)
-        ?: System.getenv("ADMOB_APP_ID")
-        ?: "ca-app-pub-3940256099942544~3347511713"
-val usesTestAdmobAppId = releaseAdmobAppId == "ca-app-pub-3940256099942544~3347511713"
-val strictRelease = (project.findProperty("strictRelease") as String?)?.toBoolean() == true
-
+// Fail fast in strict mode (-PstrictRelease=true) or warn on debug signing / test AdMob ID.
 tasks.matching { it.name == "bundleRelease" || it.name == "assembleRelease" }.configureEach {
     doFirst {
-        val warnings = mutableListOf<String>()
-        if (!hasReleaseKeystore) {
-            warnings += "android/key.properties is missing — bundle is signed with DEBUG keys and Play Console will reject it."
+        val issues = buildList {
+            if (!hasReleaseKeystore) add("android/key.properties missing (debug-signed).")
+            if (admobAppId.isBlank()) add("ADMOB_APP_ID missing from .env / -PadmobAppId.")
         }
-        if (usesTestAdmobAppId) {
-            warnings += "admobAppId is using Google's sample TEST app ID. Pass -PadmobAppId=ca-app-pub-... for production."
+        if (issues.isEmpty()) return@doFirst
+        val report = "Play Store release check:\n" + issues.joinToString("\n") { "  - $it" }
+        if ((project.findProperty("strictRelease") as String?)?.toBoolean() == true) {
+            throw GradleException(report)
         }
-        if (warnings.isNotEmpty()) {
-            val message = buildString {
-                appendLine("=== Play Store Release Check ===")
-                warnings.forEach { appendLine("  - $it") }
-                append("================================")
-            }
-            if (strictRelease) {
-                throw GradleException(message)
-            } else {
-                logger.warn(message)
-            }
-        }
+        logger.warn(report)
     }
 }
 
+// Strip dev-only plugins (e.g. integration_test) from the shared registrant before release javac.
 tasks.matching { it.name == "compileReleaseJavaWithJavac" }.configureEach {
     doFirst {
-        if (!releasePluginRegistrant.isFile || !flutterPluginsMetadata.isFile) {
-            return@doFirst
-        }
-        val metadata = groovy.json.JsonSlurper()
-            .parseText(flutterPluginsMetadata.readText()) as? Map<*, *>
-            ?: return@doFirst
-        val androidPlugins =
-            (metadata["plugins"] as? Map<*, *>)?.get("android") as? List<*>
-                ?: return@doFirst
-        val devPlugins = androidPlugins
-            .filterIsInstance<Map<*, *>>()
-            .filter { it["dev_dependency"] == true }
-            .mapNotNull { it["name"] as? String }
-            .toSet()
+        val registrant = layout.projectDirectory
+            .file("src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java").asFile
+        val metadataFile = rootProject.projectDir.parentFile.resolve(".flutter-plugins-dependencies")
+        if (!registrant.isFile || !metadataFile.isFile) return@doFirst
+
+        val metadata = groovy.json.JsonSlurper().parseText(metadataFile.readText()) as? Map<*, *>
+        val devPlugins = ((metadata?.get("plugins") as? Map<*, *>)?.get("android") as? List<*>)
+            ?.filterIsInstance<Map<*, *>>()
+            ?.filter { it["dev_dependency"] == true }
+            ?.mapNotNull { it["name"] as? String }
+            ?.toSet()
+            .orEmpty()
         if (devPlugins.isEmpty()) return@doFirst
 
-        val original = releasePluginRegistrant.readText()
-        val lines = original.split("\n")
-        val cleaned = mutableListOf<String>()
-        var index = 0
-        while (index < lines.size) {
-            val line = lines[index]
-            if (line.trim() == "try {" &&
-                index + 1 < lines.size &&
-                lines[index + 1].contains("flutterEngine.getPlugins().add(")
-            ) {
-                var end = index
-                while (end < lines.size && lines[end].trim() != "}") end++
-                if (end < lines.size) {
-                    val block = lines.subList(index, end + 1)
-                    val isDevPlugin = devPlugins.any { plugin ->
-                        block.any { it.contains("\"Error registering plugin $plugin,") }
-                    }
-                    if (isDevPlugin) {
-                        index = end + 1
-                        continue
-                    }
-                }
-            }
-            cleaned += line
-            index++
-        }
-        val sanitized = cleaned.joinToString("\n")
-        if (sanitized != original) {
-            releasePluginRegistrant.writeText(sanitized)
-        }
+        val original = registrant.readText()
+        val devBlock = Regex(
+            """(?m)^(\s*)try \{\n(?:\1.*\n)*?\1\} catch \(Exception e\) \{\n\1\s*Log\.e\(TAG, "Error registering plugin (?:${devPlugins.joinToString("|") { Regex.escape(it) }}),[\s\S]*?\n\1\}\n?""",
+        )
+        val sanitized = devBlock.replace(original, "")
+        if (sanitized != original) registrant.writeText(sanitized)
     }
 }

@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:airlit/core/config/app_env.dart';
 import 'package:airlit/core/di/providers.dart';
 import 'package:airlit/core/storage/secure_credential_store.dart';
 import 'package:airlit/core/theme/app_palette.dart';
@@ -103,6 +104,7 @@ void main() {
     required Catalog catalog,
     DeviceProfile profile = const DeviceProfile(platform: 'android'),
     bool ads = false,
+    bool privacyOptionsRequired = false,
     double textScale = 1.0,
   }) async {
     SharedPreferences.setMockInitialValues({});
@@ -125,6 +127,9 @@ void main() {
           _FakeRepository(credentials, catalog),
         ),
         adsSupportedProvider.overrideWithValue(ads),
+        privacyOptionsRequiredProvider.overrideWith(
+          (ref) async => privacyOptionsRequired,
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -179,9 +184,13 @@ void main() {
     expect(find.text('About'), findsOneWidget);
     expect(find.text('Grid density'), findsOneWidget);
 
-    // Only tappable rows receive a chevron: four Data actions and open-source
-    // licences.
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(5));
+    // Only tappable rows receive a chevron: four Data actions, open-source
+    // licences, and the privacy link when configured.
+    final expectedChevrons = AppEnv.privacyPolicyUrl.trim().isNotEmpty ? 6 : 5;
+    expect(
+      find.byIcon(Icons.chevron_right_rounded),
+      findsNWidgets(expectedChevrons),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -272,9 +281,47 @@ void main() {
     );
 
     expect(find.text('Nova Streams TV'), findsOneWidget);
-    expect(find.text('Non-interruptive ads'), findsOneWidget);
+    expect(find.text('Non-interruptive ads'), findsNothing);
+    expect(find.text('Ad privacy choices'), findsNothing);
     await tester.ensureVisible(find.text('Privacy'));
     await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows Ad privacy choices under About only when UMP requires it', (
+    tester,
+  ) async {
+    await pumpSettings(
+      tester,
+      size: const Size(1280, 900),
+      credentials: demo,
+      catalog: _catalog(demo: true),
+      ads: true,
+      privacyOptionsRequired: true,
+    );
+
+    expect(find.text('About'), findsOneWidget);
+    expect(find.text('Ad privacy choices'), findsOneWidget);
+    expect(find.text('Ads'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('scrolls vertically when dragging on a settings toggle', (
+    tester,
+  ) async {
+    await pumpSettings(
+      tester,
+      size: const Size(390, 800),
+      credentials: demo,
+      catalog: _catalog(demo: true),
+    );
+
+    final before = tester.getTopLeft(find.text('Prefer HLS streams')).dy;
+    await tester.drag(find.text('Prefer HLS streams'), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    final after = tester.getTopLeft(find.text('Prefer HLS streams')).dy;
+
+    expect(after, lessThan(before));
     expect(tester.takeException(), isNull);
   });
 }

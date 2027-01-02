@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/config/app_env.dart';
 import '../../../core/di/providers.dart';
 import '../../favorites/favorites_controller.dart';
 import '../../history/history_controller.dart';
@@ -20,7 +19,7 @@ import '../domain/repositories/catalog_repository.dart';
 
 final catalogCacheProvider = Provider<CatalogCache>((ref) => CatalogCache());
 
-/// Resolves stored or build-time credentials on startup.
+/// Resolves locally saved provider credentials on startup.
 final credentialsProvider =
     AsyncNotifierProvider<CredentialsController, IptvCredentials?>(
       CredentialsController.new,
@@ -44,29 +43,16 @@ class ProviderRevisionController extends Notifier<int> {
 class CredentialsController extends AsyncNotifier<IptvCredentials?> {
   @override
   Future<IptvCredentials?> build() async {
-    if (AppEnv.forceDemo) return IptvCredentials.demo();
     final stored = await ref.watch(secureStoreProvider).read();
     if (stored != null) {
       return stored;
     }
     final publicUrl = ref.read(appPreferencesProvider).readPublicProviderUrl();
     if (publicUrl != null && publicUrl.trim().isNotEmpty) {
-      final restored = IptvCredentials(
+      return IptvCredentials(
         kind: ProviderKind.m3u,
         m3uUrl: publicUrl.trim(),
       );
-      return restored;
-    }
-    if (AppEnv.hasXtreamCredentials) {
-      return IptvCredentials(
-        kind: ProviderKind.xtream,
-        serverUrl: AppEnv.baseUrl,
-        username: AppEnv.username,
-        password: AppEnv.password,
-      );
-    }
-    if (AppEnv.hasM3uPlaylist) {
-      return IptvCredentials(kind: ProviderKind.m3u, m3uUrl: AppEnv.m3uUrl);
     }
     return null;
   }

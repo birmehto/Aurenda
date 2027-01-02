@@ -78,9 +78,7 @@ class _AirlitAppState extends ConsumerState<AirlitApp>
         final colors = context.colors;
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final isMobile =
-            !kIsWeb &&
-            (defaultTargetPlatform == TargetPlatform.android ||
-                defaultTargetPlatform == TargetPlatform.iOS);
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
         final content = DeviceProfileScope(
           profile: profile,
           child: MediaQuery.withClampedTextScaling(
@@ -119,9 +117,11 @@ class _AirlitScrollBehavior extends MaterialScrollBehavior {
 
   @override
   Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
     PointerDeviceKind.touch,
     PointerDeviceKind.mouse,
     PointerDeviceKind.trackpad,
     PointerDeviceKind.stylus,
+    PointerDeviceKind.unknown,
   };
 }

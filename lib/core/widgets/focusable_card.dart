@@ -129,8 +129,7 @@ class _FocusableCardState extends State<FocusableCard> {
   void _activate() {
     if (!widget.enabled) return;
     if (!_node.hasFocus) _node.requestFocus();
-    if (defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
       HapticFeedback.selectionClick();
     }
     widget.onSelect?.call();

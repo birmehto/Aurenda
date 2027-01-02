@@ -364,25 +364,66 @@ class _HomeSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.fromLTRB(layout.gutter, Space.md, layout.gutter, 0),
-      children: [
-        const Row(
-          children: [
-            SkeletonBox(width: 84, height: 24, radius: Radii.xs),
-            Spacer(),
-            SkeletonBox(width: 72, height: 14, radius: Radii.xs),
-          ],
-        ),
-        const SizedBox(height: Space.lg),
-        SkeletonBox(height: layout.isCompact ? 216 : 256, radius: Radii.lg),
-        const SizedBox(height: Space.lg),
-        const SkeletonBox(height: 36, radius: Radii.sm),
-        const SizedBox(height: Space.xl),
-        const SkeletonBox(width: 140, height: 18, radius: Radii.xs),
-        const SizedBox(height: Space.sm),
-        ChannelRailSkeleton(tileWidth: layout.isCompact ? 176 : 212),
-      ],
+    final gutter = layout.gutter;
+    final railWidth = layout.isCompact
+        ? 176.0
+        : (layout.isTelevisionFriendly ? 248.0 : 212.0);
+    return SkeletonShimmer(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(gutter, Space.md, gutter, Space.xxl),
+        children: [
+          const Row(
+            children: [
+              SkeletonBox(width: 26, height: 26, radius: Radii.xs),
+              SizedBox(width: Space.sm),
+              SkeletonBox(width: 66, height: 20, radius: Radii.xs),
+              Spacer(),
+              SkeletonBox(width: 64, height: 14, radius: Radii.xs),
+            ],
+          ),
+          const SizedBox(height: Space.lg),
+          SkeletonBox(height: layout.isCompact ? 228 : 264, radius: Radii.lg),
+          const SizedBox(height: Space.md),
+          const Row(
+            children: [
+              SkeletonBox(width: 24, height: 4, radius: Radii.pill),
+              SizedBox(width: 6),
+              SkeletonBox(width: 6, height: 4, radius: Radii.pill),
+              SizedBox(width: 6),
+              SkeletonBox(width: 6, height: 4, radius: Radii.pill),
+              SizedBox(width: 6),
+              SkeletonBox(width: 6, height: 4, radius: Radii.pill),
+            ],
+          ),
+          const SizedBox(height: Space.lg),
+          const Row(
+            children: [
+              SkeletonBox(width: 72, height: 18, radius: Radii.xs),
+              SizedBox(width: Space.lg),
+              SkeletonBox(width: 68, height: 18, radius: Radii.xs),
+              SizedBox(width: Space.lg),
+              SkeletonBox(width: 82, height: 18, radius: Radii.xs),
+              SizedBox(width: Space.lg),
+              SkeletonBox(width: 58, height: 18, radius: Radii.xs),
+            ],
+          ),
+          const SizedBox(height: Space.xxl),
+          const SkeletonBox(width: 152, height: 18, radius: Radii.xs),
+          const SizedBox(height: Space.md),
+          ChannelRailSkeleton(
+            tileWidth: railWidth,
+            count: layout.isCompact ? 3 : 5,
+          ),
+          const SizedBox(height: Space.xxl),
+          const SkeletonBox(width: 120, height: 18, radius: Radii.xs),
+          const SizedBox(height: Space.md),
+          ChannelRailSkeleton(
+            tileWidth: railWidth,
+            count: layout.isCompact ? 3 : 5,
+          ),
+        ],
+      ),
     );
   }
 }

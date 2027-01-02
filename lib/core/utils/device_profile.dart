@@ -23,7 +23,7 @@ class DeviceProfile {
   final bool isEmulator;
   final String platform;
 
-  bool get isMobile => platform == 'android' || platform == 'ios';
+  bool get isMobile => platform == 'android';
 
   /// Video output that will actually put frames on screen.
   bool get needsSoftwareVideo => isEmulator;
@@ -59,12 +59,7 @@ class DeviceProfile {
             platform: 'android',
           );
         case TargetPlatform.iOS:
-          final info = await DeviceInfoPlugin().iosInfo;
-          return DeviceProfile(
-            isTablet: info.model.toLowerCase().contains('ipad'),
-            isEmulator: !info.isPhysicalDevice,
-            platform: 'ios',
-          );
+          return const DeviceProfile();
         case TargetPlatform.linux:
           return const DeviceProfile(platform: 'linux');
         case TargetPlatform.macOS:

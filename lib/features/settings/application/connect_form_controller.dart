@@ -2,9 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show TextEditingController;
 import 'package:meta/meta.dart';
 
-import '../../../../core/config/app_env.dart';
-import '../../../../core/config/public_playlists.dart';
-import '../../../../core/di/providers.dart';
 import '../../catalog/application/catalog_providers.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/utils/url_utils.dart';
@@ -12,50 +9,33 @@ import '../../catalog/domain/entities/catalog.dart';
 import '../../catalog/domain/entities/iptv_credentials.dart';
 
 /// Which provider source the connect screen is collecting details for.
-enum SourceMethod { public, xtream, m3u }
+enum SourceMethod { xtream, m3u }
 
 /// Everything the connect screen needs to render, in one immutable value.
 @immutable
 class ConnectFormState {
   const ConnectFormState({
-    this.method = SourceMethod.public,
-    this.country = 'in',
-    this.category,
+    this.method = SourceMethod.xtream,
     this.busy = false,
     this.error,
     this.obscurePassword = true,
   });
 
   final SourceMethod method;
-  final String country;
-  final String? category;
   final bool busy;
   final String? error;
   final bool obscurePassword;
 
-  bool get isPublic => method == SourceMethod.public;
-
-  String get publicUrl =>
-      PublicPlaylists.urlFor(country: country, category: category);
-
-  String get actionLabel => switch (method) {
-    SourceMethod.public => 'Browse public channels',
-    SourceMethod.xtream || SourceMethod.m3u => 'Connect',
-  };
+  String get actionLabel => 'Connect';
 
   ConnectFormState copyWith({
     SourceMethod? method,
-    String? country,
-    String? category,
-    bool clearCategory = false,
     bool? busy,
     String? error,
     bool clearError = false,
     bool? obscurePassword,
   }) => ConnectFormState(
     method: method ?? this.method,
-    country: country ?? this.country,
-    category: clearCategory ? null : (category ?? this.category),
     busy: busy ?? this.busy,
     error: clearError ? null : (error ?? this.error),
     obscurePassword: obscurePassword ?? this.obscurePassword,
@@ -67,32 +47,11 @@ class ConnectFormState {
 /// sync with the connection in flight.
 class ConnectFormController extends Notifier<ConnectFormState> {
   @override
-  ConnectFormState build() {
-    final prefs = ref.read(appPreferencesProvider);
-    return ConnectFormState(
-      method: AppEnv.enablePublicPlaylists
-          ? SourceMethod.public
-          : SourceMethod.xtream,
-      country: prefs.readConnectCountry(),
-      category: prefs.readConnectCategory(),
-    );
-  }
+  ConnectFormState build() => const ConnectFormState();
 
   void selectMethod(SourceMethod method) {
     if (method == state.method) return;
     state = state.copyWith(method: method, clearError: true);
-  }
-
-  void selectCountry(String country) {
-    state = state.copyWith(country: country, clearError: true);
-    ref.read(appPreferencesProvider).writeConnectCountry(country);
-  }
-
-  void selectCategory(String? category) {
-    state = category == null || category.isEmpty
-        ? state.copyWith(clearCategory: true, clearError: true)
-        : state.copyWith(category: category, clearError: true);
-    ref.read(appPreferencesProvider).writeConnectCategory(category);
   }
 
   void togglePasswordVisibility() {
@@ -130,7 +89,7 @@ class ConnectFormController extends Notifier<ConnectFormState> {
       final repository = ref.read(catalogRepositoryFactoryProvider)(
         credentials,
       );
-      if (!state.isPublic) await repository.authenticate();
+      await repository.authenticate();
       await credentialsController.connect(credentials);
       if (!ref.mounted) return false;
       state = state.copyWith(busy: false);
@@ -140,7 +99,7 @@ class ConnectFormController extends Notifier<ConnectFormState> {
         state = state.copyWith(busy: false, error: error.message);
       }
       return false;
-    } catch (error) {
+    } catch (_) {
       if (ref.mounted) {
         state = state.copyWith(
           busy: false,
@@ -158,8 +117,6 @@ class ConnectFormController extends Notifier<ConnectFormState> {
     required String playlist,
   }) {
     switch (state.method) {
-      case SourceMethod.public:
-        return IptvCredentials(kind: ProviderKind.m3u, m3uUrl: state.publicUrl);
       case SourceMethod.xtream:
         final address = server.trim();
         final user = username.trim();
@@ -194,15 +151,13 @@ class ConnectFormController extends Notifier<ConnectFormState> {
   }
 }
 
-/// Kept for the session, not auto-disposed: reopening "Switch provider" shows
-/// the region and category you last chose instead of resetting to India.
 final connectFormProvider =
     NotifierProvider<ConnectFormController, ConnectFormState>(
       ConnectFormController.new,
     );
 
-/// The text fields for the three source methods, owned by Riverpod so the
-/// screen widget keeps no controllers of its own.
+/// Text fields for Xtream and M3U inputs, owned by Riverpod so the screen
+/// widget keeps no controllers of its own.
 class ConnectFields {
   final TextEditingController server = TextEditingController();
   final TextEditingController username = TextEditingController();

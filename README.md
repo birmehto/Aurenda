@@ -8,11 +8,11 @@
 
 ## Why it exists
 
-Most IPTV clients make you hunt for a provider before you can watch anything. Airlit opens on the free, community-maintained [iptv-org](https://github.com/iptv-org/iptv) directory: pick a region or category and channels start playing. When you have your own provider, the same screens run on Xtream Codes or any M3U/M3U8 playlist.
+Airlit is a fast, modern IPTV and M3U media player built for Android phones, tablets, Android TV, and desktop. Bring your own Xtream Codes API login or M3U/M3U8 playlist URL and browse with a clean cinema interface.
 
 ## Features
 
-- **Real channels immediately** — iptv-org playlists for 24 countries and 10 categories, fetched live (India by default).
+- **Bring your own source** — connect any Xtream Codes API login or direct M3U/M3U8 playlist URL (credentials saved locally in Android Keystore).
 - **Your own provider too** — Xtream Codes (`player_api.php`, including `get_short_epg`) and M3U/M3U8 playlists (with `#EXTVLCOPT` `User-Agent` / `Referer` header support).
 - **Persistent provider selection** — Xtream credentials live in `FlutterSecureStorage` (platform keystore); non-secret public M3U URLs and last-selected region/category persist across restarts via `SharedPreferences`.
 - **Full-featured live player** — auto landscape on mobile (restores portrait on exit), Fit/Zoom/Stretch aspect modes, audio & embedded subtitle track selection, playback speed (`0.75×`–`2×`), mute & right-edge vertical swipe volume HUD, double-tap left/right channel switching, screen lock, barrier-dismissible channel guide, digit tuning, live clock, backup-stream retry, and wake-lock.
@@ -148,7 +148,7 @@ lib/
 ├── main.dart              bootstrap, image cache cap, system UI, error logging
 ├── app/                   MaterialApp, router, adaptive shell (rail + bottom bar)
 ├── core/
-│   ├── config/            build-time env, app info, iptv-org playlists
+│   ├── config/            build-time env, app info
 │   ├── di/                Riverpod graph
 │   ├── logging/           structured ring buffer + file sink (IO/stub)
 │   ├── network/ storage/  Dio factory, secure store, preferences

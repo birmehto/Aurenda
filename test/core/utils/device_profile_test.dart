@@ -11,9 +11,8 @@ void main() {
     expect(a == const DeviceProfile(platform: 'android'), isFalse);
   });
 
-  test('isMobile is true only for phone platforms', () {
+  test('isMobile is true only for Android', () {
     expect(const DeviceProfile(platform: 'android').isMobile, isTrue);
-    expect(const DeviceProfile(platform: 'ios').isMobile, isTrue);
     expect(const DeviceProfile(platform: 'linux').isMobile, isFalse);
     expect(const DeviceProfile().isMobile, isFalse);
   });

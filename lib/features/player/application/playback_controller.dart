@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show BoxFit;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../../core/network/api_exception.dart';
 import '../../catalog/domain/entities/channel.dart';
@@ -29,7 +28,7 @@ extension AspectModeX on AspectMode {
 
 /// Owns the media_kit player for one browsing queue. mpv/libmpv underneath
 /// means the same engine plays HLS, MPEG-TS and progressive streams on
-/// Android, iOS, Linux, macOS, Windows and the web. The UI reads state from
+/// Android, Linux, macOS, Windows and the web. The UI reads state from
 /// here and never manipulates playback primitives directly.
 class PlaybackController extends ChangeNotifier {
   PlaybackController({
@@ -191,9 +190,6 @@ class PlaybackController extends ChangeNotifier {
       if (generation != _generation || _disposed) return;
       _streamOpened = true;
       await _player.setVolume(100);
-      if (keepScreenAwake) {
-        unawaited(WakelockPlus.enable().catchError((Object _) {}));
-      }
     } catch (error) {
       if (generation != _generation || _disposed) return;
       _handlePlaybackFailure('$error', generation);
@@ -477,9 +473,6 @@ class PlaybackController extends ChangeNotifier {
       unawaited(subscription.cancel());
     }
     _subscriptions.clear();
-    if (keepScreenAwake) {
-      unawaited(WakelockPlus.disable().catchError((Object _) {}));
-    }
     try {
       // Mute first so no audio survives even if the engine takes a moment.
       await _player.setVolume(0);

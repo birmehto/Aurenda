@@ -11,9 +11,9 @@
                 android:type="radial"
                 android:centerX="0.50"
                 android:centerY="0.50"
-                android:gradientRadius="56%p"
-                android:startColor="#40C84226"
-                android:endColor="#00C84226" />
+                android:gradientRadius="36%p"
+                android:startColor="#4DD14628"
+                android:endColor="#00D14628" />
         </shape>
     </item>
 </layer-list>

@@ -22,6 +22,7 @@ import '../../history/history_controller.dart';
 import '../../search/application/search_history_controller.dart';
 import '../application/settings_controller.dart';
 import '../domain/app_settings.dart';
+import 'widgets/more_apps_section.dart';
 import 'widgets/settings_widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -218,54 +219,12 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _adsSection(BuildContext context, WidgetRef ref) {
-    final dismissedCount = ref.watch(
-      dismissedBannerPlacementsProvider.select((items) => items.length),
-    );
-    return SettingsSection(
-      title: 'Ads',
-      children: [
-        const SettingsTile(
-          title: 'Non-interruptive ads',
-          subtitle: 'Single theme-matched sponsored cards tucked below content while browsing. No sticky bottom banners, and Saved, Search results, and playback stay ad-free.',
-          icon: Icons.verified_user_outlined,
-        ),
-        if (dismissedCount > 0)
-          SettingsTile(
-            title: 'Restore hidden sponsored cards',
-            subtitle:
-                '$dismissedCount ${dismissedCount == 1 ? 'card' : 'cards'} hidden for this session.',
-            icon: Icons.visibility_outlined,
-            onTap: () {
-              ref.read(dismissedBannerPlacementsProvider.notifier).restoreAll();
-              _snack(context, 'Sponsored cards restored');
-            },
-          ),
-        SettingsTile(
-          title: 'Ad privacy options',
-          subtitle: 'Review your consent choices for Google AdMob ads.',
-          icon: Icons.privacy_tip_outlined,
-          onTap: () async {
-            final shown = await ref
-                .read(adServiceProvider)
-                .showPrivacyOptionsForm();
-            if (!context.mounted) return;
-            _snack(
-              context,
-              shown
-                  ? 'Ad privacy choices updated'
-                  : 'No ad privacy options are required in your region.',
-            );
-          },
-        ),
-      ],
-    );
-  }
-
   Widget _aboutSection(
-    BuildContext context, {
+    BuildContext context,
+    WidgetRef ref, {
     required String versionLabel,
     required bool adsSupported,
+    required bool showAdPrivacyOptions,
     required String storageCopy,
     required String deviceSubtitle,
     required Uri? providerSite,
@@ -314,6 +273,13 @@ class SettingsScreen extends ConsumerWidget {
                   mode: LaunchMode.externalApplication,
                 ),
         ),
+        if (showAdPrivacyOptions)
+          SettingsTile(
+            title: 'Ad privacy choices',
+            subtitle: 'Review or update your ad consent preferences.',
+            icon: Icons.tune_rounded,
+            onTap: () => ref.read(adServiceProvider).showPrivacyOptionsForm(),
+          ),
         const SettingsTile(
           title: 'Disclaimer',
           subtitle:
@@ -349,9 +315,11 @@ class SettingsScreen extends ConsumerWidget {
     final providerSite = ref.watch(providerSiteProvider);
     final profile = ref.watch(deviceProfileProvider);
     final adsSupported = ref.watch(adsSupportedProvider);
+    final showAdPrivacyOptions =
+        adsSupported &&
+        (ref.watch(privacyOptionsRequiredProvider).value ?? false);
     final platformName = switch (profile.platform) {
       'android' => 'Android',
-      'ios' => 'iOS',
       'macos' => 'macOS',
       'windows' => 'Windows',
       'linux' => 'Linux',
@@ -371,7 +339,6 @@ class SettingsScreen extends ConsumerWidget {
             : 'phone layout'}';
     final storageCopy = switch (profile.platform) {
       'android' => 'Credentials stay in the Android keystore.',
-      'ios' => 'Credentials stay in the iOS keychain.',
       _ => 'Credentials stay on this device.',
     };
     final versionLabel =
@@ -380,11 +347,12 @@ class SettingsScreen extends ConsumerWidget {
     final playback = _playbackSection(ref, settings);
     final appearance = _appearanceSection(ref, settings);
     final data = _dataSection(context, ref);
-    final ads = adsSupported ? _adsSection(context, ref) : null;
     final about = _aboutSection(
       context,
+      ref,
       versionLabel: versionLabel,
       adsSupported: adsSupported,
+      showAdPrivacyOptions: showAdPrivacyOptions,
       storageCopy: storageCopy,
       deviceSubtitle: deviceSubtitle,
       providerSite: providerSite,
@@ -441,7 +409,11 @@ class SettingsScreen extends ConsumerWidget {
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [data, ?ads, about],
+                                children: [
+                                  data,
+                                  about,
+                                  const MoreAppsSection(),
+                                ],
                               ),
                             ),
                           ],
@@ -450,8 +422,8 @@ class SettingsScreen extends ConsumerWidget {
                         playback,
                         appearance,
                         data,
-                        ?ads,
                         about,
+                        const MoreAppsSection(),
                       ],
                     ],
                   ),
@@ -506,8 +478,6 @@ class _ProviderPanel extends StatelessWidget {
         : '${session!.activeConnections ?? 0} of ${session!.maxConnections ?? '—'}';
     final subtitle = isDemo
         ? 'Public test streams'
-        : host == 'iptv-org.github.io'
-        ? 'Public library · iptv-org'
         : '$kindLabel · ${host.isEmpty ? 'No server' : host}';
     final hasMeta =
         !isDemo &&
@@ -515,8 +485,10 @@ class _ProviderPanel extends StatelessWidget {
             expires != null ||
             session?.maxConnections != null);
 
+    final statusBg = statusColor.withValues(alpha: 0.14);
+
     return Container(
-      padding: const EdgeInsets.all(Space.xl),
+      padding: const EdgeInsets.all(Space.lg),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(Radii.lg),
@@ -531,10 +503,28 @@ class _ProviderPanel extends StatelessWidget {
               ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                child: Icon(
+                  isDemo
+                      ? Icons.play_circle_outline_rounded
+                      : kindLabel == 'M3U playlist'
+                      ? Icons.playlist_play_rounded
+                      : Icons.dns_outlined,
+                  size: 21,
+                  color: context.accentColor,
+                ),
+              ),
+              const SizedBox(width: Space.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,14 +532,14 @@ class _ProviderPanel extends StatelessWidget {
                     Text(
                       session?.providerName ??
                           (isDemo ? 'Demo library' : 'Not connected'),
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.headlineSmall,
+                      style: theme.textTheme.titleLarge,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall,
                     ),
@@ -557,26 +547,36 @@ class _ProviderPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: Space.sm),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      shape: BoxShape.circle,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.sm,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    statusLabel,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(width: 6),
+                    Text(
+                      statusLabel,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -597,29 +597,72 @@ class _ProviderPanel extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: Space.md),
-          Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              AppButton(
-                label: refreshing ? 'Refreshing…' : 'Refresh library',
-                icon: Icons.refresh_rounded,
-                onPressed: refreshing ? null : onRefresh,
-              ),
-              AppButton(
-                label: 'Change connection',
-                primary: false,
-                onPressed: onChange,
-              ),
-              if (onDisconnect != null)
-                TextButton(
-                  onPressed: onDisconnect,
-                  style: TextButton.styleFrom(foregroundColor: colors.danger),
-                  child: const Text('Disconnect'),
-                ),
-            ],
+          const SizedBox(height: Space.lg),
+          AppButton(
+            label: refreshing ? 'Refreshing…' : 'Refresh library',
+            icon: Icons.refresh_rounded,
+            expanded: true,
+            onPressed: refreshing ? null : onRefresh,
+          ),
+          const SizedBox(height: Space.sm),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final stackActions =
+                  onDisconnect != null &&
+                  (constraints.maxWidth < 300 || textScale >= 1.25);
+              if (onDisconnect == null) {
+                return AppButton(
+                  label: 'Change connection',
+                  primary: false,
+                  expanded: true,
+                  onPressed: onChange,
+                );
+              }
+              if (stackActions) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppButton(
+                      label: 'Change connection',
+                      primary: false,
+                      expanded: true,
+                      onPressed: onChange,
+                    ),
+                    const SizedBox(height: Space.xs),
+                    TextButton(
+                      onPressed: onDisconnect,
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.danger,
+                      ),
+                      child: const Text('Disconnect'),
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(
+                    child: AppButton(
+                      label: 'Change connection',
+                      primary: false,
+                      expanded: true,
+                      onPressed: onChange,
+                    ),
+                  ),
+                  const SizedBox(width: Space.sm),
+                  TextButton(
+                    onPressed: onDisconnect,
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.danger,
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: Space.md),
+                    ),
+                    child: const Text('Disconnect'),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),

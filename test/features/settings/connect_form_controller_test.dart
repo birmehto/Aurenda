@@ -21,35 +21,21 @@ void main() {
       container.read(connectFormProvider.notifier);
   ConnectFormState state() => container.read(connectFormProvider);
 
-  test('starts on the public directory with India selected', () {
+  test('starts on Xtream provider form', () {
     final current = state();
-    expect(current.method, SourceMethod.public);
-    expect(current.country, 'in');
-    expect(current.category, isNull);
+    expect(current.method, SourceMethod.xtream);
     expect(current.busy, isFalse);
-    expect(current.actionLabel, 'Browse public channels');
-    expect(current.publicUrl, contains('countries/in.m3u'));
+    expect(current.actionLabel, 'Connect');
   });
 
   test('switching method clears the last error', () {
     controller().reportError('Connection failed');
     expect(state().error, isNotNull);
 
-    controller().selectMethod(SourceMethod.xtream);
+    controller().selectMethod(SourceMethod.m3u);
     expect(state().error, isNull);
-    expect(state().method, SourceMethod.xtream);
+    expect(state().method, SourceMethod.m3u);
     expect(state().actionLabel, 'Connect');
-  });
-
-  test('country and category feed the public playlist URL', () {
-    controller().selectCountry('us');
-    expect(state().publicUrl, contains('countries/us.m3u'));
-
-    controller().selectCategory('news');
-    expect(state().category, 'news');
-
-    controller().selectCategory('');
-    expect(state().category, isNull);
   });
 
   test('password visibility toggles', () {
@@ -60,7 +46,6 @@ void main() {
 
   group('validation', () {
     test('xtream needs a server, username and password', () async {
-      controller().selectMethod(SourceMethod.xtream);
       final connected = await controller().connect(
         server: '  ',
         username: 'user',

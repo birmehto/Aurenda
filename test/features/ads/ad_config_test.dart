@@ -7,121 +7,34 @@ void main() {
   group('AdConfig', () {
     const config = AdConfig(
       enabled: true,
-      bannerEnabled: true,
       nativeEnabled: true,
-      interstitialsEnabled: true,
-      androidBannerId: 'android-banner',
-      androidNativeId: 'android-native',
-      androidInterstitialId: 'android-interstitial',
-      iosBannerId: 'ios-banner',
-      iosNativeId: 'ios-native',
-      iosInterstitialId: 'ios-interstitial',
+      androidNativeId: 'ca-app-pub-1234567890123456/9876543210',
     );
 
-    test('defaults to strictly non-interruptive ad placements', () {
+    test('defaults to non-interruptive native ads', () {
       const defaults = AdConfig();
       expect(defaults.enabled, isTrue);
-      expect(defaults.bannerEnabled, isFalse);
       expect(defaults.nativeEnabled, isTrue);
-      expect(defaults.interstitialsEnabled, isFalse);
     });
 
-    test('uses configured IDs per platform', () {
-      expect(config.bannerUnitId(TargetPlatform.android), 'android-banner');
-      expect(config.nativeUnitId(TargetPlatform.android), 'android-native');
+    test('uses configured Android native unit ID directly', () {
       expect(
-        config.interstitialUnitId(TargetPlatform.android),
-        'android-interstitial',
+        config.nativeUnitId(TargetPlatform.android),
+        'ca-app-pub-1234567890123456/9876543210',
       );
-      expect(config.bannerUnitId(TargetPlatform.iOS), 'ios-banner');
-      expect(config.nativeUnitId(TargetPlatform.iOS), 'ios-native');
-      expect(config.interstitialUnitId(TargetPlatform.iOS), 'ios-interstitial');
-      expect(config.usesTestUnits(TargetPlatform.android), isFalse);
+      expect(config.hasNativeUnitId, isTrue);
     });
 
-    test('falls back to Google test units when no ID is supplied', () {
+    test('does not fall back to a sample test ID when empty', () {
       const empty = AdConfig();
-      expect(
-        empty.bannerUnitId(TargetPlatform.android),
-        AdTestIds.androidBanner,
-      );
-      expect(
-        empty.nativeUnitId(TargetPlatform.android),
-        AdTestIds.androidNative,
-      );
-      expect(
-        empty.interstitialUnitId(TargetPlatform.android),
-        AdTestIds.androidInterstitial,
-      );
-      expect(empty.usesTestUnits(TargetPlatform.android), isTrue);
+      expect(empty.nativeUnitId(TargetPlatform.android), isEmpty);
+      expect(empty.hasNativeUnitId, isFalse);
     });
 
     test('ignores whitespace-only overrides', () {
-      const spaced = AdConfig(androidBannerId: '   ', androidNativeId: '\t');
-      expect(
-        spaced.bannerUnitId(TargetPlatform.android),
-        AdTestIds.androidBanner,
-      );
-      expect(
-        spaced.nativeUnitId(TargetPlatform.android),
-        AdTestIds.androidNative,
-      );
-      expect(spaced.usesTestUnits(TargetPlatform.android), isTrue);
-    });
-
-    test('ignores empty interstitial ID when interstitials are disabled', () {
-      const nonInterruptive = AdConfig(
-        androidBannerId: 'live-banner',
-        androidNativeId: 'live-native',
-        interstitialsEnabled: false,
-      );
-      expect(nonInterruptive.usesTestUnits(TargetPlatform.android), isFalse);
-    });
-  });
-
-  group('AdImpressionPolicy', () {
-    const policy = AdImpressionPolicy(
-      opensPerInterstitial: 3,
-      minimumInterval: Duration(minutes: 3),
-    );
-    final now = DateTime(2026, 12, 24, 12);
-
-    test('waits for the first opens threshold', () {
-      expect(
-        policy.shouldShowInterstitial(
-          opensSinceLastInterstitial: 2,
-          lastShownAt: null,
-          now: now,
-        ),
-        isFalse,
-      );
-      expect(
-        policy.shouldShowInterstitial(
-          opensSinceLastInterstitial: 3,
-          lastShownAt: null,
-          now: now,
-        ),
-        isTrue,
-      );
-    });
-
-    test('enforces the minimum time between interstitials', () {
-      expect(
-        policy.shouldShowInterstitial(
-          opensSinceLastInterstitial: 3,
-          lastShownAt: now.subtract(const Duration(minutes: 2)),
-          now: now,
-        ),
-        isFalse,
-      );
-      expect(
-        policy.shouldShowInterstitial(
-          opensSinceLastInterstitial: 3,
-          lastShownAt: now.subtract(const Duration(minutes: 3)),
-          now: now,
-        ),
-        isTrue,
-      );
+      const spaced = AdConfig(androidNativeId: '   \t');
+      expect(spaced.nativeUnitId(TargetPlatform.android), isEmpty);
+      expect(spaced.hasNativeUnitId, isFalse);
     });
   });
 }

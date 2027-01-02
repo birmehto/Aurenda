@@ -76,7 +76,7 @@ class ConnectField extends StatelessWidget {
   }
 }
 
-/// Segment inside the flat provider source selector (`Public | Xtream | M3U`).
+/// Segment inside the flat provider source selector (`Xtream | M3U`).
 class SourceMethodTab extends StatelessWidget {
   const SourceMethodTab({
     super.key,
@@ -138,78 +138,6 @@ class SourceMethodTab extends StatelessWidget {
   }
 }
 
-/// Labelled select field opening the searchable picker dialog.
-class ConnectSelector extends StatelessWidget {
-  const ConnectSelector({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-        ),
-        FocusableCard(
-          onSelect: onTap,
-          borderRadius: Radii.md,
-          semanticLabel: '$label: $value',
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.md,
-              vertical: 12,
-            ),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(Radii.md),
-              border: Border.all(color: colors.border),
-            ),
-            child: Row(
-              children: [
-                Icon(icon, size: 18, color: colors.textMuted),
-                const SizedBox(width: Space.sm),
-                Expanded(
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontSize: 14.5),
-                  ),
-                ),
-                Icon(
-                  Icons.unfold_more_rounded,
-                  size: 18,
-                  color: colors.textMuted,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Quiet wide-layout overview column shown beside the Connect form.
 class ConnectPitch extends StatelessWidget {
   const ConnectPitch({super.key});
@@ -220,19 +148,19 @@ class ConnectPitch extends StatelessWidget {
     final colors = context.colors;
     const points = [
       (
-        Icons.public_rounded,
-        'Public directory',
-        'Community-maintained iptv-org lists with no account required.',
-      ),
-      (
         Icons.dns_outlined,
         'Your own provider',
-        'Connect any Xtream Codes login or direct M3U playlist URL.',
+        'Connect any Xtream Codes API login or direct M3U playlist URL.',
+      ),
+      (
+        Icons.tv_rounded,
+        'Phone, tablet & TV',
+        'Built for touch screens and Android TV D-pad remotes.',
       ),
       (
         Icons.lock_outline_rounded,
         'Private storage',
-        'Credentials remain in this device’s keystore.',
+        'Credentials remain encrypted in this device’s keystore.',
       ),
     ];
 
@@ -247,7 +175,7 @@ class ConnectPitch extends StatelessWidget {
         ),
         const SizedBox(height: Space.md),
         Text(
-          'Browse open public channels immediately, or sign in with your own provider.',
+          'Bring your own Xtream Codes login or M3U playlist and browse smoothly.',
           style: theme.textTheme.bodyLarge?.copyWith(
             color: colors.textSecondary,
           ),

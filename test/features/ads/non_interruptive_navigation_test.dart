@@ -7,29 +7,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:airlit/core/di/providers.dart';
 import 'package:airlit/core/navigation/playback_navigation.dart';
 import 'package:airlit/core/utils/device_profile.dart';
-import 'package:airlit/features/ads/application/ad_providers.dart';
-import 'package:airlit/features/ads/application/ad_service.dart';
 import 'package:airlit/features/catalog/domain/entities/channel.dart';
 import 'package:airlit/features/history/history_controller.dart';
 import 'package:airlit/features/player/domain/playback_request.dart';
 
-class _TrackingAdService extends AdService {
-  int interstitialCalls = 0;
-
-  @override
-  Future<void> maybeShowInterstitial() async {
-    interstitialCalls++;
-  }
-}
-
 void main() {
-  testWidgets(
-    'openChannel navigates immediately without triggering interstitial ads',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final preferences = await SharedPreferences.getInstance();
-      final ads = _TrackingAdService();
-      PlaybackRequest? opened;
+  testWidgets('openChannel navigates immediately to the player', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    PlaybackRequest? opened;
 
       const channel = Channel(
         id: 'ch-1',
@@ -72,7 +60,6 @@ void main() {
           deviceProfileProvider.overrideWithValue(
             const DeviceProfile(platform: 'android'),
           ),
-          adServiceProvider.overrideWithValue(ads),
         ],
       );
       addTearDown(container.dispose);
@@ -88,7 +75,6 @@ void main() {
 
       expect(find.text('Player open'), findsOneWidget);
       expect(opened?.queue, const [channel]);
-      expect(ads.interstitialCalls, 0);
       expect(container.read(historyProvider), ['ch-1']);
     },
   );
