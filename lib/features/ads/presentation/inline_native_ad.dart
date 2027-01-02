@@ -33,14 +33,17 @@ class _InlineNativeAdState extends ConsumerState<InlineNativeAd> {
   NativeAd? _ad;
   String? _styleKey;
   Timer? _retryTimer;
+  Timer? _loadTimeout;
   int _generation = 0;
   int _retryCount = 0;
   bool _loading = false;
   bool _loaded = false;
+  bool _exhausted = false;
 
   @override
   void dispose() {
     _retryTimer?.cancel();
+    _loadTimeout?.cancel();
     _generation++;
     _ad?.dispose();
     _ad = null;
@@ -52,7 +55,10 @@ class _InlineNativeAdState extends ConsumerState<InlineNativeAd> {
     Brightness brightness,
     AirlitColors colors,
   ) {
-    if (_retryCount >= _maxRetries) return;
+    if (_retryCount >= _maxRetries) {
+      _exhausted = true;
+      return;
+    }
     _retryCount++;
     _retryTimer?.cancel();
     _retryTimer = Timer(_retryDelay * _retryCount, () {
@@ -71,17 +77,40 @@ class _InlineNativeAdState extends ConsumerState<InlineNativeAd> {
     AirlitColors colors,
   ) async {
     _retryTimer?.cancel();
+    _loadTimeout?.cancel();
     final generation = ++_generation;
     final previous = _ad;
-    _ad = null;
-    _loaded = false;
+    final wasVisible = _loaded || previous != null;
+    final nextStyleKey = '${palette.name}:${brightness.name}';
+    if (_styleKey != null && _styleKey != nextStyleKey) {
+      _retryCount = 0;
+      _exhausted = false;
+    }
+    _styleKey = nextStyleKey;
     _loading = true;
-    _styleKey = '${palette.name}:${brightness.name}';
-    previous?.dispose();
+    if (wasVisible && mounted) {
+      setState(() {
+        _ad = null;
+        _loaded = false;
+      });
+    } else {
+      _ad = null;
+      _loaded = false;
+    }
+    if (previous != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+    }
 
     final service = ref.read(adServiceProvider);
+    final unitId = service.nativeUnitId.trim();
+    if (unitId.isEmpty) {
+      _loading = false;
+      _exhausted = true;
+      return;
+    }
+
     final nativeAd = NativeAd(
-      adUnitId: service.nativeUnitId,
+      adUnitId: unitId,
       request: const AdRequest(),
       nativeTemplateStyle: NativeTemplateStyle(
         templateType: TemplateType.small,
@@ -118,8 +147,10 @@ class _InlineNativeAdState extends ConsumerState<InlineNativeAd> {
             ad.dispose();
             return;
           }
+          _loadTimeout?.cancel();
           _loading = false;
           _retryCount = 0;
+          _exhausted = false;
           setState(() {
             _ad = ad;
             _loaded = true;
@@ -128,6 +159,7 @@ class _InlineNativeAdState extends ConsumerState<InlineNativeAd> {
         onAdFailedToLoad: (ad, error) {
           ad.dispose();
           if (!mounted || generation != _generation) return;
+          _loadTimeout?.cancel();
           _loading = false;
           if (_loaded || _ad != null) {
             setState(() {
@@ -140,9 +172,18 @@ class _InlineNativeAdState extends ConsumerState<InlineNativeAd> {
       ),
     );
 
+    _loadTimeout = Timer(const Duration(seconds: 15), () {
+      if (!mounted || generation != _generation || _loaded) return;
+      _generation++;
+      _loading = false;
+      nativeAd.dispose();
+      _scheduleRetry(palette, brightness, colors);
+    });
+
     try {
       await nativeAd.load();
     } catch (error) {
+      _loadTimeout?.cancel();
       nativeAd.dispose();
       _loading = false;
       if (mounted && generation == _generation) {
@@ -153,11 +194,18 @@ class _InlineNativeAdState extends ConsumerState<InlineNativeAd> {
 
   void _dismissForSession() {
     _retryTimer?.cancel();
+    _loadTimeout?.cancel();
     _generation++;
-    _ad?.dispose();
-    _ad = null;
-    _loaded = false;
-    _loading = false;
+    final previous = _ad;
+    setState(() {
+      _ad = null;
+      _loaded = false;
+      _loading = false;
+      _exhausted = true;
+    });
+    if (previous != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+    }
     ref
         .read(dismissedBannerPlacementsProvider.notifier)
         .dismiss(widget.placement);
@@ -179,6 +227,9 @@ class _InlineNativeAdState extends ConsumerState<InlineNativeAd> {
     }
 
     final service = ref.watch(adServiceProvider);
+    if (service.nativeUnitId.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
     final palette = context.palette;
     final brightness = context.brightness;
     final colors = context.colors;
@@ -191,9 +242,13 @@ class _InlineNativeAdState extends ConsumerState<InlineNativeAd> {
       builder: (context, ready, _) {
         if (!ready) return const SizedBox.shrink();
 
+        final styleChanged = _styleKey != null && _styleKey != nextKey;
         if (active &&
-            ((!_loaded && !_loading && _retryTimer?.isActive != true) ||
-                (_styleKey != null && _styleKey != nextKey))) {
+            ((!_loaded &&
+                    !_loading &&
+                    !_exhausted &&
+                    _retryTimer?.isActive != true) ||
+                styleChanged)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
             _loadAd(palette, brightness, colors);

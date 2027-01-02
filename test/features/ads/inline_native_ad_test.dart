@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:airlit/core/di/providers.dart';
 import 'package:airlit/core/utils/device_profile.dart';
 import 'package:airlit/features/ads/application/ad_providers.dart';
+import 'package:airlit/features/ads/application/ad_service.dart';
 import 'package:airlit/features/ads/domain/ad_config.dart';
 import 'package:airlit/features/ads/presentation/inline_native_ad.dart';
 
@@ -55,6 +56,75 @@ void main() {
     tester,
   ) async {
     await pumpNativeAd(tester, const DeviceProfile(platform: 'android'));
+    expect(tester.getSize(find.byType(InlineNativeAd)), Size.zero);
+  });
+
+  testWidgets('stays fully collapsed (including padding) when unit ID is empty', (
+    tester,
+  ) async {
+    const emptyConfig = AdConfig(enabled: true, nativeEnabled: true, androidNativeId: '');
+    final service = AdService(config: emptyConfig)..ready.value = true;
+    addTearDown(service.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          deviceProfileProvider.overrideWithValue(
+            const DeviceProfile(platform: 'android'),
+          ),
+          adConfigProvider.overrideWithValue(emptyConfig),
+          adServiceProvider.overrideWithValue(service),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: InlineNativeAd(
+              placement: 'test',
+              padding: EdgeInsets.all(24),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.getSize(find.byType(InlineNativeAd)), Size.zero);
+    expect(find.text('Sponsored · Ad'), findsNothing);
+  });
+
+  testWidgets('stays fully collapsed (including padding) while ad has not loaded', (
+    tester,
+  ) async {
+    const config = AdConfig(
+      enabled: true,
+      nativeEnabled: true,
+      androidNativeId: 'ca-app-pub-1234567890123456/1234567890',
+    );
+    final service = AdService(config: config)..ready.value = true;
+    addTearDown(service.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          deviceProfileProvider.overrideWithValue(
+            const DeviceProfile(platform: 'android'),
+          ),
+          adConfigProvider.overrideWithValue(config),
+          adServiceProvider.overrideWithValue(service),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: InlineNativeAd(
+              placement: 'test',
+              padding: EdgeInsets.all(24),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.getSize(find.byType(InlineNativeAd)), Size.zero);
+    expect(find.text('Sponsored · Ad'), findsNothing);
+    // Flush the 15s load timeout timer before test teardown.
+    await tester.pump(const Duration(seconds: 16));
     expect(tester.getSize(find.byType(InlineNativeAd)), Size.zero);
   });
 }

@@ -48,6 +48,8 @@ app.*.map.json
 /android/key.properties
 *.jks
 *.keystore
+*-signing-backup.zip
+/upload_certificate.pem
 
 # Environment secrets (envied)
 .env

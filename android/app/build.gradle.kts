@@ -24,7 +24,11 @@ fun readDotEnv(file: java.io.File, key: String): String? {
 }
 
 val keystoreProps = loadProperties(rootProject.file("key.properties"))
-val hasReleaseKeystore = rootProject.file("key.properties").isFile
+val releaseStoreFile = keystoreProps.getProperty("storeFile")
+    ?.takeIf { it.isNotBlank() }
+    ?.let { rootProject.file(it) }
+val hasReleaseKeystore =
+    rootProject.file("key.properties").isFile && releaseStoreFile?.isFile == true
 val admobAppId =
     (project.findProperty("admobAppId") as String?)?.takeIf { it.isNotBlank() }
         ?: System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
@@ -55,7 +59,7 @@ android {
             create("release") {
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
-                storeFile = keystoreProps.getProperty("storeFile")?.let { file(it) }
+                storeFile = releaseStoreFile
                 storePassword = keystoreProps.getProperty("storePassword")
             }
         }
