@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/config/app_env.dart';
 import '../../../../core/config/public_playlists.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -75,7 +76,9 @@ class ConnectScreen extends ConsumerWidget {
         ),
         const SizedBox(height: Space.xs),
         Text(
-          'Open the public iptv-org directory or connect your own Xtream or M3U provider.',
+          AppEnv.enablePublicPlaylists
+              ? 'Open the public iptv-org directory or connect your own Xtream or M3U provider.'
+              : 'Connect your own Xtream Codes login or M3U playlist URL.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: Space.lg),
@@ -88,20 +91,22 @@ class ConnectScreen extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Expanded(
-                child: SourceMethodTab(
-                  label: 'Public',
-                  icon: Icons.public_rounded,
-                  selected: form.method == SourceMethod.public,
-                  autofocus: !hasExisting,
-                  onSelect: () => controller.selectMethod(SourceMethod.public),
+              if (AppEnv.enablePublicPlaylists)
+                Expanded(
+                  child: SourceMethodTab(
+                    label: 'Public',
+                    icon: Icons.public_rounded,
+                    selected: form.method == SourceMethod.public,
+                    autofocus: !hasExisting,
+                    onSelect: () => controller.selectMethod(SourceMethod.public),
+                  ),
                 ),
-              ),
               Expanded(
                 child: SourceMethodTab(
                   label: 'Xtream',
                   icon: Icons.dns_outlined,
                   selected: form.method == SourceMethod.xtream,
+                  autofocus: !hasExisting && !AppEnv.enablePublicPlaylists,
                   onSelect: () => controller.selectMethod(SourceMethod.xtream),
                 ),
               ),
@@ -168,6 +173,11 @@ class ConnectScreen extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: Space.xs),
+        Text(
+          'Airlit is a media player only and provides no channels, playlists, or subscriptions.',
+          style: theme.textTheme.bodySmall?.copyWith(color: colors.textMuted),
         ),
         const SizedBox(height: Space.lg),
         Divider(height: 1, color: colors.border),

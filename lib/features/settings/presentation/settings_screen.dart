@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/app_env.dart';
 import '../../../core/config/app_info.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/routes/app_routes.dart';
@@ -306,10 +307,30 @@ class SettingsScreen extends ConsumerWidget {
           subtitle:
               '$storageCopy ${adsSupported ? 'Ads follow your AdMob consent choices.' : 'No ads are served on this layout.'}',
           icon: Icons.lock_outline_rounded,
+          onTap: _privacyPolicyUri == null
+              ? null
+              : () => launchUrl(
+                  _privacyPolicyUri!,
+                  mode: LaunchMode.externalApplication,
+                ),
+        ),
+        const SettingsTile(
+          title: 'Disclaimer',
+          subtitle:
+              'Airlit is a media player only. It does not host, provide, or distribute any TV channels, playlists, or subscriptions.',
+          icon: Icons.gavel_outlined,
         ),
       ],
     );
   }
+
+  static final Uri? _privacyPolicyUri = () {
+    final raw = AppEnv.privacyPolicyUrl.trim();
+    if (raw.isEmpty) return null;
+    final parsed = Uri.tryParse(raw);
+    if (parsed == null || !parsed.hasScheme || parsed.host.isEmpty) return null;
+    return parsed;
+  }();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

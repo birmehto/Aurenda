@@ -49,5 +49,11 @@ app.*.map.json
 *.jks
 *.keystore
 
+# Environment secrets (envied)
+.env
+.env.*
+!.env.example
+/lib/core/config/app_env.g.dart
+
 # Widget Preview related
 .widget_preview/

@@ -10,10 +10,11 @@ import '../domain/ad_config.dart';
 /// the shared SDK state and frequency-capped full-screen ads.
 class AdService {
   AdService({
-    this.config = AdConfig.fromEnvironment,
+    AdConfig? config,
     this.policy = const AdImpressionPolicy(),
     DateTime Function()? clock,
-  }) : _now = clock ?? DateTime.now;
+  }) : config = config ?? AdConfig.fromEnvironment,
+       _now = clock ?? DateTime.now;
 
   final AdConfig config;
   final AdImpressionPolicy policy;

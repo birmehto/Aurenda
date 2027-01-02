@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show TextEditingController;
 import 'package:meta/meta.dart';
 
+import '../../../../core/config/app_env.dart';
 import '../../../../core/config/public_playlists.dart';
 import '../../../../core/di/providers.dart';
 import '../../catalog/application/catalog_providers.dart';
@@ -69,6 +70,9 @@ class ConnectFormController extends Notifier<ConnectFormState> {
   ConnectFormState build() {
     final prefs = ref.read(appPreferencesProvider);
     return ConnectFormState(
+      method: AppEnv.enablePublicPlaylists
+          ? SourceMethod.public
+          : SourceMethod.xtream,
       country: prefs.readConnectCountry(),
       category: prefs.readConnectCategory(),
     );

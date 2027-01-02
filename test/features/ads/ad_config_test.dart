@@ -21,7 +21,7 @@ void main() {
     test('defaults to strictly non-interruptive ad placements', () {
       const defaults = AdConfig();
       expect(defaults.enabled, isTrue);
-      expect(defaults.bannerEnabled, isTrue);
+      expect(defaults.bannerEnabled, isFalse);
       expect(defaults.nativeEnabled, isTrue);
       expect(defaults.interstitialsEnabled, isFalse);
     });

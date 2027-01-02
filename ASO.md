@@ -90,14 +90,14 @@ Airlit is a neutral media player application only. Airlit does not provide, host
 
 ---
 
-## 4. Screenshot Order & Captions (Matches `IMAGE_PROMPTS.md`)
+## 4. Screenshot Order & Captions (Matches `screenshots/phone/`)
 
-1. **Slide 1:** `AIRLIT MEDIA PLAYER` — **Fast M3U & Xtream Player** *(Home spotlight)*
-2. **Slide 2:** `GRID OR LIST VIEW` — **Browse Channels Like Cinema** *(16:9 tile grid)*
-3. **Slide 3:** `SMOOTH PLAYBACK` — **Instant Zapping & Live Guide** *(Landscape player + drawer)*
-4. **Slide 4:** `INSTANT DISCOVERY` — **Find Any Channel in Seconds** *(Color-blocked Search categories)*
-5. **Slide 5:** `YOUR STYLE` — **Dark, Light & 6 Accents** *(Dual dark/light Settings)*
-6. **Slide 6:** `PHONE · TABLET · ANDROID TV` — **Private. Fast. Remote-Ready.** *(Connect + TV rail)*
+1. **Slide 1 (`01_home.png`):** `IPTV · M3U · XTREAM` — **Zero Pop-Ups. Pure Live TV.** *(Home spotlight)*
+2. **Slide 2 (`02_player_guide.png`):** `SMOOTH PLAYBACK` — **Zap Channels In One Tap** *(Landscape player + Channel Guide)*
+3. **Slide 3 (`03_live_grid.png`):** `GRID OR LIST VIEW` — **Browse Like A Cinema App** *(16:9 tile grid)*
+4. **Slide 4 (`04_search_categories.png`):** `INSTANT DISCOVERY` — **Find Any Channel Fast** *(Color-blocked Search categories)*
+5. **Slide 5 (`05_themes_dark_light.png`):** `DARK & LIGHT MODE` — **Fits Your Screen Style** *(Dual dark/light Settings)*
+6. **Slide 6 (`06_connect_privacy.png`):** `PHONE · TABLET · TV` — **Private. Fast. Remote-Ready.** *(Connect + local Keystore)*
 
 ---
 
@@ -113,9 +113,26 @@ Airlit is a neutral media player application only. Airlit does not provide, host
   - *App diagnostic logs:* None (removed completely from app code).
   - *Encryption in transit:* Yes for HTTPS playlists and AdMob; user-supplied `http://` URLs are unencrypted by user choice.
   - *Data deletion:* Users clear all local data in-app (**Settings → Data** / **Disconnect**) or by uninstalling.
-- **Compliance Reminder Before Submitting:**
-  - Consider hiding or disabling the `iptv-org` public playlist shortcut in your Play Store production flavor so reviewers see a strictly neutral "bring your own playlist" player on first launch.
-  - Use **Managed Publishing** + **Open/Closed Testing** first before promoting to Production.
+- **Production Release Build Command (Google Play AAB):**
+  1. Generate upload keystore (one-time, keep safe and out of git):
+     ```bash
+     keytool -genkey -v -keystore android/upload-keystore.jks \
+       -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+     ```
+  2. Copy `android/key.properties.example` → `android/key.properties` and fill in your passwords.
+  3. Host `PRIVACY_POLICY.md` at a public HTTPS URL (replacing the bracketed placeholders first).
+  4. Copy `.env.example` → `.env`, fill in your production values (`ADMOB_ANDROID_NATIVE_ID`, `PRIVACY_POLICY_URL`, `ENABLE_PUBLIC_PLAYLISTS=false`, leaving IPTV credentials blank), and regenerate `envied` secrets:
+     ```bash
+     dart run build_runner build --delete-conflicting-outputs
+     ```
+  5. Build the strict production bundle (enforces keystore + real AdMob App ID):
+     ```bash
+     flutter build appbundle --release \
+       -PstrictRelease=true \
+       -PadmobAppId=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
+     ```
+     *(Output: `build/app/outputs/bundle/release/app-release.aab`)*
+  6. Use **Managed Publishing** + **Closed Testing** first before promoting to Production.
 
 ---
 
@@ -124,7 +141,7 @@ Airlit is a neutral media player application only. Airlit does not provide, host
 1. **Translate Title, Short Description, and Screenshot Headlines first** into:
    - Spanish (`es-ES` / `es-419`), Portuguese (`pt-BR`), Arabic (`ar`), Hindi (`hi-IN`), German (`de-DE`), French (`fr-FR`), Turkish (`tr-TR`).
 2. **Store Listing Experiments (run 1 test at a time for 14+ days):**
-   - Test Icon Option A (staggered coral signal mark) vs Option B (play + signal ribbon).
-   - Test Slide 1 screenshot caption (`Fast M3U & Xtream Player` vs `Clean IPTV Player. Zero Pop-Ups.`).
+   - Test `screenshots/app_icon_512.png` against any future icon variant once ready.
+   - Test Slide 1 screenshot caption (`Zero Pop-Ups. Pure Live TV.` vs `Fast M3U & Xtream Player`).
    - Test Short Description (primary vs TV-focused variant).
 3. **First-Impression Review Prompt:** Ask satisfied viewers to rate Airlit only *after* a successful multi-session playback experience (never on launch or right after an error).

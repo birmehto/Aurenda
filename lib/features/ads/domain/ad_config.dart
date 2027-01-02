@@ -32,15 +32,26 @@ class AdConfig {
     this.bannerEnabled = AppEnv.admobBannerEnabled,
     this.nativeEnabled = AppEnv.admobNativeEnabled,
     this.interstitialsEnabled = AppEnv.admobInterstitialsEnabled,
-    this.androidBannerId = AppEnv.admobAndroidBannerId,
-    this.androidNativeId = AppEnv.admobAndroidNativeId,
-    this.androidInterstitialId = AppEnv.admobAndroidInterstitialId,
-    this.iosBannerId = AppEnv.admobIosBannerId,
-    this.iosNativeId = AppEnv.admobIosNativeId,
-    this.iosInterstitialId = AppEnv.admobIosInterstitialId,
+    this.androidBannerId = '',
+    this.androidNativeId = '',
+    this.androidInterstitialId = '',
+    this.iosBannerId = '',
+    this.iosNativeId = '',
+    this.iosInterstitialId = '',
   });
 
-  static const AdConfig fromEnvironment = AdConfig();
+  static final AdConfig fromEnvironment = AdConfig(
+    enabled: AppEnv.adsEnabled,
+    bannerEnabled: AppEnv.admobBannerEnabled,
+    nativeEnabled: AppEnv.admobNativeEnabled,
+    interstitialsEnabled: AppEnv.admobInterstitialsEnabled,
+    androidBannerId: AppEnv.admobAndroidBannerId,
+    androidNativeId: AppEnv.admobAndroidNativeId,
+    androidInterstitialId: AppEnv.admobAndroidInterstitialId,
+    iosBannerId: AppEnv.admobIosBannerId,
+    iosNativeId: AppEnv.admobIosNativeId,
+    iosInterstitialId: AppEnv.admobIosInterstitialId,
+  );
 
   final bool enabled;
   final bool bannerEnabled;

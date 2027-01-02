@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
-import '../theme/app_palette.dart';
 import '../theme/app_typography.dart';
 
-/// Flat Airlit broadcast mark and Sora wordmark, adaptive to light and dark
-/// themes.
+/// Airlit app icon badge and Sora wordmark, adaptive to light and dark themes.
 class BrandMark extends StatelessWidget {
   const BrandMark({
     super.key,
@@ -24,13 +22,23 @@ class BrandMark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
+        Container(
           width: size,
           height: size,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(size * 0.24),
+            border: Border.all(
+              color: (Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black)
+                  .withValues(alpha: 0.10),
+              width: 0.75,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: Image.asset(
-            'assets/branding/airlit_mark.png',
-            color: context.accentColor,
-            fit: BoxFit.contain,
+            'assets/branding/airlit_logo.png',
+            fit: BoxFit.cover,
             filterQuality: FilterQuality.medium,
           ),
         ),

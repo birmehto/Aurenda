@@ -4,6 +4,28 @@ Copy-paste prompts tailored to Airlit's visual identity for **Nano Banana / Midj
 
 ---
 
+## Conversion Psychology & Google Play Ranking Principles (Why These Visuals Convert)
+
+These rules govern every asset in `screenshots/` and any future AI re-runs:
+
+| Principle | Real User Behavior | Airlit Design Execution |
+|---|---|---|
+| **50ms Visual Judgment** | Users judge app credibility in ~50 ms before reading a word. | Deep obsidian canvas `#09090C`, crisp `Sora` typography, zero clutter, Apple TV / Plex studio lighting. |
+| **Zero-Scroll Reality (Slides 1–3)** | 85–90% of visitors never scroll past Slides 1–3; <2% tap "Read More". | Slide 1 = Primary Pain-Relief Hook (`Zero Pop-Ups. Pure Live TV.`), Slide 2 = Core Feature Proof (`Zap Channels In One Tap`), Slide 3 = Visual Library Proof (`Browse Like A Cinema App`). |
+| **Loss Aversion & Android Pragmatism** | Android users compare utility/proof (*what & how*). Top IPTV player review complaint is forced pop-up ads on channel switch. | Lead directly with `"Zero Pop-Ups."` and proof pills (`HLS & MPEG-TS`, `Audio & Subtitles`, `Speed Control`) instead of vague lifestyle slogans. |
+| **CTR → Play Store Ranking Loop** | Higher Store Listing CTR (Installs ÷ Unique Visitors) boosts organic search & discovery ranking; misleading assets cause Day-1 uninstalls that penalize ranking. | Show Airlit's **exact** bottom nav (`Home / Live / Search / Saved / Settings`), real Settings switches, and calm honest copy (`No account required`, `Encrypted locally`). |
+| **Luminance Contrast Icon Pop** | On dense white/dark Play Store search lists, high luminance contrast + warm crimson/coral beats low-contrast dark symbols. | `app_icon_512.png` uses a crimson-coral field with a bold white play triangle + broadcast arcs for instant 50ms category recognition even at `32–48px`. |
+| **Panoramic Swipe-Loop (Closure)** | Continuous visual lines crossing slide seams trigger curiosity and lift gallery swipe-through rate. | Subtle coral sine ribbons flow continuously across Slides 1 → 6 (`screenshots/phone/`). |
+| **Play Store Safety** | Copyrighted logos, fake ratings, or promo badges (`#1`, `FREE`, `BEST`) trigger rejections or policy strikes. | Fictional geometric brands only (`Horizon News`, `Pulse Music`, `Atlas Doc`, `Cinema One`, `Apex One`, `Velvet Jazz`, `Nova Kids`, `Wild Earth`). |
+
+### Google Play Store Listing Experiments (A/B Test Plan)
+Run each test for **at least 7–14 days** (90%+ confidence interval) and track **both Store Listing CVR and Day-1 Retention**:
+1. **Icon Experiment (Highest Leverage):** Test `screenshots/app_icon_512.png` *(Crimson-Coral + white Play/Wave)* against any alternate icon variant generated after quota reset.
+2. **Slide 1 Headline Experiment:** `"Zero Pop-Ups. Pure Live TV."` vs `"Fast M3U & Xtream Player"` (pain-relief vs keyword-direct).
+3. **Feature Graphic Experiment:** `screenshots/feature_graphic_1024x500.png` *(TV + Phone + `"Zero Pop-Ups. Cinema Speed."`)* vs an alternate cinema-only banner.
+
+---
+
 ## Brand & Visual Spec (Keep Consistent Across Every Asset)
 
 | Token | Value |

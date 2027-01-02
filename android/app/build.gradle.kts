@@ -99,6 +99,37 @@ val releasePluginRegistrant = layout.projectDirectory
 val flutterPluginsMetadata = rootProject.projectDir.parentFile
     .resolve(".flutter-plugins-dependencies")
 
+val releaseAdmobAppId =
+    (project.findProperty("admobAppId") as String?)
+        ?: System.getenv("ADMOB_APP_ID")
+        ?: "ca-app-pub-3940256099942544~3347511713"
+val usesTestAdmobAppId = releaseAdmobAppId == "ca-app-pub-3940256099942544~3347511713"
+val strictRelease = (project.findProperty("strictRelease") as String?)?.toBoolean() == true
+
+tasks.matching { it.name == "bundleRelease" || it.name == "assembleRelease" }.configureEach {
+    doFirst {
+        val warnings = mutableListOf<String>()
+        if (!hasReleaseKeystore) {
+            warnings += "android/key.properties is missing — bundle is signed with DEBUG keys and Play Console will reject it."
+        }
+        if (usesTestAdmobAppId) {
+            warnings += "admobAppId is using Google's sample TEST app ID. Pass -PadmobAppId=ca-app-pub-... for production."
+        }
+        if (warnings.isNotEmpty()) {
+            val message = buildString {
+                appendLine("=== Play Store Release Check ===")
+                warnings.forEach { appendLine("  - $it") }
+                append("================================")
+            }
+            if (strictRelease) {
+                throw GradleException(message)
+            } else {
+                logger.warn(message)
+            }
+        }
+    }
+}
+
 tasks.matching { it.name == "compileReleaseJavaWithJavac" }.configureEach {
     doFirst {
         if (!releasePluginRegistrant.isFile || !flutterPluginsMetadata.isFile) {
